@@ -1,0 +1,172 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.void_halo",
+				"texture_width": 32,
+				"texture_height": 32,
+				"visible_bounds_width": 3,
+				"visible_bounds_height": 3.5,
+				"visible_bounds_offset": [
+					0,
+					1.25,
+					0
+				]
+			},
+			"bones": [
+				{
+					"name": "root",
+					"pivot": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				{
+					"name": "halo",
+					"parent": "root",
+					"pivot": [
+						0.0,
+						5.0,
+						0.0
+					],
+					"cubes": [
+						{
+							"origin": [
+								-5.0,
+								4.5,
+								-5.0
+							],
+							"size": [
+								10,
+								2,
+								2
+							],
+							"uv": [
+								0,
+								8
+							]
+						},
+						{
+							"origin": [
+								-5.0,
+								4.5,
+								3.0
+							],
+							"size": [
+								10,
+								2,
+								2
+							],
+							"uv": [
+								0,
+								12
+							]
+						},
+						{
+							"origin": [
+								-5.0,
+								4.51,
+								-3.0
+							],
+							"size": [
+								2,
+								2,
+								6
+							],
+							"uv": [
+								0,
+								0
+							]
+						},
+						{
+							"origin": [
+								3.0,
+								4.51,
+								-3.0
+							],
+							"size": [
+								2,
+								2,
+								6
+							],
+							"uv": [
+								16,
+								0
+							]
+						},
+						{
+							"origin": [
+								-4.5,
+								4.2,
+								-4.5
+							],
+							"size": [
+								1,
+								1,
+								1
+							],
+							"uv": [
+								24,
+								12
+							],
+							"inflate": 0.2
+						},
+						{
+							"origin": [
+								3.5,
+								4.2,
+								-4.5
+							],
+							"size": [
+								1,
+								1,
+								1
+							],
+							"uv": [
+								28,
+								12
+							],
+							"inflate": 0.2
+						},
+						{
+							"origin": [
+								3.5,
+								4.2,
+								3.5
+							],
+							"size": [
+								1,
+								1,
+								1
+							],
+							"uv": [
+								0,
+								16
+							],
+							"inflate": 0.2
+						},
+						{
+							"origin": [
+								-4.5,
+								4.2,
+								3.5
+							],
+							"size": [
+								1,
+								1,
+								1
+							],
+							"uv": [
+								4,
+								16
+							],
+							"inflate": 0.2
+						}
+					]
+				}
+			]
+		}
+	]
+}

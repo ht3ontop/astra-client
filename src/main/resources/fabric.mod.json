@@ -1,0 +1,36 @@
+{
+	"schemaVersion": 1,
+	"id": "astra",
+	"version": "${version}",
+	"name": "Astra Client",
+	"description": "Mix and match PvP textures, effects and cosmetics (capes, hats, auras, trails).",
+	"authors": ["astra"],
+	"contributors": ["Awerial (original Pack Editor, MIT)"],
+	"license": "MIT",
+	"contact": {
+		"homepage": "https://discord.gg/ym5z3EzS3u"
+	},
+	"custom": {
+		"modmenu": {
+			"links": {
+				"modmenu.discord": "https://discord.gg/ym5z3EzS3u"
+			}
+		}
+	},
+	"icon": "assets/astra/mod_icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["com.astra.AstraClient"],
+		"preLaunch": ["com.astra.Migration", "com.astra.ReplacedModsGate"],
+		"modmenu": ["com.astra.ModMenuIntegration"],
+		"sodium:config_api_user": ["com.astra.SodiumAstraPage"]
+	},
+	"accessWidener": "astra.accesswidener",
+  "mixins": ["astra.mixins.json", "astra.cosmetics.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.17.0",
+		"fabric-api": "*",
+		"minecraft": "${minecraft_dep}",
+		"java": ">=${java_dep}"
+	}
+}

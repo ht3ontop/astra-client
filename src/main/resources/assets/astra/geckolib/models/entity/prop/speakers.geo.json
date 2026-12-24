@@ -1,0 +1,218 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.speakers",
+				"texture_width": 64,
+				"texture_height": 64,
+				"visible_bounds_width": 3,
+				"visible_bounds_height": 3.5,
+				"visible_bounds_offset": [
+					0,
+					1.25,
+					0
+				]
+			},
+			"bones": [
+				{
+					"name": "root",
+					"pivot": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				{
+					"name": "speakers",
+					"parent": "root",
+					"pivot": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"cubes": [
+						{
+							"origin": [
+								12.0,
+								0.0,
+								-3.5
+							],
+							"size": [
+								8,
+								14,
+								7
+							],
+							"uv": [
+								0,
+								0
+							]
+						},
+						{
+							"origin": [
+								13.0,
+								1.0,
+								-4.1
+							],
+							"size": [
+								6,
+								12,
+								1
+							],
+							"uv": [
+								0,
+								21
+							],
+							"inflate": -0.1
+						},
+						{
+							"origin": [
+								-20.0,
+								0.0,
+								-3.5
+							],
+							"size": [
+								8,
+								14,
+								7
+							],
+							"uv": [
+								30,
+								0
+							]
+						},
+						{
+							"origin": [
+								-19.0,
+								1.0,
+								-4.1
+							],
+							"size": [
+								6,
+								12,
+								1
+							],
+							"uv": [
+								14,
+								21
+							],
+							"inflate": -0.1
+						}
+					]
+				},
+				{
+					"name": "cone_l_big",
+					"parent": "speakers",
+					"pivot": [
+						16.0,
+						5.0,
+						-4.0
+					],
+					"cubes": [
+						{
+							"origin": [
+								14.0,
+								3.0,
+								-4.7
+							],
+							"size": [
+								4,
+								4,
+								1
+							],
+							"uv": [
+								28,
+								21
+							],
+							"inflate": 0.05
+						}
+					]
+				},
+				{
+					"name": "cone_l_small",
+					"parent": "speakers",
+					"pivot": [
+						16.0,
+						11.0,
+						-4.0
+					],
+					"cubes": [
+						{
+							"origin": [
+								15.0,
+								10.0,
+								-4.7
+							],
+							"size": [
+								2,
+								2,
+								1
+							],
+							"uv": [
+								48,
+								21
+							],
+							"inflate": 0.05
+						}
+					]
+				},
+				{
+					"name": "cone_r_big",
+					"parent": "speakers",
+					"pivot": [
+						-16.0,
+						5.0,
+						-4.0
+					],
+					"cubes": [
+						{
+							"origin": [
+								-18.0,
+								3.0,
+								-4.7
+							],
+							"size": [
+								4,
+								4,
+								1
+							],
+							"uv": [
+								38,
+								21
+							],
+							"inflate": 0.05
+						}
+					]
+				},
+				{
+					"name": "cone_r_small",
+					"parent": "speakers",
+					"pivot": [
+						-16.0,
+						11.0,
+						-4.0
+					],
+					"cubes": [
+						{
+							"origin": [
+								-17.0,
+								10.0,
+								-4.7
+							],
+							"size": [
+								2,
+								2,
+								1
+							],
+							"uv": [
+								54,
+								21
+							],
+							"inflate": 0.05
+						}
+					]
+				}
+			]
+		}
+	]
+}

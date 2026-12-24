@@ -1,0 +1,214 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.dipping_bird",
+				"texture_width": 32,
+				"texture_height": 32,
+				"visible_bounds_width": 3,
+				"visible_bounds_height": 3.5,
+				"visible_bounds_offset": [
+					0,
+					1.25,
+					0
+				]
+			},
+			"bones": [
+				{
+					"name": "root",
+					"pivot": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				{
+					"name": "stand",
+					"parent": "root",
+					"pivot": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"cubes": [
+						{
+							"origin": [
+								2.0,
+								0.0,
+								-0.5
+							],
+							"size": [
+								1,
+								5,
+								1
+							],
+							"uv": [
+								16,
+								0
+							]
+						},
+						{
+							"origin": [
+								2.0,
+								-0.2,
+								-2.0
+							],
+							"size": [
+								1,
+								1,
+								4
+							],
+							"uv": [
+								0,
+								14
+							]
+						},
+						{
+							"origin": [
+								-3.0,
+								0.0,
+								-0.5
+							],
+							"size": [
+								1,
+								5,
+								1
+							],
+							"uv": [
+								20,
+								0
+							]
+						},
+						{
+							"origin": [
+								-3.0,
+								-0.2,
+								-2.0
+							],
+							"size": [
+								1,
+								1,
+								4
+							],
+							"uv": [
+								10,
+								14
+							]
+						},
+						{
+							"origin": [
+								-3.0,
+								4.5,
+								-0.5
+							],
+							"size": [
+								6,
+								1,
+								1
+							],
+							"uv": [
+								0,
+								19
+							],
+							"inflate": -0.3
+						}
+					]
+				},
+				{
+					"name": "bird",
+					"parent": "stand",
+					"pivot": [
+						0.0,
+						5.0,
+						0.0
+					],
+					"cubes": [
+						{
+							"origin": [
+								-0.5,
+								1.0,
+								-0.5
+							],
+							"size": [
+								1,
+								8,
+								1
+							],
+							"uv": [
+								0,
+								0
+							]
+						},
+						{
+							"origin": [
+								-1.5,
+								0.0,
+								-1.5
+							],
+							"size": [
+								3,
+								2,
+								3
+							],
+							"uv": [
+								16,
+								9
+							]
+						},
+						{
+							"origin": [
+								-1.5,
+								9.0,
+								-1.5
+							],
+							"size": [
+								3,
+								3,
+								3
+							],
+							"uv": [
+								4,
+								0
+							]
+						},
+						{
+							"origin": [
+								-0.5,
+								9.6,
+								-3.0
+							],
+							"size": [
+								1,
+								1,
+								2
+							],
+							"uv": [
+								20,
+								14
+							],
+							"inflate": -0.1
+						},
+						{
+							"origin": [
+								-2.0,
+								12.0,
+								-2.0
+							],
+							"size": [
+								4,
+								1,
+								4
+							],
+							"uv": [
+								0,
+								9
+							],
+							"inflate": -0.2
+						}
+					]
+				}
+			]
+		}
+	]
+}

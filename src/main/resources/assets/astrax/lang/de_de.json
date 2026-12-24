@@ -1,0 +1,17 @@
+{
+  "key.astrax.open": "Styles-Menü öffnen",
+  "key.astrax.zoom": "Zoom",
+  "key.astrax.media_toggle": "Musik: Pause / Weiter",
+  "key.astrax.media_next": "Musik: Nächster Song",
+  "key.astrax.media_prev": "Musik: Vorheriger Song",
+  "key.astrax.media_vol_up": "Musik: Lauter (nur der Player)",
+  "key.astrax.media_vol_down": "Musik: Leiser (nur der Player)",
+  "key.astrax.lyrics_toggle": "Floating Lyrics an / aus",
+  "key.astrax.lyrics_fix": "Lyrics: fixieren / folgen",
+  "key.astrax.fps_saver": "FPS-Sparmodus an / aus",
+  "key.astrax.emotes": "Emotes",
+  "key.astrax.emote_join": "Mittanzen",
+  "key.astrax.ride": "Auf den großen Begleiter aufsitzen / absitzen (VIP)",
+  "key.astrax.friends": "Freunde & Nachrichten",
+  "key.category.astrax.main": "Astra Styles"
+}

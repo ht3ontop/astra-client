@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.astra.studio.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "LivingEntityRenderStateMixin",
+    "CosmeticStateMixin",
+    "GuiGraphicsAccessor",
+    "RenderPipelinesAccessor",
+    "RenderTypeAccessor",
+    "OverlayTextureAccessor",
+    "BossOverlayAccessor",
+    "ChannelSourceAccessor",
+    "ChatComponentAccessor",
+    "GameNarratorAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

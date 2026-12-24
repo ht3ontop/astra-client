@@ -1,0 +1,404 @@
+package com.astra.studio.glow;
+
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.SequencedMap;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.Map.Entry;
+import java.util.function.Supplier;
+import java.util.regex.Pattern;
+import com.astra.studio.StyleCatalog;
+import com.astra.studio.access.AccessControl;
+import com.astra.studio.compat.Compat;
+import com.astra.studio.config.ModConfig;
+import com.astra.studio.mixin.RenderTypeAccessor;
+import com.astra.studio.preview.PreviewTextures;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.textures.GpuSampler;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.Holder;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.core.component.DataComponents;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import net.minecraft.client.renderer.rendertype.RenderSetup.RenderSetupBuilder;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class BlastGlint {
+   private static final Logger LOGGER = LoggerFactory.getLogger("Astra");
+   public static final String VANILLA = "vanilla";
+   public static final int NONE = 0;
+   public static final int BLAST = 1;
+   public static final int PROT = 2;
+   private static final int KINDS = 3;
+   private static final String[] NAME = new String[]{"", "blast", "prot"};
+   private static final Identifier[] ARMOR = new Identifier[3];
+   private static final Identifier[] ITEM = new Identifier[3];
+   private static final Identifier GLINT_ARMOR;
+   private static final Identifier GLINT_ITEM;
+   private static final Pattern BLUR;
+   private static final String[] loaded;
+   private static final boolean[] ready;
+   private static final Map<RenderType, RenderType>[] COPIES;
+   private static boolean failed;
+   public static int submitting;
+   public static int drawing;
+   private static final Set<int[]>[] MARKED;
+   private static Field fixedField;
+   private static boolean fixedFailed;
+
+   public static boolean active() {
+      return (ready[1] || ready[2]) && AccessControl.isAllowed();
+   }
+
+   private static String setting(int kind) {
+      ModConfig c = ModConfig.get();
+      String v = kind == 1 ? c.blastGlint : c.protGlint;
+      return v == null ? "" : v;
+   }
+
+   public static void tick(Minecraft client) {
+      for (int k = 1; k < 3; k++) {
+         load(client, k, AccessControl.isAllowed() ? setting(k) : "");
+      }
+   }
+
+   private static void load(Minecraft client, int kind, String want) {
+      if (!want.equals(loaded[kind])) {
+         loaded[kind] = want;
+         ready[kind] = false;
+         if (want.isEmpty()) {
+            client.getTextureManager().release(ARMOR[kind]);
+            client.getTextureManager().release(ITEM[kind]);
+         } else {
+            String color = GlintColor.colorOf(want);
+            String pack = GlintColor.packOf(want);
+            if ("vanilla".equals(pack)) {
+               pack = null;
+            }
+
+            NativeImage armor = read(pack, "enchanted_glint_armor.png");
+            NativeImage item = read(pack, "enchanted_glint_item.png");
+            boolean armorBlur = blur(pack, "enchanted_glint_armor.png");
+            boolean itemBlur = blur(pack, "enchanted_glint_item.png");
+            if (armor == null && item == null) {
+               LOGGER.warn("[Astra] Glint {} {}: kein Glint-Bild gefunden", NAME[kind], want);
+            } else {
+               if (armor == null) {
+                  armor = copy(item);
+                  armorBlur = itemBlur;
+               }
+
+               if (item == null) {
+                  item = copy(armor);
+                  itemBlur = armorBlur;
+               }
+
+               if (color != null) {
+                  GlintColor.tint(armor, color);
+                  GlintColor.tint(item, color);
+               }
+
+               client.getTextureManager()
+                  .register(
+                     ARMOR[kind],
+                     armorBlur ? Compat.repeatTexture(NAME[kind] + " glint armor", armor) : Compat.previewTexture(NAME[kind] + " glint armor", armor)
+                  );
+               client.getTextureManager()
+                  .register(
+                     ITEM[kind], itemBlur ? Compat.repeatTexture(NAME[kind] + " glint item", item) : Compat.previewTexture(NAME[kind] + " glint item", item)
+                  );
+               ready[kind] = true;
+            }
+         }
+      }
+   }
+
+   private static NativeImage read(String pack, String file) {
+      try {
+         NativeImage var3;
+         try (InputStream in = PreviewTextures.openFile(pack, "assets/minecraft/textures/misc/" + file)) {
+            var3 = in == null ? null : NativeImage.read(in);
+         }
+
+         return var3;
+      } catch (RuntimeException | IOException var7) {
+         LOGGER.warn("[Astra] Glint {} {}: {}", new Object[]{pack, file, var7.toString()});
+         return null;
+      }
+   }
+
+   private static boolean blur(String pack, String file) {
+      if (pack == null) {
+         return true;
+      } else {
+         try {
+            boolean var3;
+            try (InputStream in = PreviewTextures.openFile(pack, "assets/minecraft/textures/misc/" + file + ".mcmeta")) {
+               var3 = in != null && BLUR.matcher(new String(in.readAllBytes(), StandardCharsets.UTF_8)).find();
+            }
+
+            return var3;
+         } catch (RuntimeException | IOException var7) {
+            return false;
+         }
+      }
+   }
+
+   private static NativeImage copy(NativeImage src) {
+      NativeImage out = new NativeImage(src.getWidth(), src.getHeight(), true);
+      out.copyFrom(src);
+      return out;
+   }
+
+   public static int kind(ItemStack stack) {
+      if (stack == null || stack.isEmpty() || !AccessControl.isAllowed()) {
+         return 0;
+      } else if (ready[1] && has(stack, Enchantments.BLAST_PROTECTION)) {
+         return 1;
+      } else {
+         return ready[2] && has(stack, Enchantments.PROTECTION) ? 2 : 0;
+      }
+   }
+
+   private static boolean has(ItemStack stack, ResourceKey<Enchantment> key) {
+      return has(stack.getEnchantments(), key) || has((ItemEnchantments)stack.get(DataComponents.STORED_ENCHANTMENTS), key);
+   }
+
+   private static boolean has(ItemEnchantments enchantments, ResourceKey<Enchantment> key) {
+      if (enchantments == null) {
+         return false;
+      } else {
+         for (Holder<Enchantment> e : enchantments.keySet()) {
+            if (e.is(key)) {
+               return true;
+            }
+         }
+
+         return false;
+      }
+   }
+
+   public static RenderType armor(RenderType original, ItemStack stack) {
+      int kind = kind(stack);
+      return kind != 0 ? swap(original, kind) : original;
+   }
+
+   public static RenderType item(RenderType original) {
+      int kind = drawing;
+      return kind != 0 && ready[kind] && AccessControl.isAllowed() ? swap(original, kind) : original;
+   }
+
+   public static RenderType itemBuffer(MultiBufferSource source, RenderType type) {
+      RenderType swapped = item(type);
+      if (swapped != type) {
+         fixed(source, swapped);
+      }
+
+      return swapped;
+   }
+
+   private static void fixed(MultiBufferSource source, RenderType type) {
+      if (!fixedFailed && source instanceof BufferSource) {
+         try {
+            if (fixedField == null) {
+               for (Field f : BufferSource.class.getDeclaredFields()) {
+                  if (SequencedMap.class.isAssignableFrom(f.getType())) {
+                     f.setAccessible(true);
+                     fixedField = f;
+                  }
+               }
+
+               if (fixedField == null) {
+                  throw new NoSuchFieldException("fixedBuffers");
+               }
+            }
+
+            Map<RenderType, ByteBufferBuilder> buffers = (Map<RenderType, ByteBufferBuilder>)fixedField.get(source);
+            if (!buffers.containsKey(type)) {
+               buffers.put(type, new ByteBufferBuilder(1536));
+            }
+         } catch (RuntimeException | ReflectiveOperationException var6) {
+            LOGGER.warn("[Astra] Eigener Glint: eigener Puffer nicht moeglich: {}", var6.toString());
+            fixedFailed = true;
+         }
+      }
+   }
+
+   public static int[] mark(int[] tints, int kind) {
+      int[] copy = tints == null ? new int[0] : (int[])tints.clone();
+      MARKED[kind].add(copy);
+      return copy;
+   }
+
+   public static int marked(int[] tints) {
+      if (tints == null) {
+         return 0;
+      } else {
+         for (int k = 1; k < 3; k++) {
+            if (!MARKED[k].isEmpty() && MARKED[k].contains(tints)) {
+               return k;
+            }
+         }
+
+         return 0;
+      }
+   }
+
+   public static Object key(int kind) {
+      return List.of("astrax_glint", NAME[kind], loaded[kind]);
+   }
+
+   public static String label(String value) {
+      if (value != null && !value.isEmpty()) {
+         String pack = GlintColor.packOf(value);
+         if ("vanilla".equals(pack)) {
+            return "Minecraft";
+         } else {
+            for (StyleCatalog.Style s : StyleCatalog.of(StyleCatalog.Category.GLINT)) {
+               if (s.packName().equals(pack)) {
+                  return s.label();
+               }
+            }
+
+            return pack;
+         }
+      } else {
+         return null;
+      }
+   }
+
+   public static List<String> copiesForTest() {
+      List<String> out = new ArrayList<>();
+
+      for (int k = 1; k < 3; k++) {
+         for (Entry<RenderType, RenderType> e : COPIES[k].entrySet()) {
+            if (e.getKey() != e.getValue()) {
+               out.add(NAME[k] + ":" + String.valueOf(e.getKey()).replaceAll("\\s+", " ").replaceAll("^(.{0,50}).*", "$1"));
+            }
+         }
+      }
+
+      return out;
+   }
+
+   private static RenderType swap(RenderType original, int kind) {
+      if (original != null && !failed) {
+         RenderType copy = COPIES[kind].get(original);
+         if (copy == null) {
+            copy = make(original, kind);
+            COPIES[kind].put(original, copy);
+         }
+
+         return copy;
+      } else {
+         return original;
+      }
+   }
+
+   private static RenderType make(RenderType original, int kind) {
+      try {
+         RenderSetup src = (RenderSetup)fieldOfType(RenderType.class, RenderSetup.class).get(original);
+         Field texturesField = fieldOfType(RenderSetup.class, Map.class);
+         Map<String, ?> textures = (Map<String, ?>)texturesField.get(src);
+         RenderSetupBuilder builder = RenderSetup.builder((RenderPipeline)fieldOfType(RenderSetup.class, RenderPipeline.class).get(src));
+         boolean swapped = false;
+
+         for (Entry<String, ?> e : textures.entrySet()) {
+            Identifier location = (Identifier)valueOfType(e.getValue(), Identifier.class);
+            Supplier<GpuSampler> sampler = (Supplier<GpuSampler>)valueOfType(e.getValue(), Supplier.class);
+            Identifier to = GLINT_ARMOR.equals(location) ? ARMOR[kind] : (GLINT_ITEM.equals(location) ? ITEM[kind] : location);
+            swapped |= to != location;
+            if (sampler == null) {
+               builder.withTexture(e.getKey(), to);
+            } else {
+               builder.withTexture(e.getKey(), to, sampler);
+            }
+         }
+
+         if (!swapped) {
+            return original;
+         } else {
+            RenderSetup copy = builder.createRenderSetup();
+
+            for (Field f : RenderSetup.class.getDeclaredFields()) {
+               if (!Modifier.isStatic(f.getModifiers()) && !f.equals(texturesField)) {
+                  f.setAccessible(true);
+                  f.set(copy, f.get(src));
+               }
+            }
+
+            return RenderTypeAccessor.astra$create("astrax_" + NAME[kind] + "_glint", copy);
+         }
+      } catch (RuntimeException | ReflectiveOperationException var12) {
+         LOGGER.warn("[Astra] Eigener Glint nicht moeglich, bleibt beim normalen Glint: {}", var12.toString());
+         failed = true;
+         return original;
+      }
+   }
+
+   private static Field fieldOfType(Class<?> owner, Class<?> type) throws NoSuchFieldException {
+      for (Field f : owner.getDeclaredFields()) {
+         if (!Modifier.isStatic(f.getModifiers()) && type.isAssignableFrom(f.getType())) {
+            f.setAccessible(true);
+            return f;
+         }
+      }
+
+      throw new NoSuchFieldException(owner.getSimpleName() + " " + type.getSimpleName());
+   }
+
+   private static Object valueOfType(Object owner, Class<?> type) throws ReflectiveOperationException {
+      for (Field f : owner.getClass().getDeclaredFields()) {
+         if (!Modifier.isStatic(f.getModifiers()) && type.isAssignableFrom(f.getType())) {
+            f.setAccessible(true);
+            return f.get(owner);
+         }
+      }
+
+      return null;
+   }
+
+   private BlastGlint() {
+   }
+
+   static {
+      for (int k = 1; k < 3; k++) {
+         ARMOR[k] = Identifier.fromNamespaceAndPath("astrax", "textures/" + NAME[k] + "_glint_armor.png");
+         ITEM[k] = Identifier.fromNamespaceAndPath("astrax", "textures/" + NAME[k] + "_glint_item.png");
+      }
+
+      GLINT_ARMOR = Identifier.withDefaultNamespace("textures/misc/enchanted_glint_armor.png");
+      GLINT_ITEM = Identifier.withDefaultNamespace("textures/misc/enchanted_glint_item.png");
+      BLUR = Pattern.compile("\"blur\"\\s*:\\s*true");
+      loaded = new String[]{"", "", ""};
+      ready = new boolean[3];
+      COPIES = new Map[]{null, new IdentityHashMap(), new IdentityHashMap()};
+      MARKED = new Set[]{null, Collections.newSetFromMap(new WeakHashMap()), Collections.newSetFromMap(new WeakHashMap())};
+   }
+
+   public interface Marked {
+      int astra$glintKind();
+
+      void astra$setGlintKind(int var1);
+   }
+}

@@ -1,0 +1,100 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/diamond_axe.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue040"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/mace.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue041"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/netherite_helmet.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue042"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/potion_overlay.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue043"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/ender_pearl.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue044"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/diamond_sword.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue045"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:gui/sprites/hud/heart/full.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue046"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/end_crystal.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue047"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/potion.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue048"
+      ]
+    },
+    {
+      "type": "space",
+      "advances": {
+        "\ue049": -9
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "astra:font/tiermodes.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        "\ue030\ue031\ue032\ue033\ue034\ue035\ue036\ue037\ue050\ue051\ue052\ue053\ue054\ue055\ue056\ue057\ue060\ue061\ue062\ue063\ue064\ue065\ue066\ue067"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,218 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.cozy_backpack",
+				"texture_width": 32,
+				"texture_height": 32,
+				"visible_bounds_width": 3,
+				"visible_bounds_height": 3.5,
+				"visible_bounds_offset": [
+					0,
+					1.25,
+					0
+				]
+			},
+			"bones": [
+				{
+					"name": "root",
+					"pivot": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				{
+					"name": "bag",
+					"parent": "root",
+					"pivot": [
+						0.0,
+						-2.0,
+						2.0
+					],
+					"cubes": [
+						{
+							"origin": [
+								-3.5,
+								-10.5,
+								2.0
+							],
+							"size": [
+								7,
+								8,
+								4
+							],
+							"uv": [
+								0,
+								0
+							]
+						},
+						{
+							"origin": [
+								-2.5,
+								-10.0,
+								5.9
+							],
+							"size": [
+								5,
+								3,
+								1
+							],
+							"uv": [
+								0,
+								18
+							]
+						},
+						{
+							"origin": [
+								-3.5,
+								-4.6,
+								2.1
+							],
+							"size": [
+								7,
+								2,
+								4
+							],
+							"uv": [
+								0,
+								12
+							],
+							"inflate": 0.15
+						},
+						{
+							"origin": [
+								-1.5,
+								-2.6,
+								3.0
+							],
+							"size": [
+								3,
+								1,
+								1
+							],
+							"uv": [
+								0,
+								22
+							],
+							"inflate": -0.2
+						},
+						{
+							"origin": [
+								2.0,
+								-0.3,
+								-2.3
+							],
+							"size": [
+								1,
+								0,
+								4
+							],
+							"uv": [
+								12,
+								18
+							],
+							"inflate": 0.15
+						},
+						{
+							"origin": [
+								2.0,
+								-6.0,
+								-2.3
+							],
+							"size": [
+								1,
+								6,
+								0
+							],
+							"uv": [
+								22,
+								12
+							],
+							"inflate": 0.15
+						},
+						{
+							"origin": [
+								-3.2,
+								-0.3,
+								-2.3
+							],
+							"size": [
+								1,
+								0,
+								4
+							],
+							"uv": [
+								22,
+								18
+							],
+							"inflate": 0.15
+						},
+						{
+							"origin": [
+								-3.2,
+								-6.0,
+								-2.3
+							],
+							"size": [
+								1,
+								6,
+								0
+							],
+							"uv": [
+								24,
+								12
+							],
+							"inflate": 0.15
+						}
+					]
+				},
+				{
+					"name": "charm",
+					"parent": "bag",
+					"pivot": [
+						2.6,
+						-8.5,
+						7.0
+					],
+					"cubes": [
+						{
+							"origin": [
+								2.1,
+								-10.0,
+								7.1
+							],
+							"size": [
+								1,
+								2,
+								0
+							],
+							"uv": [
+								12,
+								22
+							],
+							"inflate": -0.35
+						},
+						{
+							"origin": [
+								1.6,
+								-11.6,
+								7.1
+							],
+							"size": [
+								2,
+								2,
+								0
+							],
+							"uv": [
+								8,
+								22
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}

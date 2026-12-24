@@ -1,0 +1,127 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+	flatDir { dirs "libs" }
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	// Mojang names, so the same source can also be built for Minecraft 26.x (which has no
+	// obfuscation and no intermediary any more).
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Compile-only: only used for the optional Mod Menu config-screen entrypoint.
+	modCompileOnly files("libs/modmenu-17.0.0.jar")
+
+	// Compile-only: Watch Together uses MCEF Modern (a browser in Minecraft) when that mod is installed.
+	modCompileOnly files("libs/mcef-modern-0.3.3.jar")
+
+	// Compile-only: the "Astra FPS" page in Sodium's video settings (Sodium's config API).
+	modCompileOnly files("libs/sodium-fabric-0.8.14+mc1.21.11.jar")
+	compileOnly files("libs/jcef-api-146.0.10.jar")
+
+	// Only for tests run with -PwithSodium: Sodium (and ImmediatelyFast) in the test game, never shipped.
+	if (project.hasProperty('withSodium')) {
+		modLocalRuntime files("libs/compat/sodium-fabric-0.8.14+mc1.21.11.jar")
+		modLocalRuntime files("libs/compat/ImmediatelyFast-Fabric-1.14.3+1.21.11.jar")
+	}
+
+
+	// Fight Presets (own mod) ships inside astra.
+	modImplementation "local:fight-presets:1.0.0"
+	include "local:fight-presets:1.0.0"
+
+	// GeckoLib (MIT, by the GeckoLib team) ships inside Astra: models + animations for the own sidekicks and emote props.
+	modImplementation "local:geckolib:5.4.5"
+	include "local:geckolib:5.4.5"
+}
+
+processResources {
+	inputs.property "version", project.version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": project.version, "minecraft_dep": "~1.21.11", "java_dep": "21"
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.encoding = "UTF-8"
+	it.options.release = 21
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+	from("LICENSE")
+}
+
+// Boots the real client, wears the built-in cosmetics and screenshots them: ./gradlew runClientGameTest
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "astra-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+	}
+}
+
+// ASTRA_BACKEND=http://127.0.0.1:port ./gradlew runClientGameTest: test against a local backend.
+tasks.matching { it.name == "runClientGameTest" }.configureEach {
+	// Little memory, so the test game can run next to your own Minecraft.
+	jvmArgs("-Xmx2G", "-Xms512M")
+	if (System.getenv("ASTRA_BACKEND")) {
+		jvmArgs("-Dastra.backend=" + System.getenv("ASTRA_BACKEND"))
+	}
+	// ASTRA_NO_NETSYNC=1: the carpet fake player talks to the server below the test's packet sync (it can trip it)
+	if (System.getenv("ASTRA_NO_NETSYNC")) {
+		jvmArgs("-Dfabric.client.gametest.disableNetworkSynchronizer=true")
+	}
+	// ASTRA_JFR=<file.jfr>: record a Java Flight Recorder profile of the test client (FPS hunting).
+	if (System.getenv("ASTRA_JFR")) {
+		jvmArgs("-XX:StartFlightRecording=filename=" + System.getenv("ASTRA_JFR") + ",settings=profile,dumponexit=true")
+	}
+}
+
+loom {
+	accessWidenerPath = file("src/main/resources/astra.accesswidener")
+}
+
+// Starts a normal (non-dev) client with the finished jar, like a player would: ./gradlew prodClient
+// It quits by itself after astra.prodtest.seconds (smoke test for mappings and mixins).
+tasks.register("prodClient", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	mods.from(remapJar)
+	mods.from(configurations.modImplementation.filter { it.name.startsWith("fabric-api") })
+	// ASTRA_EXTRA_MODS=<folder> ./gradlew prodClient: with other mods next to Astra (compatibility test).
+	if (System.getenv("ASTRA_EXTRA_MODS")) {
+		mods.from(fileTree(dir: System.getenv("ASTRA_EXTRA_MODS"), include: "*.jar"))
+	}
+	jvmArgs.add("-Dastra.prodtest.seconds=" + (project.findProperty("practice") ? "75" : "45"))
+	if (project.findProperty("practice")) {
+		// ./gradlew prodClient -Ppractice=true: also opens a practice world with bots.
+		jvmArgs.add("-Dastra.prodtest.practice=true")
+	}
+}
+
+// ASTRA_EXTRA_MODS=<folder> ./gradlew runClientGameTest: also loads the mod jars in that folder (e.g. a
+// player's cape mods), to see how Astra looks next to them.
+if (System.getenv("ASTRA_EXTRA_MODS")) {
+	dependencies {
+		modLocalRuntime fileTree(dir: System.getenv("ASTRA_EXTRA_MODS"), include: "*.jar")
+	}
+}
+
+tasks.withType(JavaCompile).configureEach { options.compilerArgs += ["-Xmaxerrs", "3000"] }

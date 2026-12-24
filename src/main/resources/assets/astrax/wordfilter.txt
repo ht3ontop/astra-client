@@ -1,0 +1,124 @@
+#
+# Wort-Filter fuer den Text ueber dem Kopf (Wunsch 02.12.2026 "sachen wie rassismus oder so sollen zensiert werden").
+# Diese Woerter werden durch *** ersetzt - in der Mod (online/TextFilter) UND auf dem Server (worker.js, eingebaut von
+# tools/online-server/build_filter.py). Nach Aenderungen das Skript laufen lassen und den Server neu hochladen.
+#
+# Eine Zeile = ein Muster auf klein geschriebenem Text ohne Umlaute/Zeichen (4=a, 3=e, 1=i/l, 0=o, 5=s, 7=t ...).
+#   ohne Zeichen davor = irgendwo in einem Wort,   = nur das ganze Wort,   ~ auch ueber Leerzeichen hinweg.
+
+# Rassismus
+# N-Wort in allen Schreibweisen (Wunsch 06.12.2026 "alles was aehnlich wie das N-Wort sich anhoert aussieht"). Kurze Formen nur als
+# ganzes Wort, sonst waeren Minigame, einiger, Reiniger, negativ, Renegade, Montenegro auch weg.
+n+[ie]+g{2,}(?:e+r*|a+|u+h+|o+)
+n+[iy]+[gq]{2,}
+n+[iy]+(?:b{2,}|c{2,}|k{2,})(?:a+h*|e+r+|u+h*)
+=n+[iy]+[gq]+(?:a+h*|e+r+|u+h+|r+|l+e+t+)?[sz]*
+=n+[gq]{2,}(?:a+h*|e+r+|r+)[sz]*
+=n+[aou]+[gq]{2,}(?:a+h*|e+r+|u+h+)[sz]*
+=n+e+g+r+o+(?:e*s+|i+d+s*)?
+~k*n+e+e+g+r+o+w+
+n+e+g+e+r+
+k+a+n+a+(?:c+k+|k+)e+
+s+c+h+l+i+t+z+a+u+g+
+z+i+g+e+u+n+e+r+
+=b+i+m+b+o+s*
+k+a+m+e+l+(?:t+r+e+i+b+e+r+|f+i+c+k+)
+z+i+e+g+e+n+f+i+c+k+
+k+u+e*m+e*l+t+u+e*r+k+
+f+i+d+s+c+h+i+
+=c+h+i+n+k+s*
+=g+o+o+k+s*
+=s+p+i+c+s*
+=p+a+k+i+s*
+=c+o+o+n+s*
+w+e+t+b+a+c+k+
+s+a+n+d+n+i+g+
+~a+u+s+l+a+e*n+d+e+r+r+a+u+s+
+~w+h+i+t+e+p+o+w+e+r+
+
+# Nazi-Sprueche und Judenhass (erweitert 06.12.2026: "zensier alles in die richtung antisemitismus und nazismus").
+# "Nazi" auch in Woertern (Neonazi, Nazischwein), aber nicht Ashkenazi, Nazim, Benazir. "Jude"/"Juden" allein bleibt (Herkunft),
+# nur als Beleidigung weg. 88 allein geht nicht (waere auch "bb").
+h+[iy]+t+l+(?:e+r*|a+h*|o+r+)
+(?<!ke)n+a+h*t*z+[iy]+(?![mr])
+=a+d+o+l+f+
+=h+e+i+l+
+=i+a+b{2}
+=h+h+b{2}
+=b{2}h+h+
+=k{3}
+k+u+k+l+u+x+
+s+w+a+s+t+i+k+a+
+h+a+k+e+n+k+r+e+u+z+
+r+e+i+c+h+s+k+r+i+e+g+s+f+l+a+g+g+e+
+g+e+s+t+a+p+o+
+n+s+d+a+p+
+u+n+t+e+r+m+e+n+s+c+h+
+k+r+i+s+t+a+l+l+n+a+c+h+t+
+=a+r+i+e+r+s*
+=a+r+y+a+n+s*
+h+o+l+o+(?:c+a+u+s+t+|h+o+a+x+)
+a+u+s+c+h+w+i+t+z+
+g+a+s+k+a+m+m+e+r+
+v+e+r+g+a+s+(?:e+n+|t+|u+n+g+)
+g+o+r+i+l{2,}i+o+n+
+j+e+w+b+o+y+
+=j+e+w+(?:e+d+|i+n+g+)
+=k+[iy]+k+e+s*
+=y+i+d+s*
+=h+y+m+i+e+s*
+=z+h+i+d+s*
+~s+i+e+g+h+e+i+l+
+~m+e+i+n+f+u+e*h+r+e+r+
+~m+e+i+n+k+a+m+p+f+
+~(?:d+r+i+t+t+e+s+|v+i+e+r+t+e+s+|t+h+i+r+d+|f+o+u+r+t+h+)r+e+i+c+h+
+~w+a+f+f+e+n+s+s+
+~e+h+r+e+h+e+i+s+s*t+t+r+e+u+e+
+~b+l+u+t+u+n+d+e+h+r+e+
+~b+l+o+o+d+a+n+d+h+o+n+o+u*r+
+~a+r+b+e+i+t+m+a+c+h+t+f+r+e+i+
+~d+e+u+t+s+c+h+l+a+n+d+e+r+w+a+c+h+e+
+~a+r+i+s+c+h+e+r*a+s+s+e+
+~f+i+n+a+l+s+o+l+u+t+i+o+n+
+~f+o+u+r+t+e+e+n+w+o+r+d+s+
+~i+a+w+o+r+d+s+
+~w+h+i+t+e+p+r+i+d+e+
+~i+n+s+g+a+s+
+~j+u+d+e+n+(?:s+a+u+|s+c+h+w+e+i+n+|p+a+c+k+|r+a+u+s+|f+r+e+i+|i+n+s+g+a+s+|v+e+r+g+a+s+)
+~(?:d+u+|d+r+e+c+k+s*|s+c+h+e+i+s+s*e*|s+c+h+m+u+t+z+i*g*e*r*|s+a+u+)j+u+d+e+n*
+~(?:d+i+r+t+y+|f+u+c+k+i*n+g*|f+i+l+t+h+y+|g+r+e+e+d+y+|s+t+u+p+i+d+)j+e+w+
+~g+a+s+t+h+e+j+e+w+
+
+# Hass gegen Schwule, trans und behinderte Menschen
+f+a+g{2,}o+t+
+=f+a+g+s*
+s+c+h+w+u+c+h+t+e+l+
+=t+r+a+n{2,}(?:y+|i+e+)s*
+=s+p+a+s+t+(?:i+|e+n+)*s*
+m+i+s+s+g+e+b+u+r+t+
+=r+e+t+a+r+d+(?:s+|e+d+)*
+
+# Aufforderung, sich etwas anzutun
+=k+y+s+
+~k+i+l+l+y+o+u+r+s+e+l+f+
+~b+r+i+n+g+d+i+c+h+u+m+
+
+# Schwere Beleidigungen und Sexuelles
+h+u+r+e+n+(?:s+o+h*n+|k+i+n+d+)
+=h+u+r+e+n*
+f+o+t+z+e+
+w+i+c+h+s+e+r+
+n+u+t{2,}e+(?:n+)?
+s+c+h+l+a+m+p+e+
+a+r+s+c+h+l+o+c+h+
+=f+i+c+k+(?:e+[nr]*|t+|d+i+c+h+)*
+f+u+c+k+
+b+i+t+c+h+
+=c+u+n+t+s*
+=w+h+o+r+e+s*
+=s+l+u+t+[sz]*
+=p+o+r+n+o*s*
+v+e+r+g+e+w+a+l+t+i+g+
+=r+a+p(?:e+[drs]*|i+s+t+s*)
+=p+a+e*d+o+(?:p+h+i+l+e*r*)?s*
+=p+e+d+o+(?:p+h+i+l+e*)?s*

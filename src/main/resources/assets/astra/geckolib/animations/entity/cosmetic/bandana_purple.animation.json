@@ -1,0 +1,143 @@
+{
+	"format_version": "1.8.0",
+	"animations": {
+		"animation.bandana_purple.idle": {
+			"loop": true,
+			"animation_length": 1.2,
+			"bones": {
+				"tail_l": {
+					"rotation": {
+						"0.0": {
+							"post": [
+								-30.0,
+								0.0,
+								15.0
+							],
+							"lerp_mode": "catmullrom"
+						},
+						"0.3": {
+							"post": [
+								-16.0,
+								0.0,
+								15.0
+							],
+							"lerp_mode": "catmullrom"
+						},
+						"0.6": {
+							"post": [
+								-30.0,
+								0.0,
+								15.0
+							],
+							"lerp_mode": "catmullrom"
+						},
+						"0.9": {
+							"post": [
+								-44.0,
+								0.0,
+								15.0
+							],
+							"lerp_mode": "catmullrom"
+						},
+						"1.2": {
+							"post": [
+								-30.0,
+								0.0,
+								15.0
+							],
+							"lerp_mode": "catmullrom"
+						}
+					}
+				},
+				"tail_r": {
+					"rotation": {
+						"0.0": {
+							"post": [
+								-16.9515,
+								0.0,
+								-15.0
+							],
+							"lerp_mode": "catmullrom"
+						},
+						"0.3": {
+							"post": [
+								-24.927,
+								0.0,
+								-15.0
+							],
+							"lerp_mode": "catmullrom"
+						},
+						"0.6": {
+							"post": [
+								-43.0485,
+								0.0,
+								-15.0
+							],
+							"lerp_mode": "catmullrom"
+						},
+						"0.9": {
+							"post": [
+								-35.073,
+								0.0,
+								-15.0
+							],
+							"lerp_mode": "catmullrom"
+						},
+						"1.2": {
+							"post": [
+								-16.9515,
+								0.0,
+								-15.0
+							],
+							"lerp_mode": "catmullrom"
+						}
+					}
+				},
+				"bolts": {
+					"scale": {
+						"0.0": {
+							"post": [
+								1.0,
+								1.0,
+								1.0
+							],
+							"lerp_mode": "catmullrom"
+						},
+						"0.5": {
+							"post": [
+								1.0,
+								1.0,
+								1.0
+							],
+							"lerp_mode": "catmullrom"
+						},
+						"0.55": {
+							"post": [
+								1.01,
+								1.35,
+								1.01
+							],
+							"lerp_mode": "catmullrom"
+						},
+						"0.65": {
+							"post": [
+								1.0,
+								1.0,
+								1.0
+							],
+							"lerp_mode": "catmullrom"
+						},
+						"1.2": {
+							"post": [
+								1.0,
+								1.0,
+								1.0
+							],
+							"lerp_mode": "catmullrom"
+						}
+					}
+				}
+			}
+		}
+	}
+}

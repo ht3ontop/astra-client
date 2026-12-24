@@ -1,0 +1,169 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.neon_visor",
+				"texture_width": 32,
+				"texture_height": 32,
+				"visible_bounds_width": 3,
+				"visible_bounds_height": 3.5,
+				"visible_bounds_offset": [
+					0,
+					1.25,
+					0
+				]
+			},
+			"bones": [
+				{
+					"name": "root",
+					"pivot": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				{
+					"name": "v",
+					"parent": "root",
+					"pivot": [
+						0.0,
+						-4.0,
+						0.0
+					],
+					"cubes": [
+						{
+							"origin": [
+								-5.0,
+								-6.0,
+								-5.2
+							],
+							"size": [
+								10,
+								3,
+								1
+							],
+							"uv": [
+								0,
+								20
+							],
+							"inflate": -0.05
+						},
+						{
+							"origin": [
+								-4.0,
+								-5.6,
+								-5.25
+							],
+							"size": [
+								8,
+								2,
+								0
+							],
+							"uv": [
+								0,
+								30
+							]
+						},
+						{
+							"origin": [
+								-5.0,
+								-5.8,
+								-5.0
+							],
+							"size": [
+								10,
+								2,
+								1
+							],
+							"uv": [
+								0,
+								24
+							],
+							"inflate": -0.1
+						},
+						{
+							"origin": [
+								-5.0,
+								-5.8,
+								4.0
+							],
+							"size": [
+								10,
+								2,
+								1
+							],
+							"uv": [
+								0,
+								27
+							],
+							"inflate": -0.1
+						},
+						{
+							"origin": [
+								-5.0,
+								-5.79,
+								-4.0
+							],
+							"size": [
+								1,
+								2,
+								8
+							],
+							"uv": [
+								0,
+								0
+							],
+							"inflate": -0.1
+						},
+						{
+							"origin": [
+								4.0,
+								-5.79,
+								-4.0
+							],
+							"size": [
+								1,
+								2,
+								8
+							],
+							"uv": [
+								0,
+								10
+							],
+							"inflate": -0.1
+						}
+					]
+				},
+				{
+					"name": "scan",
+					"parent": "v",
+					"pivot": [
+						0.0,
+						-5.0,
+						-5.4
+					],
+					"cubes": [
+						{
+							"origin": [
+								-4.0,
+								-5.6,
+								-5.35
+							],
+							"size": [
+								1,
+								2,
+								0
+							],
+							"uv": [
+								16,
+								30
+							],
+							"inflate": 0.02
+						}
+					]
+				}
+			]
+		}
+	]
+}

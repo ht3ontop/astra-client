@@ -1,0 +1,121 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.gold_shades",
+				"texture_width": 32,
+				"texture_height": 32,
+				"visible_bounds_width": 3,
+				"visible_bounds_height": 3.5,
+				"visible_bounds_offset": [
+					0,
+					1.25,
+					0
+				]
+			},
+			"bones": [
+				{
+					"name": "root",
+					"pivot": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				{
+					"name": "g",
+					"parent": "root",
+					"pivot": [
+						0.0,
+						-4.0,
+						-4.6
+					],
+					"cubes": [
+						{
+							"origin": [
+								0.7,
+								-5.4,
+								-4.62
+							],
+							"size": [
+								3,
+								2,
+								0
+							],
+							"uv": [
+								20,
+								0
+							]
+						},
+						{
+							"origin": [
+								-3.7,
+								-5.4,
+								-4.62
+							],
+							"size": [
+								3,
+								2,
+								0
+							],
+							"uv": [
+								26,
+								0
+							]
+						},
+						{
+							"origin": [
+								-1.0,
+								-4.3,
+								-4.65
+							],
+							"size": [
+								2,
+								1,
+								0
+							],
+							"uv": [
+								0,
+								6
+							],
+							"inflate": -0.2
+						},
+						{
+							"origin": [
+								4.1,
+								-4.3,
+								-4.3
+							],
+							"size": [
+								0,
+								1,
+								5
+							],
+							"uv": [
+								0,
+								0
+							]
+						},
+						{
+							"origin": [
+								-4.5,
+								-4.3,
+								-4.3
+							],
+							"size": [
+								0,
+								1,
+								5
+							],
+							"uv": [
+								10,
+								0
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}

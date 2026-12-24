@@ -1,0 +1,20 @@
+{
+	"format_version": "1.8.0",
+	"animations": {
+		"animation.crown_emerald.idle": {
+			"loop": true,
+			"animation_length": 1.0,
+			"bones": {
+				"crown": {
+					"rotation": {
+						"0.0": [
+							0.0,
+							0.0,
+							0.0
+						]
+					}
+				}
+			}
+		}
+	}
+}

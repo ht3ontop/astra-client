@@ -1,0 +1,183 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.cyber_visor",
+				"texture_width": 32,
+				"texture_height": 32,
+				"visible_bounds_width": 3,
+				"visible_bounds_height": 3.5,
+				"visible_bounds_offset": [
+					0,
+					1.25,
+					0
+				]
+			},
+			"bones": [
+				{
+					"name": "root",
+					"pivot": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				{
+					"name": "visor",
+					"parent": "root",
+					"pivot": [
+						0.0,
+						-4.0,
+						0.0
+					],
+					"cubes": [
+						{
+							"origin": [
+								-4.5,
+								-5.5,
+								-4.7
+							],
+							"size": [
+								9,
+								2,
+								0
+							],
+							"uv": [
+								0,
+								22
+							]
+						},
+						{
+							"origin": [
+								-4.5,
+								-5.7,
+								-4.6
+							],
+							"size": [
+								9,
+								1,
+								0
+							],
+							"uv": [
+								0,
+								26
+							],
+							"inflate": -0.35
+						},
+						{
+							"origin": [
+								4.4,
+								-5.5,
+								-4.6
+							],
+							"size": [
+								0,
+								2,
+								9
+							],
+							"uv": [
+								0,
+								0
+							]
+						},
+						{
+							"origin": [
+								4.1,
+								-4.9,
+								-4.1
+							],
+							"size": [
+								1,
+								1,
+								1
+							],
+							"uv": [
+								18,
+								24
+							],
+							"inflate": -0.3
+						},
+						{
+							"origin": [
+								-4.8,
+								-5.5,
+								-4.6
+							],
+							"size": [
+								0,
+								2,
+								9
+							],
+							"uv": [
+								0,
+								11
+							]
+						},
+						{
+							"origin": [
+								-5.1,
+								-4.9,
+								-4.1
+							],
+							"size": [
+								1,
+								1,
+								1
+							],
+							"uv": [
+								22,
+								24
+							],
+							"inflate": -0.3
+						},
+						{
+							"origin": [
+								-4.6,
+								-5.5,
+								4.5
+							],
+							"size": [
+								9,
+								2,
+								0
+							],
+							"uv": [
+								0,
+								24
+							]
+						}
+					]
+				},
+				{
+					"name": "scan",
+					"parent": "visor",
+					"pivot": [
+						0.0,
+						-4.5,
+						-4.8
+					],
+					"cubes": [
+						{
+							"origin": [
+								-4.0,
+								-5.3,
+								-4.8
+							],
+							"size": [
+								1,
+								2,
+								0
+							],
+							"uv": [
+								26,
+								24
+							],
+							"inflate": -0.1
+						}
+					]
+				}
+			]
+		}
+	]
+}

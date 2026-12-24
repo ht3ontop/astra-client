@@ -1,0 +1,144 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.greatsword",
+				"texture_width": 32,
+				"texture_height": 32,
+				"visible_bounds_width": 3,
+				"visible_bounds_height": 3.5,
+				"visible_bounds_offset": [
+					0,
+					1.25,
+					0
+				]
+			},
+			"bones": [
+				{
+					"name": "root",
+					"pivot": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				{
+					"name": "sword",
+					"parent": "root",
+					"pivot": [
+						2.0,
+						2.0,
+						3.2
+					],
+					"rotation": [
+						0.0,
+						0.0,
+						-28.0
+					],
+					"cubes": [
+						{
+							"origin": [
+								1.5,
+								3.0,
+								2.7
+							],
+							"size": [
+								1,
+								3,
+								1
+							],
+							"uv": [
+								4,
+								0
+							]
+						},
+						{
+							"origin": [
+								1.5,
+								6.0,
+								2.7
+							],
+							"size": [
+								1,
+								1,
+								1
+							],
+							"uv": [
+								18,
+								0
+							],
+							"inflate": 0.1
+						},
+						{
+							"origin": [
+								0.0,
+								2.0,
+								2.7
+							],
+							"size": [
+								4,
+								1,
+								1
+							],
+							"uv": [
+								8,
+								0
+							]
+						},
+						{
+							"origin": [
+								1.0,
+								-14.0,
+								2.95
+							],
+							"size": [
+								1,
+								16,
+								0
+							],
+							"uv": [
+								0,
+								0
+							],
+							"inflate": 0.25
+						},
+						{
+							"origin": [
+								2.0,
+								-13.0,
+								3.0
+							],
+							"size": [
+								1,
+								15,
+								0
+							],
+							"uv": [
+								2,
+								0
+							],
+							"inflate": 0.15
+						},
+						{
+							"origin": [
+								1.3,
+								-15.0,
+								3.2
+							],
+							"size": [
+								1,
+								1,
+								0
+							],
+							"uv": [
+								22,
+								0
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+}

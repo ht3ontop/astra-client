@@ -1,0 +1,13 @@
+{
+	"providers": [
+		{
+			"type": "bitmap",
+			"file": "astra:font/ranks.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": [
+				"\ue010\ue011\ue012\ue013"
+			]
+		}
+	]
+}

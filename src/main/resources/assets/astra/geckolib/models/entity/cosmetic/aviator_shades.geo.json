@@ -1,0 +1,238 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.aviator_shades",
+				"texture_width": 32,
+				"texture_height": 32,
+				"visible_bounds_width": 3,
+				"visible_bounds_height": 3.5,
+				"visible_bounds_offset": [
+					0,
+					1.25,
+					0
+				]
+			},
+			"bones": [
+				{
+					"name": "root",
+					"pivot": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				{
+					"name": "g",
+					"parent": "root",
+					"pivot": [
+						0.0,
+						-4.0,
+						-4.6
+					],
+					"cubes": [
+						{
+							"origin": [
+								0.7,
+								-5.6,
+								-4.7
+							],
+							"size": [
+								3,
+								2,
+								0
+							],
+							"uv": [
+								20,
+								0
+							],
+							"inflate": 0.2
+						},
+						{
+							"origin": [
+								1.2,
+								-6.2,
+								-4.7
+							],
+							"size": [
+								2,
+								1,
+								0
+							],
+							"uv": [
+								2,
+								6
+							],
+							"inflate": 0.15
+						},
+						{
+							"origin": [
+								0.7,
+								-3.7,
+								-4.65
+							],
+							"size": [
+								3,
+								0,
+								0
+							],
+							"uv": [
+								10,
+								6
+							],
+							"inflate": 0.12
+						},
+						{
+							"origin": [
+								-3.7,
+								-5.6,
+								-4.7
+							],
+							"size": [
+								3,
+								2,
+								0
+							],
+							"uv": [
+								26,
+								0
+							],
+							"inflate": 0.2
+						},
+						{
+							"origin": [
+								-3.2,
+								-6.2,
+								-4.7
+							],
+							"size": [
+								2,
+								1,
+								0
+							],
+							"uv": [
+								6,
+								6
+							],
+							"inflate": 0.15
+						},
+						{
+							"origin": [
+								-3.7,
+								-3.7,
+								-4.65
+							],
+							"size": [
+								3,
+								0,
+								0
+							],
+							"uv": [
+								16,
+								6
+							],
+							"inflate": 0.12
+						},
+						{
+							"origin": [
+								-1.0,
+								-4.1,
+								-4.65
+							],
+							"size": [
+								2,
+								0,
+								0
+							],
+							"uv": [
+								22,
+								6
+							],
+							"inflate": 0.1
+						},
+						{
+							"origin": [
+								-0.5,
+								-4.6,
+								-4.65
+							],
+							"size": [
+								1,
+								0,
+								0
+							],
+							"uv": [
+								26,
+								6
+							],
+							"inflate": 0.06
+						},
+						{
+							"origin": [
+								4.2,
+								-4.2,
+								-4.6
+							],
+							"size": [
+								0,
+								1,
+								5
+							],
+							"uv": [
+								0,
+								0
+							],
+							"inflate": -0.2
+						},
+						{
+							"origin": [
+								-4.4,
+								-4.2,
+								-4.6
+							],
+							"size": [
+								0,
+								1,
+								5
+							],
+							"uv": [
+								10,
+								0
+							],
+							"inflate": -0.2
+						}
+					]
+				},
+				{
+					"name": "glint",
+					"parent": "g",
+					"pivot": [
+						0.0,
+						-4.6,
+						-4.8
+					],
+					"cubes": [
+						{
+							"origin": [
+								-3.7,
+								-5.4,
+								-4.78
+							],
+							"size": [
+								1,
+								2,
+								0
+							],
+							"uv": [
+								0,
+								6
+							],
+							"inflate": -0.2
+						}
+					]
+				}
+			]
+		}
+	]
+}

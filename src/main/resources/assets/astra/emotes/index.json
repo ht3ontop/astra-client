@@ -1,0 +1,432 @@
+[
+ {
+  "id": "backflip",
+  "name": "Backflip",
+  "seconds": 2.6,
+  "canMove": false,
+  "joinable": false
+ },
+ {
+  "id": "breakdance",
+  "name": "Breakdance",
+  "seconds": 12.0,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 120
+ },
+ {
+  "id": "pirouette",
+  "name": "Pirouette",
+  "seconds": 3.0,
+  "canMove": false,
+  "joinable": false
+ },
+ {
+  "id": "bigwave",
+  "name": "Big Wave",
+  "seconds": 6.0,
+  "canMove": false,
+  "joinable": false
+ },
+ {
+  "id": "cartwheel",
+  "name": "Cartwheel",
+  "seconds": 2.4,
+  "canMove": false,
+  "joinable": false
+ },
+ {
+  "id": "victory",
+  "name": "Victory",
+  "seconds": 3.2,
+  "canMove": false,
+  "joinable": false
+ },
+ {
+  "id": "swing",
+  "name": "Swing",
+  "seconds": 40.0,
+  "canMove": false,
+  "joinable": false
+ },
+ {
+  "id": "hammock",
+  "name": "Hammock",
+  "seconds": 60.0,
+  "canMove": false,
+  "joinable": false
+ },
+ {
+  "id": "campfire",
+  "name": "Campfire",
+  "seconds": 60.0,
+  "canMove": false,
+  "joinable": false
+ },
+ {
+  "id": "guitar",
+  "name": "Guitar",
+  "seconds": 60.0,
+  "canMove": false,
+  "joinable": false
+ },
+ {
+  "id": "kart",
+  "name": "Go-Kart",
+  "seconds": 60.0,
+  "canMove": false,
+  "joinable": false
+ },
+ {
+  "id": "plushy",
+  "name": "Plushie Hug",
+  "seconds": 60.0,
+  "canMove": false,
+  "joinable": false
+ },
+ {
+  "id": "animedash",
+  "name": "Anime Dash",
+  "seconds": 30.0,
+  "canMove": true,
+  "joinable": false
+ },
+ {
+  "id": "chair",
+  "name": "Chill Chair",
+  "seconds": 60.0,
+  "canMove": false,
+  "joinable": false
+ },
+ {
+  "id": "levitate",
+  "name": "Levitate",
+  "seconds": 12.0,
+  "canMove": false,
+  "joinable": false
+ },
+ {
+  "id": "sakura",
+  "name": "Cherry Bench",
+  "seconds": 60.0,
+  "canMove": false,
+  "joinable": false
+ },
+ {
+  "id": "floss",
+  "name": "Floss",
+  "seconds": 12.0,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 120
+ },
+ {
+  "id": "takethel",
+  "name": "Take the L",
+  "seconds": 8.0,
+  "canMove": false,
+  "joinable": false,
+  "bpm": 120
+ },
+ {
+  "id": "griddy",
+  "name": "Griddy",
+  "seconds": 20.0,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 120
+ },
+ {
+  "id": "dj",
+  "name": "DJ",
+  "seconds": 60.0,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 125
+ },
+ {
+  "id": "orangejustice",
+  "name": "Orange Justice",
+  "seconds": 13.09,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 110
+ },
+ {
+  "id": "clubpenguin",
+  "name": "Club Penguin",
+  "seconds": 12,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 120
+ },
+ {
+  "id": "kazotsky",
+  "name": "Kazotsky Kick",
+  "seconds": 11.25,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 128
+ },
+ {
+  "id": "narutorun",
+  "name": "Naruto Run",
+  "seconds": 60,
+  "canMove": true,
+  "joinable": false,
+  "bpm": 160
+ },
+ {
+  "id": "headbang",
+  "name": "Headbang",
+  "seconds": 13.71,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 140
+ },
+ {
+  "id": "squadkick",
+  "name": "Squad Kick",
+  "seconds": 21.82,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 132
+ },
+ {
+  "id": "robot",
+  "name": "Robot",
+  "seconds": 17.45,
+  "canMove": false,
+  "joinable": false,
+  "bpm": 110
+ },
+ {
+  "id": "chicken",
+  "name": "Chicken Dance",
+  "seconds": 16,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 120
+ },
+ {
+  "id": "crabrave",
+  "name": "Crab Rave",
+  "seconds": 11.52,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 125
+ },
+ {
+  "id": "dabspam",
+  "name": "Dab Spam",
+  "seconds": 8,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 150
+ },
+ {
+  "id": "windmill",
+  "name": "Windmill",
+  "seconds": 10.29,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 140
+ },
+ {
+  "id": "airguitar",
+  "name": "Air Guitar",
+  "seconds": 14.77,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 130
+ },
+ {
+  "id": "tpanic",
+  "name": "T-Pose Panic",
+  "seconds": 9,
+  "canMove": false,
+  "joinable": false,
+  "bpm": 160
+ },
+ {
+  "id": "sneeze",
+  "name": "Sneeze",
+  "seconds": 9.6,
+  "canMove": false,
+  "joinable": false,
+  "bpm": 60
+ },
+ {
+  "id": "trueheart",
+  "name": "True Heart",
+  "seconds": 4.5,
+  "canMove": false,
+  "joinable": false,
+  "bpm": 96
+ },
+ {
+  "id": "pray",
+  "name": "Pray",
+  "seconds": 30,
+  "canMove": false,
+  "joinable": false,
+  "bpm": 60
+ },
+ {
+  "id": "chill",
+  "name": "Chilling",
+  "seconds": 48,
+  "canMove": false,
+  "joinable": false,
+  "bpm": 70
+ },
+ {
+  "id": "storytime",
+  "name": "Storytime",
+  "seconds": 12,
+  "canMove": false,
+  "joinable": false,
+  "bpm": 90
+ },
+ {
+  "id": "deepbow",
+  "name": "Deep Bow",
+  "seconds": 4,
+  "canMove": false,
+  "joinable": false,
+  "bpm": 60
+ },
+ {
+  "id": "hug",
+  "name": "Hug",
+  "seconds": 3.6,
+  "canMove": false,
+  "joinable": false,
+  "bpm": 60
+ },
+ {
+  "id": "payrespects",
+  "name": "Pay Respects",
+  "seconds": 5,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 60
+ },
+ {
+  "id": "shrug",
+  "name": "Shrug",
+  "seconds": 2.4,
+  "canMove": false,
+  "joinable": false,
+  "bpm": 60
+ },
+ {
+  "id": "tpose",
+  "name": "T-Pose",
+  "seconds": 10,
+  "canMove": false,
+  "joinable": false,
+  "bpm": 60
+ },
+ {
+  "id": "zombie",
+  "name": "Zombie",
+  "seconds": 30.86,
+  "canMove": true,
+  "joinable": false,
+  "bpm": 70
+ },
+ {
+  "id": "zen",
+  "name": "Zen Float",
+  "seconds": 32,
+  "canMove": false,
+  "joinable": false,
+  "bpm": 60
+ },
+ {
+  "id": "twerk",
+  "name": "Twerk",
+  "seconds": 13.71,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 105
+ },
+ {
+  "id": "flex",
+  "name": "Flex",
+  "seconds": 3.8,
+  "canMove": false,
+  "joinable": false
+ },
+ {
+  "id": "sprinkler",
+  "name": "Sprinkler",
+  "seconds": 12.0,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 120
+ },
+ {
+  "id": "lawnmower",
+  "name": "Lawnmower",
+  "seconds": 9.6,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 75
+ },
+ {
+  "id": "jumpingjacks",
+  "name": "Jumping Jacks",
+  "seconds": 9.0,
+  "canMove": false,
+  "joinable": true,
+  "bpm": 133
+ },
+ {
+  "id": "pushups",
+  "name": "Push-Ups",
+  "seconds": 7.0,
+  "canMove": false,
+  "joinable": false
+ },
+ {
+  "id": "salute",
+  "name": "Salute",
+  "seconds": 3.0,
+  "canMove": false,
+  "joinable": true
+ },
+ {
+  "id": "mindblown",
+  "name": "Mind Blown",
+  "seconds": 3.4,
+  "canMove": false,
+  "joinable": false,
+  "bpm": 60
+ },
+ {
+  "id": "ragequit",
+  "name": "Rage Quit",
+  "seconds": 3.4,
+  "canMove": false,
+  "joinable": false,
+  "bpm": 150
+ },
+ {
+  "id": "sleepy",
+  "name": "Sleepy",
+  "seconds": 8.0,
+  "canMove": false,
+  "joinable": false,
+  "bpm": 60
+ },
+ {
+  "id": "shadowbox",
+  "name": "Shadow Boxing",
+  "seconds": 12.0,
+  "canMove": false,
+  "joinable": false,
+  "bpm": 120
+ }
+]

@@ -1,0 +1,241 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.masquerade_mask",
+				"texture_width": 32,
+				"texture_height": 32,
+				"visible_bounds_width": 3,
+				"visible_bounds_height": 3.5,
+				"visible_bounds_offset": [
+					0,
+					1.25,
+					0
+				]
+			},
+			"bones": [
+				{
+					"name": "root",
+					"pivot": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				{
+					"name": "mask",
+					"parent": "root",
+					"pivot": [
+						0.0,
+						-4.0,
+						0.0
+					],
+					"cubes": [
+						{
+							"origin": [
+								-4.5,
+								-6.0,
+								-5.1
+							],
+							"size": [
+								9,
+								3,
+								1
+							],
+							"uv": [
+								0,
+								6
+							],
+							"inflate": -0.1
+						},
+						{
+							"origin": [
+								1.0,
+								-5.4,
+								-5.05
+							],
+							"size": [
+								2,
+								1,
+								0
+							],
+							"uv": [
+								18,
+								13
+							],
+							"inflate": 0.05
+						},
+						{
+							"origin": [
+								-3.0,
+								-5.4,
+								-5.05
+							],
+							"size": [
+								2,
+								1,
+								0
+							],
+							"uv": [
+								22,
+								13
+							],
+							"inflate": 0.05
+						},
+						{
+							"origin": [
+								-4.5,
+								-6.1,
+								-5.0
+							],
+							"size": [
+								9,
+								1,
+								0
+							],
+							"uv": [
+								4,
+								10
+							],
+							"inflate": 0.05
+						},
+						{
+							"origin": [
+								-4.5,
+								-3.9,
+								-5.0
+							],
+							"size": [
+								9,
+								1,
+								0
+							],
+							"uv": [
+								0,
+								13
+							],
+							"inflate": -0.1
+						},
+						{
+							"origin": [
+								4.1,
+								-5.2,
+								-4.3
+							],
+							"size": [
+								0,
+								1,
+								5
+							],
+							"uv": [
+								0,
+								0
+							]
+						},
+						{
+							"origin": [
+								-4.5,
+								-5.2,
+								-4.3
+							],
+							"size": [
+								0,
+								1,
+								5
+							],
+							"uv": [
+								10,
+								0
+							]
+						}
+					]
+				},
+				{
+					"name": "feather",
+					"parent": "mask",
+					"pivot": [
+						4.5,
+						-4.0,
+						-4.5
+					],
+					"rotation": [
+						0.0,
+						0.0,
+						-20.0
+					],
+					"cubes": [
+						{
+							"origin": [
+								4.1,
+								-4.0,
+								-5.0
+							],
+							"size": [
+								1,
+								2,
+								1
+							],
+							"uv": [
+								20,
+								6
+							],
+							"inflate": -0.1
+						},
+						{
+							"origin": [
+								4.5,
+								-2.7,
+								-5.0
+							],
+							"size": [
+								1,
+								2,
+								1
+							],
+							"uv": [
+								24,
+								6
+							],
+							"inflate": -0.14
+						},
+						{
+							"origin": [
+								4.9,
+								-1.4,
+								-5.0
+							],
+							"size": [
+								1,
+								2,
+								1
+							],
+							"uv": [
+								28,
+								6
+							],
+							"inflate": -0.18
+						},
+						{
+							"origin": [
+								5.3,
+								-0.1,
+								-5.0
+							],
+							"size": [
+								1,
+								2,
+								1
+							],
+							"uv": [
+								0,
+								10
+							],
+							"inflate": -0.22
+						}
+					]
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,59 @@
+{
+	"format_version": "1.8.0",
+	"animations": {
+		"animation.back_pumpkin.idle": {
+			"loop": true,
+			"animation_length": 1.8,
+			"bones": {
+				"embers": {
+					"position": {
+						"0.0": [
+							0.0,
+							0.0,
+							0.0
+						],
+						"1.8": [
+							0.0,
+							6.0,
+							1.5
+						]
+					},
+					"scale": {
+						"0.0": {
+							"post": [
+								0.3,
+								0.3,
+								0.3
+							],
+							"lerp_mode": "catmullrom"
+						},
+						"0.5": {
+							"post": [
+								1.0,
+								1.0,
+								1.0
+							],
+							"lerp_mode": "catmullrom"
+						},
+						"1.4": {
+							"post": [
+								0.7,
+								0.7,
+								0.7
+							],
+							"lerp_mode": "catmullrom"
+						},
+						"1.8": {
+							"post": [
+								0.3,
+								0.3,
+								0.3
+							],
+							"lerp_mode": "catmullrom"
+						}
+					}
+				}
+			}
+		}
+	}
+}

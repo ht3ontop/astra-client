@@ -1,0 +1,74 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.costume_shark_arm_l",
+				"texture_width": 32,
+				"texture_height": 32,
+				"visible_bounds_width": 3,
+				"visible_bounds_height": 3.5,
+				"visible_bounds_offset": [
+					0,
+					1.25,
+					0
+				]
+			},
+			"bones": [
+				{
+					"name": "root",
+					"pivot": [
+						0.0,
+						0.0,
+						0.0
+					]
+				},
+				{
+					"name": "part",
+					"parent": "root",
+					"pivot": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"cubes": [
+						{
+							"origin": [
+								-1.5,
+								-10.25,
+								-2.5
+							],
+							"size": [
+								5,
+								12,
+								5
+							],
+							"uv": [
+								0,
+								0
+							],
+							"inflate": 0.2
+						},
+						{
+							"origin": [
+								-1.5,
+								-10.5,
+								-2.5
+							],
+							"size": [
+								5,
+								1,
+								5
+							],
+							"uv": [
+								0,
+								17
+							],
+							"inflate": 0.35
+						}
+					]
+				}
+			]
+		}
+	]
+}

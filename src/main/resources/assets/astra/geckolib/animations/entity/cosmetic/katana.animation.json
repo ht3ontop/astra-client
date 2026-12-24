@@ -1,0 +1,20 @@
+{
+	"format_version": "1.8.0",
+	"animations": {
+		"animation.katana.idle": {
+			"loop": true,
+			"animation_length": 1.0,
+			"bones": {
+				"k": {
+					"rotation": {
+						"0.0": [
+							0.0,
+							0.0,
+							0.0
+						]
+					}
+				}
+			}
+		}
+	}
+}

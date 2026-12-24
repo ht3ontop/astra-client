@@ -1,0 +1,44 @@
+[
+  {
+    "version": "2.2.2",
+    "date": "2026-12-22",
+    "title": "Astra buttons everywhere",
+    "changes": [
+      "Every button and slider in Minecraft now has the Astra look: in the pause menu, the options, the server list and all settings",
+      "Buttons light up softly when you hover them and give a little when you click; slider knobs glide",
+      "They follow your menu look (Glass or Graphite); Classic keeps the older buttons, and Themed buttons off brings back the normal Minecraft ones"
+    ]
+  },
+  {
+    "version": "2.2.1",
+    "date": "2026-12-22",
+    "title": "Friend groups and a new Astra background",
+    "changes": [
+      "Friend groups: under Social > Groups you can make a group, invite friends, see who is online and chat together",
+      "A calm new Astra background on the title screen, the server list and other menus outside a world (you can turn it off under GUI Tweaks)",
+      "A soft sound when the Astra menu opens, with its own on/off switch and volume under Menu Sounds",
+      "Totem Pop Counter: settings sorted into General, HUD and Nametag, with an icon choice (Totem, Skull, Heart) and a panel style",
+      "New Totem Pop panel on the HUD: a small panel with the totem icon and a big number, movable in the HUD editor",
+      "Style and cosmetic previews now all look the same: same light, same angle, same card",
+      "Style Cloud styles show the real item in their preview",
+      "Long setting names no longer run into their buttons"
+    ]
+  },
+  {
+    "version": "2.2.0",
+    "date": "2026-12-22",
+    "title": "Brand-new menu: Glass and Graphite",
+    "changes": [
+      "A completely new Astra menu in two looks: Glass (see-through, the new default) and Graphite (dark and calm)",
+      "The old menu is still there: pick Classic under Design > Menu",
+      "Pages along the top, sharp new fonts and line icons for every module, category and page",
+      "Modules: categories as tabs on top, a search for everything, sorting (Name A-Z, Z-A, Enabled first) and a heart to keep favourites",
+      "Smooth animations everywhere: buttons give when you press them, switches slide, tabs glide and lists scroll softly, the same at any frame rate",
+      "Settings and Design: the sections are listed on the left, the one you are reading lights up while you scroll, and a click jumps to it",
+      "A module's settings open as their own page, with Modules > Name at the top to go back",
+      "The new Astra logo everywhere: next to names, in the tab list, in the menu, on the title screen and as the window icon",
+      "In the Wardrobe, every cosmetic card shows only the cosmetic (no player in front of it)",
+      "The winter theme with snow is gone"
+    ]
+  }
+]
