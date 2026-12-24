@@ -82,6 +82,9 @@ public final class BrowserHost {
    private static int vh = 540;
    private static Thread poller;
    private static boolean hooked;
+   /** The browser's own user agent without "Headless" (sites like YouTube treat a headless browser as a bot). */
+   private static volatile String userAgent;
+   private static final java.util.Map<Integer, java.util.concurrent.CompletableFuture<JsonObject>> WAITING = new java.util.concurrent.ConcurrentHashMap<>();
 
    private BrowserHost() {
    }
@@ -170,8 +173,11 @@ public final class BrowserHost {
 
          Path profile = FabricLoader.getInstance().getConfigDir().resolve("astra").resolve("browser-profile");
          Files.createDirectories(profile);
+         // The user's own Chrome / Edge / Brave, without a window (Astra draws the page in game), on its own
+         // profile, steered over the local DevTools port. No "--remote-allow-origins": Astra's connection
+         // sends no Origin, so web pages can't reach that port.
          List<String> cmd = new ArrayList<>(List.of(
-            exe.toString(), "--headless=new", "--remote-debugging-port=" + port, "--remote-allow-origins=*", "--user-data-dir=" + profile,
+            exe.toString(), "--headless=new", "--remote-debugging-port=" + port, "--user-data-dir=" + profile,
             "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-background-networking",
             "--disable-features=Translate", "--hide-scrollbars", "--window-size=" + vw + "," + vh));
          if (!Effects.browserAudio) {
@@ -212,6 +218,14 @@ public final class BrowserHost {
             error = "The browser did not start.";
             starting = false;
             return;
+         }
+
+         try {
+            JsonObject v = JsonParser.parseString(get("/json/version")).getAsJsonObject();
+            String ua = str(v, "User-Agent");
+            userAgent = ua.isEmpty() ? null : ua.replace("HeadlessChrome", "Chrome");
+         } catch (Exception e) {
+            userAgent = null;
          }
 
          ready = true;
@@ -325,6 +339,10 @@ public final class BrowserHost {
       }
 
       send(t, "Page.enable", new JsonObject());
+      if (userAgent != null) {
+         send(t, "Emulation.setUserAgentOverride", obj("userAgent", userAgent));
+      }
+
       setDownloads(t);
       if (active == null) {
          setActive(t);
@@ -538,6 +556,40 @@ public final class BrowserHost {
       send(t, "Runtime.evaluate", obj("expression", js));
    }
 
+   /** The page's DevTools connection is open (commands sent before that are lost). */
+   public static boolean connected(Tab t) {
+      return t != null && t.ws != null && t.alive;
+   }
+
+   /** Any DevTools command on this page (cookies, scripts for new documents...). */
+   public static void command(Tab t, String method, JsonObject params) {
+      send(t, method, params);
+   }
+
+   /** A DevTools command whose answer is needed: completes with its "result" (fails after 5 s or when the page is gone). */
+   public static java.util.concurrent.CompletableFuture<JsonObject> request(Tab t, String method, JsonObject params) {
+      java.util.concurrent.CompletableFuture<JsonObject> f = new java.util.concurrent.CompletableFuture<>();
+      int id = send(t, method, params);
+      if (id < 0) {
+         f.completeExceptionally(new IllegalStateException("the page is gone"));
+         return f;
+      }
+
+      WAITING.put(id, f);
+      f.orTimeout(5L, java.util.concurrent.TimeUnit.SECONDS).whenComplete((r, e) -> WAITING.remove(id));
+      return f;
+   }
+
+   /** Runs JavaScript on the page and gives back its value as text ("" for none). */
+   public static java.util.concurrent.CompletableFuture<String> evalValue(Tab t, String js) {
+      JsonObject p = obj("expression", js);
+      p.addProperty("returnByValue", true);
+      return request(t, "Runtime.evaluate", p).thenApply(r -> {
+         JsonObject res = r.has("result") && r.get("result").isJsonObject() ? r.getAsJsonObject("result") : null;
+         return res == null || !res.has("value") || res.get("value").isJsonNull() ? "" : res.get("value").getAsString();
+      });
+   }
+
    /** The tab with this id (null when it is gone). */
    public static Tab tab(String id) {
       for (Tab t : TABS) {
@@ -740,24 +792,34 @@ public final class BrowserHost {
 
    private static int ids;
 
-   private static void send(Tab t, String method, JsonObject params) {
+   private static int send(Tab t, String method, JsonObject params) {
       WebSocket ws = t.ws;
       if (ws == null || !t.alive) {
-         return;
+         return -1;
       }
 
       JsonObject m = new JsonObject();
+      int id;
       synchronized (BrowserHost.class) {
-         m.addProperty("id", ++ids);
+         id = ++ids;
       }
+
+      m.addProperty("id", id);
 
       m.addProperty("method", method);
       m.add("params", params);
       try {
-         ws.sendText(m.toString(), true);
+         // one message at a time on a socket (several threads send)
+         synchronized (t) {
+            ws.sendText(m.toString(), true).join();
+         }
       } catch (Exception e) {
          // the page is gone
+         lastError = method + ": " + e;
+         return -1;
       }
+
+      return id;
    }
 
    /** Messages from one page. */
@@ -779,6 +841,7 @@ public final class BrowserHost {
          if (last) {
             String msg = this.tab.buf.toString();
             this.tab.buf.setLength(0);
+            received++;
             try {
                handle(this.tab, JsonParser.parseString(msg).getAsJsonObject());
             } catch (Exception e) {
@@ -802,7 +865,38 @@ public final class BrowserHost {
       }
    }
 
+   private static volatile int frames;
+   private static volatile int received;
+   private static volatile String lastError = "";
+
+   /** For tests and bug reports: what the browser is doing. */
+   public static String debug() {
+      StringBuilder sb = new StringBuilder("running=" + running() + " starting=" + starting + " error=" + error + " frames=" + frames + " received=" + received + " lastError=" + lastError + " active=" + (active == null ? "-" : active.id));
+      for (Tab t : TABS) {
+         sb.append(" | ").append(t.id, 0, Math.min(6, t.id.length())).append(' ').append(t.url).append(" alive=").append(t.alive).append(" tex=").append(t.tex != null);
+      }
+
+      return sb.toString();
+   }
+
    private static void handle(Tab t, JsonObject m) {
+      if (m.has("id") && !m.has("method")) {
+         if (m.has("error")) {
+            lastError = m.get("error").toString();
+         }
+
+         java.util.concurrent.CompletableFuture<JsonObject> f = WAITING.remove(m.get("id").getAsInt());
+         if (f != null) {
+            if (m.has("error")) {
+               f.completeExceptionally(new IllegalStateException(m.get("error").toString()));
+            } else {
+               f.complete(m.has("result") && m.get("result").isJsonObject() ? m.getAsJsonObject("result") : new JsonObject());
+            }
+         }
+
+         return;
+      }
+
       if (!m.has("method")) {
          return;
       }
@@ -811,6 +905,7 @@ public final class BrowserHost {
       JsonObject p = m.has("params") ? m.getAsJsonObject("params") : new JsonObject();
       switch (method) {
          case "Page.screencastFrame" -> {
+            frames++;
             JsonObject ack = new JsonObject();
             ack.addProperty("sessionId", p.get("sessionId").getAsInt());
             send(t, "Page.screencastFrameAck", ack);

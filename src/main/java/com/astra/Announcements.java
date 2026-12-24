@@ -147,12 +147,16 @@ public final class Announcements {
 
          msg.append(link("[What's new]", (com.astra.Backend.URL + "/#news"), "Read the full update on the website", ChatFormatting.AQUA));
          client.gui.getChat().addMessage(msg);
-         SystemToast.add(
-            client.getToastManager(),
-            SystemToastId.PERIODIC_NOTIFICATION,
-            Component.literal(newer ? "Astra " + version + " is out!" : "Astra").withStyle(ChatFormatting.LIGHT_PURPLE),
-            Component.literal(newer ? "Click [Download] in chat" : title)
-         );
+         if (com.astra.gui.lab.Lab.on()) {
+            com.astra.gui.AstraToast.show(null, newer ? "Astra " + version + " is out!" : "Astra", newer ? "Click [Download] in chat" : title);
+         } else {
+            SystemToast.add(
+               client.getToastManager(),
+               SystemToastId.PERIODIC_NOTIFICATION,
+               Component.literal(newer ? "Astra " + version + " is out!" : "Astra").withStyle(ChatFormatting.LIGHT_PURPLE),
+               Component.literal(newer ? "Click [Download] in chat" : title)
+            );
+         }
       }
    }
 

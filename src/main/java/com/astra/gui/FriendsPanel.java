@@ -33,6 +33,8 @@ final class FriendsPanel extends PanelBase {
    private EditBox addField;
    private EditBox chatField;
    private int chatScroll;
+   private final Glide chatGlide = new Glide();
+
    private String bigPicture;
    private final Runnable listener = () -> {
    };
@@ -92,6 +94,7 @@ final class FriendsPanel extends PanelBase {
       Social.read(id);
       Social.loadHistory(id);
       this.chatScroll = 0;
+      this.chatGlide.jump(0);
       this.chatField.visible = true;
       message = "";
    }
@@ -161,7 +164,7 @@ final class FriendsPanel extends PanelBase {
 
          boolean sel = f.uuid().equals(selected);
          boolean hover = over(mx, my, this.x, ly, lw, 24);
-         AstraScreen.round(ctx, this.x, ly, lw, 24, sel ? AstraScreen.withAlpha(MenuTheme.accent(), 90) : hover ? MenuTheme.cardHover() : MenuTheme.card());
+         roundBox(ctx, this.x, ly, lw, 24, sel ? AstraScreen.withAlpha(MenuTheme.accent(), 90) : hover ? MenuTheme.cardHover() : MenuTheme.card());
          int dot = f.online() ? 0xFF4ADE80 : 0xFF6B7280;
          ctx.fill(this.x + 5, ly + 9, this.x + 10, ly + 14, dot);
          this.text(ctx, this.fit(f.name(), lw - 50), this.x + 14, ly + 3, MenuTheme.text());
@@ -176,7 +179,7 @@ final class FriendsPanel extends PanelBase {
          if (unread > 0) {
             String n = String.valueOf(unread);
             int bw = this.font.width(n) + 6;
-            AstraScreen.round(ctx, this.x + lw - bw - 4, ly + 4, bw, 11, 0xFFE11D48);
+            roundBox(ctx, this.x + lw - bw - 4, ly + 4, bw, 11, 0xFFE11D48);
             this.text(ctx, n, this.x + lw - bw - 1, ly + 6, 0xFFFFFFFF);
          }
 
@@ -190,7 +193,7 @@ final class FriendsPanel extends PanelBase {
             break;
          }
 
-         AstraScreen.round(ctx, this.x, ly, lw, 24, 0x30000000);
+         roundBox(ctx, this.x, ly, lw, 24, 0x30000000);
          ctx.fill(this.x + 5, ly + 9, this.x + 10, ly + 14, 0xFFF5B942);
          this.text(ctx, this.fit(r.name(), lw - 40), this.x + 14, ly + 3, MenuTheme.subtext());
          this.text(ctx, this.fit("⏳ waiting for them to accept", lw - 40), this.x + 14, ly + 13, 0xFFF5B942);
@@ -220,7 +223,7 @@ final class FriendsPanel extends PanelBase {
       for (String t : tags) {
          int col = com.astra.Tags.colour(t);
          int w = font.width(t) + 8;
-         AstraScreen.round(ctx, x, y, w, 11, 0x40000000 | col & 0xFFFFFF);
+         roundBox(ctx, x, y, w, 11, 0x40000000 | col & 0xFFFFFF);
          ctx.drawString(font, t, x + 4, y + 2, 0xFF000000 | col, false);
          x += w + 3;
       }
@@ -234,8 +237,8 @@ final class FriendsPanel extends PanelBase {
       for (com.astra.PlayerRanks.Rank r : com.astra.PlayerRanks.of(who)) {
          net.minecraft.network.chat.Component t = r.named();
          int w = font.width(t) + 8;
-         AstraScreen.round(ctx, x, y, w, 11, 0x40000000 | r.colour & 0xFFFFFF);
-         AstraScreen.outline(ctx, x, y, w, 11, 0x90000000 | r.colour & 0xFFFFFF);
+         roundBox(ctx, x, y, w, 11, 0x40000000 | r.colour & 0xFFFFFF);
+         outlineBox(ctx, x, y, w, 11, 0x90000000 | r.colour & 0xFFFFFF);
          ctx.drawString(font, t, x + 4, y + 2, -1, false);
          x += w + 3;
       }
@@ -292,7 +295,7 @@ final class FriendsPanel extends PanelBase {
       for (int i = 0; i < stats.length; i++) {
          int cx = x + i % cols * (cw + 6);
          int cy = y + i / cols * 24;
-         AstraScreen.round(ctx, cx, cy, cw, 21, MenuTheme.card());
+         roundBox(ctx, cx, cy, cw, 21, MenuTheme.card());
          this.text(ctx, stats[i][0], cx + 5, cy + 2, MenuTheme.subtext());
          this.text(ctx, this.fit(stats[i][1], cw - 10), cx + 5, cy + 11, MenuTheme.text());
       }
@@ -314,7 +317,7 @@ final class FriendsPanel extends PanelBase {
    private void drawChat(GuiGraphics ctx, int mx, int my, int lw) {
       int rx = this.x + lw + 10;
       int rw = this.w - lw - 10;
-      AstraScreen.round(ctx, rx, this.y, rw, this.bottom - this.y, 0x30000000);
+      roundBox(ctx, rx, this.y, rw, this.bottom - this.y, 0x30000000);
       Social.Friend f = this.friend();
       if (f == null) {
          this.chatField.visible = false;
@@ -322,7 +325,7 @@ final class FriendsPanel extends PanelBase {
          List<String> lines = this.wrap("Pick a friend on the left to chat, send screenshots or play together.", rw - 20);
          int ty = Math.max(sy + 12, (sy + this.bottom) / 2 - lines.size() * 5);
          for (String line : lines) {
-            this.text(ctx, line, rx + (rw - this.font.width(line)) / 2, ty, MenuTheme.subtext());
+            this.textCentered(ctx, line, rx + (rw - this.font.width(line)) / 2, rx + (rw) / 2.0F, ty, MenuTheme.subtext());
             ty += 10;
          }
 
@@ -377,12 +380,20 @@ final class FriendsPanel extends PanelBase {
          }
       }
 
-      int y = bottomY + this.chatScroll;
+      // Smooth scrolling: the chat glides, cut off at its top and bottom.
+      int contentH = 0;
+      for (Line l : lines) {
+         contentH += l.picture != null ? 64 : 10;
+      }
+
+      this.chatScroll = Math.max(0, Math.min(this.chatScroll, contentH - (bottomY - top)));
+      int drawn = this.beginListPx(ctx, this.chatGlide, this.chatScroll, top, bottomY);
+      int y = bottomY + drawn;
       for (int i = lines.size() - 1; i >= 0 && y > top; i--) {
          Line l = lines.get(i);
          int h = l.picture != null ? 64 : 10;
          y -= h;
-         if (y < top || y + h > bottomY) {
+         if (y + h <= top || y >= bottomY) {
             continue;
          }
 
@@ -403,6 +414,7 @@ final class FriendsPanel extends PanelBase {
          }
       }
 
+      this.endList(ctx);
       if (msgs.isEmpty()) {
          this.text(ctx, "No messages yet — say hi!", rx + 8, bottomY - 12, MenuTheme.subtext());
       }

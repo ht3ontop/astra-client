@@ -36,8 +36,9 @@ import net.minecraft.client.User;
  *
  * Signing in uses Microsoft's device code flow with the client id Minecraft itself uses for
  * login.live.com: astra shows a code, you type it on microsoft.com/link in your own browser, and astra
- * only ever gets tokens (never your password). Refresh tokens are kept in config/astra/accounts.json
- * on this PC so you can switch without signing in again.
+ * only ever gets tokens (never your password). The tokens are kept in config/astra/accounts.json on this
+ * PC so you can switch without signing in again; on Windows they are locked for your Windows user first
+ * ({@link SealedTokens}, DPAPI). They only ever go to Microsoft / Xbox / Mojang, never to Astra's server.
  */
 public final class Accounts {
    private static final String CLIENT_ID = "00000000402b5328";
@@ -49,6 +50,9 @@ public final class Accounts {
       String refreshToken;
       String mcToken;
       long mcExpires;
+      /** The tokens as saved, locked for this Windows user (null: not locked yet / not on Windows). */
+      String refreshSealed;
+      String mcSealed;
 
       Account(UUID uuid, String name, String refreshToken, String mcToken, long mcExpires) {
          this.uuid = uuid;
@@ -106,18 +110,28 @@ public final class Accounts {
 
       loaded = true;
       launcherUser = Minecraft.getInstance().getUser();
+      boolean legacy = false;
       try {
          if (Files.isRegularFile(file())) {
             for (JsonElement e : JsonParser.parseString(Files.readString(file(), StandardCharsets.UTF_8)).getAsJsonArray()) {
                try {
                   JsonObject o = e.getAsJsonObject();
-                  ACCOUNTS.add(new Account(
+                  // Locked tokens stay locked until the account is used (switchTo): nothing is opened at start.
+                  Account a = new Account(
                      UUID.fromString(o.get("uuid").getAsString()),
                      o.get("name").getAsString(),
-                     o.get("refresh").getAsString(),
+                     o.has("refresh") ? o.get("refresh").getAsString() : null,
                      o.has("mc") ? o.get("mc").getAsString() : null,
                      o.has("mc_expires") ? o.get("mc_expires").getAsLong() : 0L
-                  ));
+                  );
+                  a.refreshSealed = o.has("refresh_sealed") ? o.get("refresh_sealed").getAsString() : null;
+                  a.mcSealed = o.has("mc_sealed") ? o.get("mc_sealed").getAsString() : null;
+                  if (a.refreshToken == null && a.refreshSealed == null) {
+                     throw new IllegalStateException("no sign-in saved");
+                  }
+
+                  legacy |= a.refreshToken != null && SealedTokens.available();
+                  ACCOUNTS.add(a);
                } catch (Exception bad) {
                   AstraClient.LOGGER.warn("Skipped an unreadable entry in accounts.json: {}", bad.toString());
                }
@@ -125,6 +139,11 @@ public final class Accounts {
          }
       } catch (Exception e) {
          AstraClient.LOGGER.warn("Couldn't read accounts.json: {}", e.toString());
+      }
+
+      if (legacy) {
+         // Written by an older Astra with the tokens as plain text: lock them now (once).
+         save();
       }
    }
 
@@ -134,9 +153,27 @@ public final class Accounts {
          JsonObject o = new JsonObject();
          o.addProperty("uuid", a.uuid.toString());
          o.addProperty("name", a.name);
-         o.addProperty("refresh", a.refreshToken);
-         if (a.mcToken != null) {
-            o.addProperty("mc", a.mcToken);
+         if (a.refreshSealed == null) {
+            a.refreshSealed = SealedTokens.seal(a.refreshToken);
+         }
+
+         if (a.refreshSealed != null) {
+            o.addProperty("refresh_sealed", a.refreshSealed);
+         } else if (a.refreshToken != null) {
+            o.addProperty("refresh", a.refreshToken); // no DPAPI on this system
+         }
+
+         if (a.mcSealed == null && a.mcToken != null) {
+            a.mcSealed = SealedTokens.seal(a.mcToken);
+         }
+
+         if (a.mcSealed != null || a.mcToken != null) {
+            if (a.mcSealed != null) {
+               o.addProperty("mc_sealed", a.mcSealed);
+            } else {
+               o.addProperty("mc", a.mcToken);
+            }
+
             o.addProperty("mc_expires", a.mcExpires);
          }
 
@@ -278,6 +315,20 @@ public final class Accounts {
 
    // --- signing in --------------------------------------------------------------------------------
 
+   /** Only Microsoft's own page is ever opened for the code (whatever the answer says): microsoft.com/link. */
+   static String officialLink(String uri) {
+      try {
+         URI u = URI.create(uri);
+         String host = u.getHost() == null ? "" : u.getHost().toLowerCase(java.util.Locale.ROOT);
+         if ("https".equals(u.getScheme()) && (host.equals("microsoft.com") || host.equals("www.microsoft.com") || host.equals("login.live.com"))) {
+            return uri;
+         }
+      } catch (Exception ignored) {
+      }
+
+      return "https://www.microsoft.com/link";
+   }
+
    /** Step 1: asks Microsoft for a code you type on microsoft.com/link. */
    public static CompletableFuture<DeviceCode> startLogin() {
       return CompletableFuture.supplyAsync(() -> {
@@ -292,7 +343,7 @@ public final class Accounts {
 
             return new DeviceCode(
                o.get("user_code").getAsString(),
-               o.get("verification_uri").getAsString(),
+               officialLink(o.get("verification_uri").getAsString()),
                o.get("device_code").getAsString(),
                o.has("interval") ? o.get("interval").getAsInt() : 5,
                System.currentTimeMillis() + o.get("expires_in").getAsLong() * 1000L
@@ -390,6 +441,8 @@ public final class Accounts {
          a.refreshToken = refreshToken;
          a.mcToken = mcToken;
          a.mcExpires = expires;
+         a.refreshSealed = null;
+         a.mcSealed = null;
       }
 
       save();
@@ -398,8 +451,20 @@ public final class Accounts {
 
    /** A fresh Minecraft token for a saved account (signing in again silently with its refresh token). */
    private static String token(Account a) throws Exception {
+      if (a.mcToken == null && a.mcSealed != null && a.mcExpires - System.currentTimeMillis() > 600000L) {
+         a.mcToken = SealedTokens.open(a.mcSealed);
+      }
+
       if (a.mcToken != null && a.mcExpires - System.currentTimeMillis() > 600000L) {
          return a.mcToken;
+      }
+
+      if (a.refreshToken == null && a.refreshSealed != null) {
+         a.refreshToken = SealedTokens.open(a.refreshSealed);
+      }
+
+      if (a.refreshToken == null) {
+         throw new IllegalStateException("please add " + a.name + " again (its sign-in can't be opened on this PC)");
       }
 
       HttpResponse<String> r = postForm(

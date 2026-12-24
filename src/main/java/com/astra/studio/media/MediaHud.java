@@ -120,25 +120,25 @@ public final class MediaHud {
          }
 
          if (keyToggle != null) {
-            while (keyToggle.consumeClick()) {
+            while (com.astra.KeyCombo.consumeClick(keyToggle)) {
                mediaCommand("toggle");
             }
 
-            while (keyNext.consumeClick()) {
+            while (com.astra.KeyCombo.consumeClick(keyNext)) {
                mediaCommand("next");
             }
 
-            while (keyPrev.consumeClick()) {
+            while (com.astra.KeyCombo.consumeClick(keyPrev)) {
                mediaCommand("prev");
             }
 
             int steps = 0;
 
-            while (keyVolUp.consumeClick()) {
+            while (com.astra.KeyCombo.consumeClick(keyVolUp)) {
                steps++;
             }
 
-            while (keyVolDown.consumeClick()) {
+            while (com.astra.KeyCombo.consumeClick(keyVolDown)) {
                steps--;
             }
 
@@ -162,7 +162,7 @@ public final class MediaHud {
                showVolume(client);
             }
 
-            while (keyLyricsFix.consumeClick()) {
+            while (com.astra.KeyCombo.consumeClick(keyLyricsFix)) {
                boolean fixed = FloatingLyrics.toggleFixed();
                overlay(
                   client,
@@ -172,7 +172,7 @@ public final class MediaHud {
                );
             }
 
-            while (keyLyrics.consumeClick()) {
+            while (com.astra.KeyCombo.consumeClick(keyLyrics)) {
                c.lyricsOn = !c.lyricsOn;
                c.save();
                overlay(client, c.lyricsOn ? Lang.t("Floating lyrics on", "Floating Lyrics an") : Lang.t("Floating lyrics off", "Floating Lyrics aus"));

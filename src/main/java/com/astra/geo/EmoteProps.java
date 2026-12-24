@@ -26,7 +26,6 @@ public final class EmoteProps {
       Map.entry("swing", List.of(new Spec("swing", 0, 0, 0, 0))),
       Map.entry("hammock", List.of(new Spec("hammock", 0, 0, 0, 0))),
       Map.entry("campfire", List.of(new Spec("campfire", 0, 0, 0, 0), new Spec("marshmallow_stick", -4, 16, -3, 0))),
-      Map.entry("guitar", List.of(new Spec("stool", 0, 0, 0, 0), new Spec("guitar", -1, 14, -4, 0))),
       Map.entry("kart", List.of(new Spec("kart", 0, 0, 0, 0))),
       Map.entry("plushy", List.of(new Spec("plushy", 0, 13, -5, 0))),
       Map.entry("chair", List.of(new Spec("chair", 0, 0, 0, 0))),

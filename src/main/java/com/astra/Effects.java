@@ -157,6 +157,10 @@ public final class Effects {
    public static int lootBeamHeight = 4;
    /** Color Saturation: 0..200 %, 100 = vanilla. */
    public static boolean colorSaturationOn = false;
+   /** Silver Moment: after your own kill a wave turns the world silver for a moment; you keep your colours. */
+   public static boolean silverMoment = false;
+   /** Silver Moment length in percent of the normal 4.5 s. */
+   public static int silverLength = 100;
    public static int colorSaturation = 130;
    /** Numerical Enchantments: Sharpness 5 instead of Sharpness V. */
    public static boolean numericalEnchants = true;
@@ -233,8 +237,7 @@ public final class Effects {
    public static boolean skinLayers3d = true;
    public static int skinLayersRange = 16;
    public static int skinLayersThickness = 10;
-   /** PvP: Target HUD, Combo Counter, Cooldown HUD, Low Health Warning, Hit Sound, Armour Break Alert. */
-   public static boolean targetHud = false;
+   /** PvP: Combo Counter, Cooldown HUD, Low Health Warning, Hit Sound, Armour Break Alert. */
    public static boolean comboCounter = true;
    public static int comboColor = 0xFFB040;
    public static boolean cooldownHud = true;
@@ -465,7 +468,7 @@ public final class Effects {
    public static boolean maceBoom;
    /** Mace smash look: MACE_STYLES (0 = the classic ring). */
    public static int maceStyle = 0;
-   public static final String[] MACE_STYLES = {"Classic", "Frost", "Thunder", "Void", "Lava", "Crater", "Anime", "Gravity", "Shatter", "Impact", "Damage"};
+   public static final String[] MACE_STYLES = {"Classic", "Frost", "Thunder", "Void", "Lava", "Crater", "Anime", "Gravity", "Shatter", "Impact", "Damage", "Moonfall"};
    public static boolean spearCharge = true;
    public static boolean totemParticles;
    public static int totemColor = 10320895;
@@ -575,7 +578,6 @@ public final class Effects {
    public static boolean chatMarkSound = true;
    public static boolean chatTranslate;
    public static boolean crosshairAddons;
-   public static boolean xhairHealth = true;
    public static boolean xhairOffhand = true;
    public static boolean xhairCooldown = true;
    public static int xhairTargetColor = 0xFF3B3B;
@@ -584,7 +586,6 @@ public final class Effects {
    public static int handChamsOpacity = 45;
    public static boolean glowPlayers;
    public static int glowColor = 0xFF5AB4;
-   public static boolean nametagHealth;
    public static boolean nametagPing;
    public static boolean musicKeys = true;
    public static int musicKeyPlay = -1;
@@ -684,13 +685,12 @@ public final class Effects {
    public static int glowThickness = 3;
    public static int glowSpeed = 4;
    /** Renders: the vanilla outline on top of the style, visible through walls, and on yourself in F5. */
-   public static boolean glowOutline = true;
+   public static boolean glowOutline = false;
    public static boolean glowSeeThrough = false;
    public static boolean glowSelf = false;
-   /** Renders (More tab): only players closer than this many blocks (0 = no limit), not teammates, colour by health, overall brightness (%). */
+   /** Renders (More tab): only players closer than this many blocks (0 = no limit), not teammates, overall brightness (%). */
    public static int glowDistance = 0;
    public static boolean glowSkipTeam = false;
-   public static boolean glowHealth = false;
    public static int glowIntensity = 100;
    /** Renders hands: overall brightness (%). */
    public static int handIntensity = 100;
@@ -702,6 +702,13 @@ public final class Effects {
    public static int crystalStyle = 1;
    /** Styles › Crystal: the inside of end crystals glows in a colour, strength 0-100. */
    public static boolean crystalCoreGlow = false;
+   /** 3D Crystals: end crystals in your hand, on the ground and in item frames are the real spinning 3D crystal. */
+   public static boolean crystal3d = false;
+   /** Armor Glint: Blast Protection and Protection gear get their own glint colour. */
+   public static boolean armorGlintBlast = false;
+   public static int armorGlintBlastColor = 0xFF2B2B;
+   public static boolean armorGlintProt = false;
+   public static int armorGlintProtColor = 0x3D7BFF;
    /** Smooth Hotbar: the selection frame glides between slots; speed 0-100. */
    public static boolean smoothHotbar = false;
    /** Trim Glow: armor trims shine at full brightness. */
@@ -883,6 +890,7 @@ public final class Effects {
             }
          } catch (Exception e) {
             AstraClient.LOGGER.warn("Could not read effects settings", e);
+            AtomicIo.keepBroken(f);
          }
       }
    }
@@ -944,7 +952,7 @@ public final class Effects {
       totemModel = o.has("totem_model") ? o.get("totem_model").getAsInt() : totemModel;
       customFog = bool(o, "custom_fog", customFog);
       noRefreshScroll = bool(o, "no_refresh_scroll", noRefreshScroll);
-      rankIcons = bool(o, "rank_icons", rankIcons);
+      rankIcons = true; // always on since 2.2.4
       rankTheme = bool(o, "rank_theme", rankTheme);
       foodInfo = bool(o, "food_info", foodInfo);
       foodTooltip = bool(o, "food_tooltip", foodTooltip);
@@ -987,6 +995,8 @@ public final class Effects {
       lootBeamsRareOnly = bool(o, "loot_beams_rare_only", lootBeamsRareOnly);
       lootBeamHeight = o.has("loot_beam_height") ? Math.max(1, Math.min(12, o.get("loot_beam_height").getAsInt())) : lootBeamHeight;
       colorSaturationOn = bool(o, "color_saturation_on", colorSaturationOn);
+      silverMoment = bool(o, "silver_moment", silverMoment);
+      silverLength = o.has("silver_length") ? Math.max(50, Math.min(200, o.get("silver_length").getAsInt())) : silverLength;
       colorSaturation = o.has("color_saturation") ? Math.max(0, Math.min(200, o.get("color_saturation").getAsInt())) : colorSaturation;
       numericalEnchants = bool(o, "numerical_enchants", numericalEnchants);
       mountOpacity = bool(o, "mount_opacity", mountOpacity);
@@ -1043,7 +1053,6 @@ public final class Effects {
       tooltipScroll = bool(o, "tooltip_scroll", tooltipScroll);
       skinLayers3d = bool(o, "skin_layers_3d", skinLayers3d);
       // new key in 2.0.60: off for everyone once, then the player's own choice
-      targetHud = bool(o, "target_hud2", targetHud);
       comboCounter = bool(o, "combo_counter", comboCounter);
       comboColor = color(o, "combo_color", comboColor);
       cooldownHud = bool(o, "cooldown_hud", cooldownHud);
@@ -1078,7 +1087,7 @@ public final class Effects {
       shieldFixes = bool(o, "shield_fixes", shieldFixes);
       nameSkinChanger = bool(o, "name_skin_changer", nameSkinChanger);
       bossBarToggle = bool(o, "bossbar_toggle", bossBarToggle);
-      launchAnimation = bool(o, "launch_animation", launchAnimation);
+      launchAnimation = true; // always on since 2.2.4
       noSwapAnim = bool(o, "no_swap_animation", noSwapAnim);
       fpsSettings = bool(o, "fps_settings", fpsSettings);
       fpsConeParticles = bool(o, "fps_cone_particles", fpsConeParticles);
@@ -1399,7 +1408,6 @@ public final class Effects {
       chatMarkSound = bool(o, "chat_mark_sound", chatMarkSound);
       chatTranslate = bool(o, "chat_translate", chatTranslate);
       crosshairAddons = bool(o, "crosshair_addons", crosshairAddons);
-      xhairHealth = bool(o, "xhair_health", xhairHealth);
       xhairOffhand = bool(o, "xhair_offhand", xhairOffhand);
       xhairCooldown = bool(o, "xhair_cooldown", xhairCooldown);
       xhairTargetColor = color(o, "xhair_target_color", xhairTargetColor);
@@ -1408,7 +1416,6 @@ public final class Effects {
       handChamsOpacity = o.has("hand_chams_opacity") ? o.get("hand_chams_opacity").getAsInt() : handChamsOpacity;
       glowPlayers = bool(o, "glow_players", glowPlayers);
       glowColor = color(o, "glow_color", glowColor);
-      nametagHealth = bool(o, "nametag_health", nametagHealth);
       nametagPing = bool(o, "nametag_ping", nametagPing);
       musicKeys = bool(o, "music_keys", musicKeys);
       musicKeyPlay = o.has("music_key_play") ? o.get("music_key_play").getAsInt() : musicKeyPlay;
@@ -1437,7 +1444,7 @@ public final class Effects {
       armorHudMode = o.has("armor_hud_mode") ? o.get("armor_hud_mode").getAsInt() : armorHudMode;
       armorHudBarColor = color(o, "armor_hud_bar_color", armorHudBarColor);
       armorHudScale = o.has("armor_hud_scale") ? Math.max(0.5, Math.min(2.0, o.get("armor_hud_scale").getAsDouble())) : armorHudScale;
-      inventoryCredits = bool(o, "inventory_credits", inventoryCredits);
+      inventoryCredits = true; // always on since 2.2.4
       zoomToggle = bool(o, "zoom_toggle", zoomToggle);
       zoomCinematic = bool(o, "zoom_cinematic", zoomCinematic);
       zoomHideHand = bool(o, "zoom_hide_hand", zoomHideHand);
@@ -1475,12 +1482,12 @@ public final class Effects {
       glowColor2 = color(o, "glow_color2", glowColor);
       glowThickness = o.has("glow_thickness") ? Math.max(1, Math.min(10, o.get("glow_thickness").getAsInt())) : glowThickness;
       glowSpeed = o.has("glow_speed") ? Math.max(1, Math.min(10, o.get("glow_speed").getAsInt())) : glowSpeed;
-      glowOutline = bool(o, "glow_outline", glowOutline);
+      // "glow_outline2": the looks draw their own clean edges now, so Minecraft's thick outline on top starts off again
+      glowOutline = bool(o, "glow_outline2", glowOutline);
       glowSeeThrough = bool(o, "glow_see_through", glowStyle == 0);
       glowSelf = bool(o, "glow_self", glowSelf);
       glowDistance = Math.max(0, Math.min(128, (int)num(o, "glow_distance", glowDistance)));
       glowSkipTeam = bool(o, "glow_skip_team", glowSkipTeam);
-      glowHealth = bool(o, "glow_health", glowHealth);
       glowIntensity = Math.max(20, Math.min(200, (int)num(o, "glow_intensity", glowIntensity)));
       handIntensity = Math.max(20, Math.min(200, (int)num(o, "hand_intensity", handIntensity)));
       handStyle = o.has("hand_style") ? Math.max(0, Math.min(10, o.get("hand_style").getAsInt())) : handStyle;
@@ -1490,6 +1497,11 @@ public final class Effects {
       glowStyle = Math.max(0, Math.min(11, glowStyle));
       crystalStyle = o.has("crystal_style") ? o.get("crystal_style").getAsInt() : crystalStyle;
       crystalCoreGlow = bool(o, "crystal_core_glow", crystalCoreGlow);
+      crystal3d = bool(o, "crystal_3d", crystal3d);
+      armorGlintBlast = bool(o, "armor_glint_blast", armorGlintBlast);
+      armorGlintBlastColor = color(o, "armor_glint_blast_color", armorGlintBlastColor);
+      armorGlintProt = bool(o, "armor_glint_prot", armorGlintProt);
+      armorGlintProtColor = color(o, "armor_glint_prot_color", armorGlintProtColor);
       smoothHotbar = bool(o, "smooth_hotbar", smoothHotbar);
       trimGlow = bool(o, "trim_glow", trimGlow);
       itemShadows = bool(o, "item_shadows", itemShadows);
@@ -1506,7 +1518,7 @@ public final class Effects {
       autoReconnect = bool(o, "auto_reconnect", autoReconnect);
       autoReconnectDelay = o.has("auto_reconnect_delay") ? o.get("auto_reconnect_delay").getAsInt() : autoReconnectDelay;
       autoReconnectTries = o.has("auto_reconnect_tries") ? o.get("auto_reconnect_tries").getAsInt() : autoReconnectTries;
-      customTitle = bool(o, "custom_title", customTitle);
+      customTitle = true; // always on since 2.2.4 (the title background)
       emoteHideCosmetics = bool(o, "emote_hide_cosmetics", emoteHideCosmetics);
       cosmeticPhysics = bool(o, "cosmetic_physics", cosmeticPhysics);
       emoteWalkStops = bool(o, "emote_walk_stops", emoteWalkStops);
@@ -1794,6 +1806,8 @@ public final class Effects {
       o.addProperty("loot_beams_rare_only", lootBeamsRareOnly);
       o.addProperty("loot_beam_height", lootBeamHeight);
       o.addProperty("color_saturation_on", colorSaturationOn);
+      o.addProperty("silver_moment", silverMoment);
+      o.addProperty("silver_length", silverLength);
       o.addProperty("color_saturation", colorSaturation);
       o.addProperty("numerical_enchants", numericalEnchants);
       o.addProperty("mount_opacity", mountOpacity);
@@ -1849,7 +1863,6 @@ public final class Effects {
       o.addProperty("effect_bars_effect_colour", effectBarsEffectColour);
       o.addProperty("tooltip_scroll", tooltipScroll);
       o.addProperty("skin_layers_3d", skinLayers3d);
-      o.addProperty("target_hud2", targetHud);
       o.addProperty("combo_counter", comboCounter);
       o.addProperty("combo_color", comboColor);
       o.addProperty("cooldown_hud", cooldownHud);
@@ -2182,7 +2195,6 @@ public final class Effects {
       o.addProperty("chat_mark_sound", chatMarkSound);
       o.addProperty("chat_translate", chatTranslate);
       o.addProperty("crosshair_addons", crosshairAddons);
-      o.addProperty("xhair_health", xhairHealth);
       o.addProperty("xhair_offhand", xhairOffhand);
       o.addProperty("xhair_cooldown", xhairCooldown);
       o.addProperty("xhair_target_color", xhairTargetColor);
@@ -2191,7 +2203,6 @@ public final class Effects {
       o.addProperty("hand_chams_opacity", handChamsOpacity);
       o.addProperty("glow_players", glowPlayers);
       o.addProperty("glow_color", glowColor);
-      o.addProperty("nametag_health", nametagHealth);
       o.addProperty("nametag_ping", nametagPing);
       o.addProperty("music_keys", musicKeys);
       o.addProperty("music_key_play", musicKeyPlay);
@@ -2257,12 +2268,11 @@ public final class Effects {
       o.addProperty("glow_color2", glowColor2);
       o.addProperty("glow_thickness", glowThickness);
       o.addProperty("glow_speed", glowSpeed);
-      o.addProperty("glow_outline", glowOutline);
+      o.addProperty("glow_outline2", glowOutline);
       o.addProperty("glow_see_through", glowSeeThrough);
       o.addProperty("glow_self", glowSelf);
       o.addProperty("glow_distance", glowDistance);
       o.addProperty("glow_skip_team", glowSkipTeam);
-      o.addProperty("glow_health", glowHealth);
       o.addProperty("glow_intensity", glowIntensity);
       o.addProperty("hand_intensity", handIntensity);
       o.addProperty("hand_style", handStyle);
@@ -2271,6 +2281,11 @@ public final class Effects {
       o.addProperty("hand_speed", handSpeed);
       o.addProperty("crystal_style", crystalStyle);
       o.addProperty("crystal_core_glow", crystalCoreGlow);
+      o.addProperty("crystal_3d", crystal3d);
+      o.addProperty("armor_glint_blast", armorGlintBlast);
+      o.addProperty("armor_glint_blast_color", armorGlintBlastColor);
+      o.addProperty("armor_glint_prot", armorGlintProt);
+      o.addProperty("armor_glint_prot_color", armorGlintProtColor);
       o.addProperty("smooth_hotbar", smoothHotbar);
       o.addProperty("trim_glow", trimGlow);
       o.addProperty("item_shadows", itemShadows);
@@ -2481,7 +2496,9 @@ public final class Effects {
       POPUP("✦ Kill Popup", "popup", 2.0F),
       SNAP("✦ Snap", "snap", 3.0F),
       ROCKET("✦ Rocket", "rocket", 2.4F),
-      TORNADO("✦ Tornado", "tornado", 3.0F);
+      TORNADO("✦ Tornado", "tornado", 3.0F),
+      // Noble drafts (2026-12-24).
+      OBSIDIAN_CUT("✦ Obsidian Cut", "obsidian_cut", 2.2F);
 
       public final String label;
       /** For the drawn effects: the WorldFx kind and how long it lasts. */

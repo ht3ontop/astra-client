@@ -134,12 +134,8 @@ public final class AddonInstaller {
       Runtime.getRuntime().addShutdownHook(new Thread(() -> {
          try {
             if (System.getProperty("os.name", "").toLowerCase().contains("win") && current != null) {
-               String script = "@echo off\r\nfor /l %%i in (1,1,40) do (if exist \"" + current + "\" (del /f /q \"" + current
-                  + "\" >nul 2>&1 & ping -n 2 127.0.0.1 >nul))\r\nif not exist \"" + current + "\" move /y \"" + pending + "\" \"" + target
-                  + "\" >nul\r\ndel \"%~f0\"\r\n";
-               Path bat = Files.createTempFile("astra-addon", ".cmd");
-               Files.writeString(bat, script, java.nio.charset.Charset.defaultCharset());
-               new ProcessBuilder("cmd", "/c", bat.toString()).start();
+               // the running add-on jar is locked until the game is gone: the Java helper swaps it then
+               com.astra.AfterExit.run(java.util.List.of(new String[]{"delete", current.toString()}, new String[]{"move", pending.toString(), target.toString()}));
             } else {
                if (current != null) {
                   Files.deleteIfExists(current);

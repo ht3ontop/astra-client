@@ -60,7 +60,7 @@ final class EmotesPanel extends PanelBase {
          int abs = page * Emotes.SLOTS + i;
          boolean sel = abs == slot;
          boolean hover = over(mx, my, this.x, ry, lw, rowH - 2);
-         AstraScreen.round(ctx, this.x, ry, lw, rowH - 2, sel ? AstraScreen.withAlpha(MenuTheme.accent(), 110) : hover ? MenuTheme.cardHover() : MenuTheme.card());
+         roundBox(ctx, this.x, ry, lw, rowH - 2, sel ? AstraScreen.withAlpha(MenuTheme.accent(), 110) : hover ? MenuTheme.cardHover() : MenuTheme.card());
          String name = (abs + 1) + ".  " + (wheel[i] == null ? "— empty —" : wheel[i].name());
          this.text(ctx, this.fit(name, lw - 24), this.x + 5, ry + (rowH - 10) / 2, wheel[i] == null ? MenuTheme.subtext() : MenuTheme.text());
          int idx = abs;
@@ -118,13 +118,13 @@ final class EmotesPanel extends PanelBase {
             hovered = e;
          }
 
-         AstraScreen.round(ctx, cx, cy, cw, ch, hover ? MenuTheme.cardHover() : MenuTheme.card());
-         AstraScreen.outline(ctx, cx, cy, cw, ch, on ? MenuTheme.accent() | 0xFF000000 : MenuTheme.edgeSoft());
+         roundBox(ctx, cx, cy, cw, ch, hover ? MenuTheme.cardHover() : MenuTheme.card());
+         outlineBox(ctx, cx, cy, cw, ch, on ? MenuTheme.accent() | 0xFF000000 : MenuTheme.edgeSoft());
          boolean owned = com.astra.Shop.owns("emote", e.id());
          EmoteThumbs.draw(ctx, e, cx + 2, cy + 2, cw - 4, ch - 15, hover ? (System.currentTimeMillis() - cardSince) / 1000.0F : -1.0F);
          boolean offered = owned || com.astra.Shop.inShop("emote", e.id());
          String label = this.fit((owned ? "" : offered ? "⛁ " + com.astra.Shop.price("emote", e.id()) + " " : "🔒 ") + e.name(), cw - 6);
-         this.text(ctx, label, cx + (cw - this.font.width(label)) / 2, cy + ch - 11, owned ? MenuTheme.text() : offered ? 0xFFFFD25C : 0xFF808080);
+         this.textCentered(ctx, label, cx + (cw - this.font.width(label)) / 2, cx + (cw) / 2.0F, cy + ch - 11, owned ? MenuTheme.text() : offered ? 0xFFFFD25C : 0xFF808080);
          Runnable pick = () -> {
             if (!owned) {
                this.buy(e);
@@ -158,12 +158,12 @@ final class EmotesPanel extends PanelBase {
             this.screen.livePreviewAt(ctx, this.x + this.w - pw, this.y + 12, this.x + this.w, this.bottom, mx, System.nanoTime() / 1.0E9);
          } else {
             // No world yet: the same figure as on the title screen, in your skin.
-            AstraScreen.round(ctx, this.x + this.w - pw, this.y + 12, pw, this.bottom - this.y - 12, AstraScreen.withAlpha(MenuTheme.panel(), 0x90));
+            roundBox(ctx, this.x + this.w - pw, this.y + 12, pw, this.bottom - this.y - 12, AstraScreen.withAlpha(MenuTheme.panel(), 0x90));
             TitleWardrobe.model(ctx, this.x + this.w - pw + 2, this.y + 16, this.x + this.w - 2, this.bottom - 16, this.x + this.w - pw / 2, this.y + 40);
          }
          Emotes.setMenuPreview(null);
          if (show != null) {
-            this.text(ctx, this.fit(show.name(), pw - 8), this.x + this.w - pw + 4, this.bottom - 12, MenuTheme.text());
+            this.text(ctx, this.fit(show.name(), pw - 8), this.x + this.w - pw + 4, this.bottom - (com.astra.gui.lab.Lab.on() ? 26 : 12), MenuTheme.text());
          }
       }
    }

@@ -129,6 +129,11 @@ public final class PerfLimits {
          return false;
       }
 
+      if (WorldFx5.hides(entity)) {
+         // Obsidian Cut: the glass figure stands where the body was.
+         return true;
+      }
+
       if (Effects.perfItemPiles && (entity instanceof ItemEntity || entity instanceof ExperienceOrb) && crowded(entity)) {
          return true;
       }

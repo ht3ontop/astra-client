@@ -37,6 +37,8 @@ public final class Shop {
    private static volatile boolean loaded;
    private static volatile long lastRefresh;
    private static volatile String error;
+   /** Counts account switches: an answer that was asked for by the previous account is dropped. */
+   private static volatile int account;
 
    private Shop() {
    }
@@ -107,6 +109,7 @@ public final class Shop {
 
    /** Another account is signed in: its tokens and owned items come from the backend again. */
    static void reloadForAccount() {
+      account++;
       OWNED.clear();
       tokens = 0;
       loaded = false;
@@ -121,7 +124,12 @@ public final class Shop {
       }
 
       lastRefresh = now;
-      call("/api/shop/state", new JsonObject()).thenAccept(Shop::apply).exceptionally(e -> {
+      int asked = account;
+      call("/api/shop/state", new JsonObject()).thenAccept(o -> {
+         if (asked == account) {
+            apply(o);
+         }
+      }).exceptionally(e -> {
          error = reason(e);
          return null;
       });

@@ -58,7 +58,8 @@ public final class Tags {
    }
 
    public static List<String> of(UUID player) {
-      return Cosmetics.isMe(player) ? mine : OTHERS.getOrDefault(player, List.of());
+      List<String> all = Cosmetics.isMe(player) ? mine : OTHERS.getOrDefault(player, List.of());
+      return SHOW_CLAN_LINE || !all.contains(CLAN_LINE) ? all : all.stream().filter(x -> !CLAN_LINE.equals(x)).toList();
    }
 
    /**
@@ -117,9 +118,12 @@ public final class Tags {
 
    /** The rows for a player, server first: the clan line plus the rank. */
    public static List<String> rowsFor(Component name, UUID player) {
+      if (!SHOW_CLAN_RANK) {
+         return List.of();            // clan rows over the head are hidden for now (data stays)
+      }
       String fromServer = clanFor(name, player);
       if (fromServer != null) {
-         return List.of(CLAN_LINE, fromServer);
+         return SHOW_CLAN_LINE ? List.of(CLAN_LINE, fromServer) : List.of(fromServer);
       }
       return clanOf(player);          // fallback: tags the Discord bot set
    }
@@ -163,6 +167,15 @@ public final class Tags {
 
    /** The line the Discord bot gives every clan member. */
    public static final String CLAN_LINE = "Offizielles Clan-Mitglied";
+
+   /**
+    * Off until the clan is known: the clan line is hidden everywhere (nametag, profile, friends), the
+    * clan rank (VTL..) stays. The backend data is untouched; set this to true to bring the line back.
+    */
+   public static final boolean SHOW_CLAN_LINE = false;
+
+   /** Off for now: no clan rank (VTL..) over the nametag either. Set to true to show the clan rows again. */
+   public static final boolean SHOW_CLAN_RANK = false;
 
    private static boolean isClanRank(String tag) {
       return switch (tag) {

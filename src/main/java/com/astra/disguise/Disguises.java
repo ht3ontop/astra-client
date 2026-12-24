@@ -443,14 +443,14 @@ public final class Disguises {
       }
 
       com.astra.SafeTick.end(mc -> {
-         while (menuKey.consumeClick()) {
+         while (com.astra.KeyCombo.consumeClick(menuKey)) {
             if (enabled() && mc.screen == null) {
                mc.setScreen(new NameSkinScreen(null));
             }
          }
 
          for (int i = 0; i < SLOTS; i++) {
-            while (SLOT_KEYS[i].consumeClick()) {
+            while (com.astra.KeyCombo.consumeClick(SLOT_KEYS[i])) {
                Profile p = bySlot(i + 1);
                if (enabled() && p != null) {
                   AbstractClientPlayer target = nearestOther(mc);

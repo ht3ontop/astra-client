@@ -180,7 +180,7 @@ final class AccountPanel extends PanelBase {
 
       ly += 4;
       if (login != null) {
-         AstraScreen.round(ctx, this.x, ly, lw, 40, 0x40000000);
+         roundBox(ctx, this.x, ly, lw, 40, 0x40000000);
          this.text(ctx, "Code: " + login.userCode(), this.x + 6, ly + 4, 0xFFFFD166);
          this.button(ctx, this.x + 4, ly + 20, lw / 2 - 6, 16, "Open link", mx, my, true, () -> Util.getPlatform().openUri(login.verificationUri()));
          this.button(ctx, this.x + lw / 2 + 2, ly + 20, lw / 2 - 6, 16, "Copy code", mx, my, false, () -> Minecraft.getInstance().keyboardHandler.setClipboard(login.userCode()));
@@ -195,12 +195,12 @@ final class AccountPanel extends PanelBase {
    }
 
    private int row(GuiGraphics ctx, int mx, int my, int lw, int ly, String name, boolean active, Runnable switchTo, Runnable remove) {
-      AstraScreen.round(ctx, this.x, ly, lw, 20, active ? AstraScreen.withAlpha(MenuTheme.accent(), 90) : MenuTheme.card());
+      roundBox(ctx, this.x, ly, lw, 20, active ? AstraScreen.withAlpha(MenuTheme.accent(), 90) : MenuTheme.card());
       // A round initial instead of a head: the head would need each account's skin.
       int color = 0xFF000000 | name.hashCode() & 0x7F7F7F | 0x404040;
-      AstraScreen.round(ctx, this.x + 3, ly + 3, 14, 14, color);
+      roundBox(ctx, this.x + 3, ly + 3, 14, 14, color);
       String initial = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase();
-      this.text(ctx, initial, this.x + 10 - this.font.width(initial) / 2, ly + 6, 0xFFFFFFFF);
+      this.textCentered(ctx, initial, this.x + 10 - this.font.width(initial) / 2, this.x + 10, ly + 6, 0xFFFFFFFF);
       int right = this.x + lw - 3;
       if (remove != null) {
          right -= 16;
@@ -226,7 +226,7 @@ final class AccountPanel extends PanelBase {
    // --- skin and capes ----------------------------------------------------------------------------
 
    private void drawSkin(GuiGraphics ctx, int mx, int my, int rx, int rw) {
-      AstraScreen.round(ctx, rx, this.y, rw, this.bottom - 14 - this.y, 0x30000000);
+      roundBox(ctx, rx, this.y, rw, this.bottom - 14 - this.y, 0x30000000);
       String who = Minecraft.getInstance().getUser().getName();
       this.text(ctx, "Skin & cape of " + who, rx + 6, this.y + 4, MenuTheme.text());
       if (loadingProfile) {
@@ -235,11 +235,13 @@ final class AccountPanel extends PanelBase {
       }
 
       if (profile == null) {
+         int ly = this.y + 20;
          for (String line : this.wrap(profileError == null ? "No Minecraft profile" : profileError, rw - 12)) {
-            this.text(ctx, line, rx + 6, this.y + 20, 0xFFFFB86B);
+            this.text(ctx, line, rx + 6, ly, 0xFFFFB86B);
+            ly += 11;
          }
 
-         this.button(ctx, rx + 6, this.y + 40, 60, 16, "Retry", mx, my, false, this::reloadProfile);
+         this.button(ctx, rx + 6, Math.max(this.y + 40, ly + 6), 60, 16, "Retry", mx, my, false, this::reloadProfile);
          return;
       }
 
@@ -262,7 +264,7 @@ final class AccountPanel extends PanelBase {
             this.turning = true;
             this.lastX = this.clickX;
          });
-         this.text(ctx, "drag to turn", sx + 8 * k - this.font.width("drag to turn") / 2, sy + 32 * k + 2, 0xFF8A8FA8);
+         this.textCentered(ctx, "drag to turn", sx + 8 * k - this.font.width("drag to turn") / 2, sx + 8 * k, sy + 32 * k + 2, 0xFF8A8FA8);
       } else {
          this.text(ctx, profile.skin() == null ? "Default skin" : "…", sx, sy + 10, MenuTheme.subtext());
       }
@@ -302,11 +304,11 @@ final class AccountPanel extends PanelBase {
 
    private void capeCard(GuiGraphics ctx, int mx, int my, int x, int y, int w, int h, Accounts.Cape cape, boolean active) {
       boolean hover = over(mx, my, x, y, w, h);
-      AstraScreen.round(ctx, x, y, w, h, hover ? MenuTheme.cardHover() : MenuTheme.card());
-      AstraScreen.outline(ctx, x, y, w, h, active ? MenuTheme.accent() | 0xFF000000 : MenuTheme.edgeSoft());
+      roundBox(ctx, x, y, w, h, hover ? MenuTheme.cardHover() : MenuTheme.card());
+      outlineBox(ctx, x, y, w, h, active ? MenuTheme.accent() | 0xFF000000 : MenuTheme.edgeSoft());
       if (cape == null) {
          this.text(ctx, "✕", x + w / 2 - 3, y + h / 2 - 8, MenuTheme.subtext());
-         this.text(ctx, "none", x + (w - this.font.width("none")) / 2, y + h - 10, MenuTheme.subtext());
+         this.textCentered(ctx, "none", x + (w - this.font.width("none")) / 2, x + (w) / 2.0F, y + h - 10, MenuTheme.subtext());
       } else {
          Identifier tex = texture(cape.url());
          int[] size = SIZES.get(cape.url());
@@ -316,7 +318,7 @@ final class AccountPanel extends PanelBase {
          }
 
          String n = this.fit(cape.alias(), w - 2);
-         this.text(ctx, n, x + (w - this.font.width(n)) / 2, y + h - 10, MenuTheme.text());
+         this.textCentered(ctx, n, x + (w - this.font.width(n)) / 2, x + (w) / 2.0F, y + h - 10, MenuTheme.text());
       }
 
       String id = cape == null ? null : cape.id();

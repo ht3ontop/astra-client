@@ -368,6 +368,7 @@ public final class PreviewTextures {
             return cached;
         }
         CACHE.put(key, Lookup.LOADING);
+        com.astra.PreviewStats.asked("studio", key);
         LOADER.execute(() -> PreviewTextures.load(key, loader));
         return Lookup.LOADING;
     }
@@ -393,6 +394,7 @@ public final class PreviewTextures {
         }
         if (image == null) {
             CACHE.put(key, Lookup.MISSING);
+            com.astra.PreviewStats.missing("studio", key);
             return;
         }
         NativeImage finished = image;
@@ -406,6 +408,7 @@ public final class PreviewTextures {
             PIXELS.addAndGet((long)finished.getWidth() * (long)finished.getHeight());
             USED.put(key, System.currentTimeMillis());
             CACHE.put(key, new Lookup(State.READY, new Tex(id, finished.getWidth(), finished.getHeight())));
+            com.astra.PreviewStats.ready("studio", key);
         });
     }
 

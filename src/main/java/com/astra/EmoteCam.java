@@ -43,10 +43,8 @@ public final class EmoteCam {
       long now = System.currentTimeMillis();
       float t = (now - start) / 1000.0F;
       float target = switch (id) {
-         // flat on the floor: eyes about a quarter block up
-         case "pancake" -> 1.35F * ease(t / 1.2F);
-         // melting slowly into the ground over the whole emote
-         case "melt" -> 1.3F * ease(t / Math.max(1.0F, seconds * 0.8F));
+         // melting into the ground and back up, like the body
+         case "melt" -> 1.25F * EmotesExtra.meltLevel(t);
          // lying in the hammock, a bit above the ground
          case "hammock" -> 0.95F * ease(t / 1.0F);
          default -> 0.0F;
@@ -143,9 +141,7 @@ public final class EmoteCam {
          case "takethel":
             return new float[]{0.0F, 7.0F * ease(t / 0.6F), -14.0F * ease(t / 0.6F)};
          case "melt":
-            return new float[]{0.0F, 55.0F * ease(t / len), 18.0F * ease(t / len)};
-         case "pancake":
-            return new float[]{0.0F, 62.0F * ease(t / 1.2F), 0.0F};
+            return new float[]{0.0F, 40.0F * EmotesExtra.meltLevel(t), 10.0F * EmotesExtra.meltLevel(t)};
          case "sneeze": {
             float wind = -22.0F * ease(t / 2.4F) * (1.0F - ease((t - 2.4F) / 0.15F));
             float snap = t > 2.5F ? 38.0F * (float)Math.exp(-(t - 2.5F) * 3.0F) : 0.0F;
@@ -167,14 +163,10 @@ public final class EmoteCam {
             return new float[]{Math.round(6.0F * sin(pi * b * 0.5F) / 3.0F) * 3.0F, 0.0F, Math.round(2.0F * sin(pi * b))};
          case "dabspam":
             return new float[]{8.0F * sin(pi * b), 12.0F * Math.abs(sin(pi * b)), -9.0F * sin(pi * b)};
-         case "crabrave":
-            return new float[]{5.0F * sin(pi * b), 3.0F * Math.abs(sin(pi * b)), 8.0F * sin(pi * b * 0.5F)};
          case "squadkick", "kazotsky":
             return new float[]{4.0F * sin(pi * b * 0.5F), 5.0F * Math.abs(sin(pi * b)), 4.0F * beatSin};
          case "orangejustice", "floss", "clubpenguin":
             return new float[]{6.0F * sin(pi * b), 3.0F * sin(2.0F * pi * b), 6.5F * sin(pi * b)};
-         case "trueheart":
-            return new float[]{0.0F, 4.0F * ease(t / 1.5F), 2.0F * sin(t * 1.4F)};
          case "payrespects":
             return new float[]{0.0F, 26.0F * ease(t / 1.0F), 0.0F};
          default:

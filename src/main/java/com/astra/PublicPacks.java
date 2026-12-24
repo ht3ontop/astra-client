@@ -31,6 +31,9 @@ public final class PublicPacks {
       }
    }
 
+   private static final java.util.regex.Pattern ID = java.util.regex.Pattern.compile("^[0-9a-f]{12}$");
+   private static final java.util.regex.Pattern SHA1 = java.util.regex.Pattern.compile("^[0-9a-f]{40}$");
+   private static final long MAX_SIZE = 512L * 1024 * 1024;
    private static volatile List<Entry> entries = List.of();
    private static volatile String status = "Loading…";
    /** Downloads running: id -> bytes so far (-1 = failed). */
@@ -94,8 +97,18 @@ public final class PublicPacks {
          List<Entry> list = new ArrayList<>();
          JsonArray a = JsonParser.parseString(r.body()).getAsJsonArray();
          for (JsonElement e : a) {
-            JsonObject o = e.getAsJsonObject();
-            list.add(new Entry(o.get("id").getAsString(), o.get("name").getAsString(), o.get("size").getAsLong(), o.has("sha1") ? o.get("sha1").getAsString() : ""));
+            try {
+               JsonObject o = e.getAsJsonObject();
+               String id = o.get("id").getAsString();
+               String sha1 = o.get("sha1").getAsString();
+               long size = o.get("size").getAsLong();
+               // The server names each pack after its checksum: skip entries without a proper id or checksum.
+               if (ID.matcher(id).matches() && SHA1.matcher(sha1).matches() && sha1.startsWith(id) && size > 0 && size <= MAX_SIZE) {
+                  list.add(new Entry(id, o.get("name").getAsString(), size, sha1));
+               }
+            } catch (Exception bad) {
+               // not a usable entry
+            }
          }
 
          entries = List.copyOf(list);
@@ -107,6 +120,10 @@ public final class PublicPacks {
    }
 
    public static void install(Entry e, Runnable done) {
+      if (e == null || e.id() == null || !ID.matcher(e.id()).matches() || e.sha1() == null || !SHA1.matcher(e.sha1()).matches()) {
+         return;
+      }
+
       if (PROGRESS.containsKey(e.id()) && PROGRESS.get(e.id()) >= 0) {
          return;
       }
@@ -129,15 +146,19 @@ public final class PublicPacks {
                byte[] buf = new byte[1 << 16];
                int n;
                while ((n = in.read(buf)) > 0) {
+                  total += n;
+                  if (total > e.size()) {
+                     throw new java.io.IOException("the file is bigger than announced");
+                  }
+
                   out.write(buf, 0, n);
                   md.update(buf, 0, n);
-                  total += n;
                   PROGRESS.put(e.id(), total);
                }
             }
 
             String got = java.util.HexFormat.of().formatHex(md.digest());
-            if (!e.sha1().isEmpty() && !got.equals(e.sha1())) {
+            if (total != e.size() || !got.equals(e.sha1())) {
                throw new java.io.IOException("the file didn't check out");
             }
 

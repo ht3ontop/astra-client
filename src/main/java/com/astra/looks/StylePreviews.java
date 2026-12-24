@@ -1268,6 +1268,16 @@ public final class StylePreviews {
         StylePreviews.blitRotated(ctx, t, k, k, 12 * k, 22 * k, (float)x + (float)w / 2.0f, (float)y + (float)h / 2.0f, sw, sh, tilt, color);
     }
 
+    /** A sky style Astra tints itself (no sky files): the vanilla sky card in the style's colours. */
+    public static void skyTinted(GuiGraphics ctx, java.util.function.IntUnaryOperator op, int x, int y, int w, int h) {
+        java.util.function.IntUnaryOperator o = op == null ? c -> c : op;
+        ctx.fillGradient(x, y, x + w, y + h, 0xFF000000 | o.applyAsInt(-12619823), 0xFF000000 | o.applyAsInt(-5715980));
+        int sx = x + w - 22;
+        int sy = y + 8;
+        ctx.fill(sx - 3, sy - 3, sx + 13, sy + 13, 822081474);
+        ctx.fill(sx, sy, sx + 10, sy + 10, 0xFF000000 | o.applyAsInt(-3416));
+    }
+
     private static void sky(GuiGraphics ctx, String pack, int x, int y, int w, int h, float time) {
         if (pack == null) {
             ctx.fillGradient(x, y, x + w, y + h, -12619823, -5715980);

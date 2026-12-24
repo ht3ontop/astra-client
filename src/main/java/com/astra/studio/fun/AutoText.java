@@ -15,6 +15,8 @@ import com.mojang.blaze3d.platform.InputConstants.Type;
 public final class AutoText {
    private static final Map<ModConfig.AutoTextEntry, Boolean> WAS_DOWN = new HashMap<>();
    private static final Set<ModConfig.AutoTextEntry> SUPERSEDED = new HashSet<>();
+   /** Entries pressed during F3 + key: ignored until let go. */
+   private static final Set<ModConfig.AutoTextEntry> COMBO = new HashSet<>();
    private static long lastSent;
 
    public static void tick(Minecraft mc) {
@@ -27,6 +29,21 @@ public final class AutoText {
             if (!e.keys.isEmpty() && !e.text.isBlank()) {
                boolean down = inGame && allDown(mc, e.keys);
                boolean was = WAS_DOWN.getOrDefault(e, false);
+               // Pressed as part of F3 + key (debug combos): never sends, also not on release.
+               if (down && com.astra.KeyCombo.debugHeld() && !e.keys.contains(com.astra.KeyCombo.debugKey())) {
+                  COMBO.add(e);
+               }
+
+               if (COMBO.contains(e)) {
+                  if (!down) {
+                     COMBO.remove(e);
+                     SUPERSEDED.remove(e);
+                  }
+
+                  WAS_DOWN.put(e, down);
+                  continue;
+               }
+
                boolean partOfLonger = hasLonger(list, e);
                if (down && !was) {
                   if (!partOfLonger) {

@@ -25,7 +25,32 @@ public final class AstraCommands {
             TotemCustomizer.testPop();
             return 1;
          }));
+         // Open the menu (/astra) or straight on its Looks tab (/astra looks, /astra:looks, /looks)
+         dispatcher.register(ClientCommandManager.literal("astra").executes(c -> ask("MODULES"))
+            .then(ClientCommandManager.literal("looks").executes(c -> ask("LOOKS"))));
+         dispatcher.register(ClientCommandManager.literal("astra:looks").executes(c -> ask("LOOKS")));
+         dispatcher.register(ClientCommandManager.literal("looks").executes(c -> ask("LOOKS")));
       });
+      // The chat screen closes right after a command runs, so the menu opens on the next tick.
+      SafeTick.end(client -> {
+         String nav = askedNav;
+         if (nav != null && client.screen == null) {
+            askedNav = null;
+            com.astra.gui.AstraScreen s = new com.astra.gui.AstraScreen(null);
+            client.setScreen(s);
+            if (!"MODULES".equals(nav)) {
+               s.goNavForTest(nav);
+            }
+         }
+      });
+   }
+
+   /** The menu tab a command asked for (opened on the next tick), or null. */
+   private static volatile String askedNav;
+
+   private static int ask(String nav) {
+      askedNav = nav;
+      return 1;
    }
 
    private static Component prefix() {

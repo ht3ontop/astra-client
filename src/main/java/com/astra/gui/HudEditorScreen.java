@@ -45,11 +45,72 @@ public class HudEditorScreen extends AstraBaseScreen {
    @Override
    public void renderBackground(GuiGraphics ctx, int mx, int my, float delta) {
       // No blur or dim: the HUD behind is what you edit.
+      if (com.astra.gui.lab.Lab.on()) {
+         // Glass / Graphite: a small window behind the hint and the Done button
+         float w = 236.0F;
+         float k = LabUi.ease((System.currentTimeMillis() - this.openedAt) / 260.0F);
+         com.astra.gui.lab.Lab.begin(ctx);
+         com.astra.gui.lab.Lab.alpha(k);
+         LabUi.window(this.width / 2.0F - w / 2.0F, this.height / 2.0F - 34.0F, w, 82.0F);
+         com.astra.gui.lab.Lab.icon(com.astra.gui.lab.Icon.HUD, this.width / 2.0F - 88.0F, this.height / 2.0F - 18.0F, 9.0F, com.astra.gui.lab.Lab.d().iconStroke, com.astra.gui.lab.Lab.d().accent);
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 8.5F, "Drag the HUD elements where you want them", this.width / 2.0F - 80.0F, this.height / 2.0F - 18.0F, com.astra.gui.lab.Lab.d().text);
+         LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 7.0F, "Mouse wheel: bigger / smaller  -  Right-click: settings", this.width / 2.0F, this.height / 2.0F - 3.0F, com.astra.gui.lab.Lab.d().muted);
+         com.astra.gui.lab.Lab.end();
+      }
+   }
+
+   private final long openedAt = System.currentTimeMillis();
+
+   /** Glass / Graphite: rounded frames around the elements, a pill with the name over the one under the mouse. */
+   private void renderLab(GuiGraphics ctx, int mx, int my) {
+      LabUi.frame();
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      com.astra.gui.lab.Lab.begin(ctx);
+      for (Map.Entry<String, HudLayout.Box> e : HudLayout.SEEN.entrySet()) {
+         HudLayout.Box b = e.getValue();
+         boolean hot = e.getKey().equals(this.dragging) || this.dragging == null && b.in(mx, my);
+         float hv = com.astra.gui.lab.Lab.anim("hudedit:" + e.getKey(), hot ? 1.0F : 0.0F, 16.0F);
+         float g = 2.0F + hv;
+         float r = Math.min(6.0F, (Math.min(b.w(), b.h()) + 2.0F * g) / 2.0F);
+         com.astra.gui.lab.Lab.rect(b.x() - g, b.y() - g, b.w() + 2.0F * g, b.h() + 2.0F * g, r, com.astra.gui.lab.Lab.fade(0xFFFFFFFF, 0.07F + 0.12F * hv));
+         com.astra.gui.lab.Lab.border(b.x() - g, b.y() - g, b.w() + 2.0F * g, b.h() + 2.0F * g, r, 1.0F + hv * 0.5F,
+            com.astra.gui.lab.Lab.mix(0x80FFFFFF, d.accent, hv), com.astra.gui.lab.Lab.mix(0x50FFFFFF, d.accent, hv));
+      }
+
+      for (Map.Entry<String, HudLayout.Box> e : HudLayout.SEEN.entrySet()) {
+         HudLayout.Box b = e.getValue();
+         boolean hot = e.getKey().equals(this.dragging) || this.dragging == null && b.in(mx, my);
+         if (!hot) {
+            continue;
+         }
+
+         float sc = HudLayout.scale(e.getKey());
+         String name = HudLayout.NAMES.getOrDefault(e.getKey(), e.getKey());
+         String extra = Math.round(sc * 100.0F) + "%" + (HudLayout.settingsOf(e.getKey()) != null ? "  -  right-click: settings" : "")
+            + (HudLayout.moved(e.getKey()) ? "  -  shift + right-click: reset" : "");
+         float nw = com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.SEMIBOLD, 7.5F, name);
+         float ew = com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.MEDIUM, 6.8F, extra);
+         float pw = nw + ew + 22.0F;
+         float px = Math.max(2.0F, Math.min(this.width - pw - 2.0F, b.x() - 2.0F));
+         float py = b.y() > 20 ? b.y() - 19.0F : b.y() + b.h() + 5.0F;
+         com.astra.gui.lab.Lab.shadow(px, py + 1.0F, pw, 14.0F, 7.0F, 6.0F, d.softShadow, false);
+         com.astra.gui.lab.Lab.rect(px, py, pw, 14.0F, 7.0F, d.seeThrough ? 0xE00C1220 : d.window);
+         com.astra.gui.lab.Lab.border(px, py, pw, 14.0F, 7.0F, 1.0F, d.windowLine, d.windowLineLow);
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 7.5F, name, px + 8.0F, py + 7.0F, d.text);
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 6.8F, extra, px + 14.0F + nw, py + 7.0F, d.muted);
+      }
+
+      com.astra.gui.lab.Lab.end();
    }
 
    @Override
    public void render(GuiGraphics ctx, int mx, int my, float delta) {
       super.render(ctx, mx, my, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         this.renderLab(ctx, mx, my);
+         return;
+      }
+
       int accent = 0xFF000000 | MenuTheme.accent();
       for (Map.Entry<String, HudLayout.Box> e : HudLayout.SEEN.entrySet()) {
          HudLayout.Box b = e.getValue();

@@ -70,15 +70,15 @@ final class DesignPreviews {
             th = 34;
          }
          case "Button border" -> {
-            cur = MenuTheme.btnBorder;
-            for (int i = 0; i < MenuTheme.BTN_BORDER.length; i++) {
+            cur = MenuTheme.btnBorder - 1; // "Off" is gone since 2.2.4
+            for (int i = 1; i < MenuTheme.BTN_BORDER.length; i++) {
                int k = i;
                tiles.add(new ThemePreview.Tile(MenuTheme.BTN_BORDER_NAMES[i], t -> button(ctx, t, 0.0F, () -> MenuTheme.btnBorder = k)));
             }
          }
          case "Button hover grow" -> {
-            cur = MenuTheme.btnGrow;
-            for (int i = 0; i < MenuTheme.BTN_GROW.length; i++) {
+            cur = MenuTheme.btnGrow - 1; // "Off" is gone since 2.2.4
+            for (int i = 1; i < MenuTheme.BTN_GROW.length; i++) {
                int k = i;
                // Shown as if the mouse were over it, so the growth is visible.
                tiles.add(new ThemePreview.Tile(MenuTheme.BTN_GROW_NAMES[i], t -> button(ctx, t, 1.0F, () -> MenuTheme.btnGrow = k)));

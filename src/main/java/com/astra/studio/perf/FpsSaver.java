@@ -38,7 +38,7 @@ public final class FpsSaver {
    }
 
    public static void tick(Minecraft mc) {
-      while (key != null && key.consumeClick()) {
+      while (key != null && com.astra.KeyCombo.consumeClick(key)) {
          ModConfig c = ModConfig.get();
          c.fpsSaver = !c.fpsSaver;
          c.save();

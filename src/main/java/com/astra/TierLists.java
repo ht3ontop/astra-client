@@ -411,7 +411,7 @@ public final class TierLists {
       tiersKey = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
          new net.minecraft.client.KeyMapping("key.astra.tiers_mode", com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, -1, cat));
       com.astra.SafeTick.end(mc -> {
-         while (taggerKey.consumeClick()) {
+         while (com.astra.KeyCombo.consumeClick(taggerKey)) {
             if (taggerOn()) {
                Effects.tierTaggerMode = nextMode(taggerModes(), Effects.tierTaggerMode);
                Effects.save();
@@ -419,7 +419,7 @@ public final class TierLists {
             }
          }
 
-         while (tiersKey.consumeClick()) {
+         while (com.astra.KeyCombo.consumeClick(tiersKey)) {
             if (tiersOn()) {
                Effects.tiersMode = nextMode(PVPTIERS_MODES, Effects.tiersMode);
                Effects.save();

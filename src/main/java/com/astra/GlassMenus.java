@@ -182,24 +182,49 @@ public final class GlassMenus {
          return;
       }
 
+      TitleSnow.opened();
+      // astra's menu where Realms was.
+      Button astra = Button.builder(Component.literal("Astra menu"), b -> client.setScreen(new com.astra.gui.AstraScreen(screen))).bounds(0, 0, 100, H).build();
+      Screens.getButtons(screen).add(astra);
+      layoutTitle(screen, astra);
+      // Other mods add their buttons after this (Mod Menu's "Mods" in place of Realms, icon buttons at
+      // Minecraft's old spots): sort the column once more right before the first frame.
+      boolean[] again = {true};
+      //#if MC >= 26.1
+      //$$ net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.beforeExtract(screen).register((s, ctx, mx, my, delta) -> {
+      //#else
+      net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.beforeRender(screen).register((s, ctx, mx, my, delta) -> {
+      //#endif
+         if (again[0]) {
+            again[0] = false;
+            layoutTitle(screen, astra);
+         }
+      });
+   }
+
+   /**
+    * The title screen's buttons, as small as the escape menu's (20 px high, half the column wide):
+    * Singleplayer | Multiplayer, Astra menu | Mods, then [language] Options | Quit Game [accessibility].
+    */
+   private static void layoutTitle(TitleScreen screen, Button astra) {
       List<AbstractWidget> all = widgets(screen);
       int w = columnWidth(screen);
-      // Leave room on both sides for the wardrobe card on the right.
+      // Leave room on both sides for the wardrobe card (like the escape menu).
       if (com.astra.gui.TitleWardrobe.shown()) {
          w = Math.max(200, Math.min(w, screen.width - 2 * (com.astra.gui.TitleWardrobe.CARD_W + 16)));
       }
       int x = (screen.width - w) / 2;
+      int half = (w - GAP) / 2;
+      int right = x + w - half;
       int y = titleTop(screen);
       int top = y;
-      TitleSnow.opened();
-      place(find(all, "menu.singleplayer"), x, y, w);
-      y += H + GAP;
-      place(find(all, "menu.multiplayer"), x, y, w);
+      List<AbstractWidget> mine = new ArrayList<>();
+      AbstractWidget single = find(all, "menu.singleplayer");
+      AbstractWidget multi = find(all, "menu.multiplayer");
+      place(single, x, y, half);
+      place(multi, right, y, half);
       y += H + GAP;
       hide(find(all, "menu.online"));
-      // astra's menu where Realms was.
-      Button astra = Button.builder(Component.literal("Astra menu"), b -> client.setScreen(new com.astra.gui.AstraScreen(screen))).bounds(x, y, w, H).build();
-      Screens.getButtons(screen).add(astra);
       // The old corner button is not needed with this one; the copyright line is drawn smaller (titleLogo).
       for (AbstractWidget o : all) {
          String m = o.getMessage().getString();
@@ -208,14 +233,15 @@ public final class GlassMenus {
          }
       }
 
-      y += H + GAP;
       AbstractWidget mods = findMods(all);
       if (mods != null) {
-         place(mods, x, y, w);
-         y += H + GAP;
+         place(astra, x, y, half);
+         place(mods, right, y, half);
+      } else {
+         place(astra, x, y, w);
       }
 
-      y += 8;
+      y += H + GAP + 4;
       AbstractWidget lang = findIcon(all, "language");
       AbstractWidget access = findIcon(all, "accessibility");
       //#if MC >= 26.1
@@ -224,27 +250,85 @@ public final class GlassMenus {
       //#else
       AbstractWidget friends = null;
       //#endif
-      int side = (lang != null ? H + GAP : 0) + (access != null ? H + GAP : 0) + (friends != null ? H + GAP : 0);
-      int half = (w - side - GAP) / 2;
-      int bx = x;
+      // Options | Quit Game keep the middle line of the rows above; the icon buttons sit at the ends.
+      int left = x;
       if (lang != null) {
-         lang.setPosition(bx, y);
-         bx += H + GAP;
+         lang.setPosition(left, y);
+         left += H + GAP;
       }
 
-      place(find(all, "menu.options"), bx, y, half);
-      place(find(all, "menu.quit"), bx + half + GAP, y, half);
-      int ix = bx + half * 2 + GAP * 2;
-      if (access != null) {
-         access.setPosition(ix, y);
-         ix += H + GAP;
-      }
-
+      int end = x + w;
       if (friends != null) {
-         friends.setPosition(ix, y);
+         end -= H;
+         friends.setPosition(end, y);
+         end -= GAP;
       }
 
-      com.astra.gui.TitleWardrobe.layoutLeft(screen, x, top, y + H);
+      if (access != null) {
+         end -= H;
+         access.setPosition(end, y);
+         end -= GAP;
+      }
+
+      AbstractWidget options = find(all, "menu.options");
+      AbstractWidget quit = find(all, "menu.quit");
+      place(options, left, y, x + half - left);
+      place(quit, right, y, end - right);
+      for (AbstractWidget o : new AbstractWidget[]{single, multi, astra, mods, lang, access, friends, options, quit}) {
+         if (o != null) {
+            mine.add(o);
+         }
+      }
+
+      tidyStrays(screen, mine, x, top, w, y + H);
+      // The wardrobe card keeps room for you in your skin: with the shorter column it reaches up beside the logo.
+      int cardTop = Math.max(40, Math.min(top, y + H - 108));
+      com.astra.gui.TitleWardrobe.layoutLeft(screen, x, cardTop, y + H);
+   }
+
+   /**
+    * Small icon buttons of other mods that sit on the column (they place themselves where Minecraft's own
+    * buttons used to be) move to the first free spot right of it, so they cover none of the buttons.
+    */
+   private static void tidyStrays(Screen screen, List<AbstractWidget> mine, int x, int top, int w, int bottom) {
+      List<AbstractWidget> all = widgets(screen);
+      for (AbstractWidget s : all) {
+         if (!s.visible || mine.contains(s) || s.getWidth() > 24 || s.getHeight() > 24) {
+            continue;
+         }
+
+         boolean onColumn = false;
+         for (AbstractWidget m : mine) {
+            if (m.visible && overlaps(s.getX(), s.getY(), s.getWidth(), s.getHeight(), m)) {
+               onColumn = true;
+               break;
+            }
+         }
+
+         if (!onColumn) {
+            continue;
+         }
+
+         int sx = x + w + GAP;
+         for (int sy = top; sy + s.getHeight() <= screen.height; sy += H + GAP) {
+            boolean free = sx + s.getWidth() <= screen.width;
+            for (AbstractWidget o : all) {
+               if (o != s && o.visible && overlaps(sx, sy, s.getWidth(), s.getHeight(), o)) {
+                  free = false;
+                  break;
+               }
+            }
+
+            if (free) {
+               s.setPosition(sx, sy);
+               break;
+            }
+         }
+      }
+   }
+
+   private static boolean overlaps(int x, int y, int w, int h, AbstractWidget o) {
+      return x < o.getX() + o.getWidth() && x + w > o.getX() && y < o.getY() + o.getHeight() && y + h > o.getY();
    }
 
    /** The astra logo over the buttons (the Minecraft logo and splash are switched off). */
@@ -390,5 +474,36 @@ public final class GlassMenus {
       for (String k : new String[]{"menu.sendFeedback", "menu.reportBugs", "menu.server_links"}) {
          hide(find(all, k));
       }
+
+      // Other mods' small icon buttons that land on the column (e.g. at Minecraft's old spot of a
+      // button) move right of it, once before the first frame (after every mod has added its own).
+      int colTop = top;
+      int colBottom = y + H;
+      int colX = x;
+      int colW = w;
+      boolean[] again = {true};
+      //#if MC >= 26.1
+      //$$ net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.beforeExtract(screen).register((s, ctx, mx, my, delta) -> {
+      //#else
+      net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.beforeRender(screen).register((s, ctx, mx, my, delta) -> {
+      //#endif
+         if (!again[0]) {
+            return;
+         }
+
+         again[0] = false;
+         if (com.astra.gui.PauseEditor.hasLayout()) {
+            return; // the player's own arrangement stays as it is
+         }
+
+         List<AbstractWidget> column = new ArrayList<>();
+         for (AbstractWidget o : widgets(screen)) {
+            if (o.visible && o.getWidth() > 24 && o.getX() >= colX && o.getX() + o.getWidth() <= colX + colW && o.getY() >= colTop && o.getY() < colBottom) {
+               column.add(o);
+            }
+         }
+
+         tidyStrays(screen, column, colX, colTop, colW, colBottom);
+      });
    }
 }

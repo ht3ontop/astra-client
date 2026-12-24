@@ -38,8 +38,15 @@ public abstract class LoadingOverlayMixin {
 
    @org.spongepowered.asm.mixin.injection.ModifyConstant(method = "render", constant = @org.spongepowered.asm.mixin.injection.Constant(floatValue = 1000.0F))
    private float astra$fadeOut(float ms) {
-      return this.fadeIn && !com.astra.QuietReload.vanillaTimesForTest ? 300.0F : ms;
+      if (com.astra.QuietReload.vanillaTimesForTest) {
+         return ms;
+      }
+
+      // Reloads: 0.3 s full + 0.3 s fade. Start-up: 0.5 s "Ready" + 0.5 s soft fade into the title screen (vanilla 1 + 1 s).
+      return this.fadeIn ? 300.0F : START_FADE_MS;
    }
+
+   private static final float START_FADE_MS = 500.0F;
 
    @org.spongepowered.asm.mixin.injection.ModifyConstant(method = "render", constant = @org.spongepowered.asm.mixin.injection.Constant(floatValue = 500.0F))
    private float astra$fadeInTime(float ms) {
@@ -105,7 +112,8 @@ public abstract class LoadingOverlayMixin {
 
    @Inject(method = "render", at = @At("TAIL"))
    private void astra$launch(GuiGraphics ctx, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-      if (!com.astra.Effects.launchAnimation || this.astra$hidden) {
+      // The launch animation is always on.
+      if (this.astra$hidden) {
          return;
       }
 
@@ -114,24 +122,44 @@ public abstract class LoadingOverlayMixin {
          astra$first = self;
       }
 
+      long now = Util.getMillis();
+      boolean done = this.fadeOutStart > -1L;
       if (astra$first != self) {
          // Later reloads (resource packs, F3+T): the Astra screen instead of the red Mojang one, the logo already
-         // there (no letter-by-letter start), fully covering the red one, fading out with the short reload times.
-         long now = Util.getMillis();
+         // there, fully covering the red one. It fades in and out together with Minecraft's own screen under it
+         // (which is painted in our dark), so nothing red or white ever shows.
          if (this.astra$reloadStart < 0L) {
             this.astra$reloadStart = now;
          }
 
-         float out = this.fadeOutStart > -1L ? 1.0F - Math.max(0.0F, Math.min(1.0F, (now - this.fadeOutStart) / 300.0F)) : 1.0F;
-         AstraLaunch.renderReload(ctx, ctx.guiWidth(), ctx.guiHeight(), (now - this.astra$reloadStart) / 1000.0, this.currentProgress, out);
+         float in = Math.max(0.0F, Math.min(1.0F, (now - this.astra$reloadStart) / 180.0F));
+         float out = done ? 1.0F - Math.max(0.0F, Math.min(1.0F, (now - this.fadeOutStart) / 300.0F - 1.0F)) : 1.0F;
+         AstraLaunch.renderReload(ctx, ctx.guiWidth(), ctx.guiHeight(), (now - this.astra$reloadStart) / 1000.0, this.currentProgress, in * out, done);
          return;
       }
 
-      float fade = 1.0F;
-      if (this.fadeOutStart > -1L) {
-         fade = 1.0F - Math.max(0.0F, Math.min(1.0F, (Util.getMillis() - this.fadeOutStart) / 1000.0F));
-      }
+      // Start-up: after loading, "Ready" for a moment, then the screen fades out at the same pace as Minecraft's.
+      float fade = done ? 1.0F - Math.max(0.0F, Math.min(1.0F, (now - this.fadeOutStart) / START_FADE_MS - 1.0F)) : 1.0F;
+      AstraLaunch.render(ctx, ctx.guiWidth(), ctx.guiHeight(), AstraLaunch.elapsed(), this.currentProgress, fade, done);
+   }
 
-      AstraLaunch.render(ctx, ctx.guiWidth(), ctx.guiHeight(), AstraLaunch.elapsed(), this.currentProgress, fade);
+   /** Minecraft's own loading screen under ours: painted in our dark instead of Mojang red. */
+   @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "render", at = @At(value = "INVOKE", target = "Ljava/util/function/IntSupplier;getAsInt()I"))
+   private int astra$backdrop(int original) {
+      return this.astra$hidden ? original : AstraLaunch.backdropColor();
+   }
+
+   /** ...without the Mojang logo (ours is drawn on top; while fading it would show through). */
+   @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/ARGB;white(F)I"))
+   private int astra$noMojangLogo(int original) {
+      return this.astra$hidden ? original : 0;
+   }
+
+   /** ...and without its progress bar (ours follows the same progress). */
+   @Inject(method = "drawProgressBar", at = @At("HEAD"), cancellable = true)
+   private void astra$noVanillaBar(GuiGraphics ctx, int x1, int y1, int x2, int y2, float alpha, CallbackInfo ci) {
+      if (!this.astra$hidden) {
+         ci.cancel();
+      }
    }
 }

@@ -131,6 +131,7 @@ public final class AstraConfig {
             }
          } catch (Exception e) {
             AstraClient.LOGGER.warn("Could not read config, using defaults", e);
+            AtomicIo.keepBroken(f);
          }
       }
    }

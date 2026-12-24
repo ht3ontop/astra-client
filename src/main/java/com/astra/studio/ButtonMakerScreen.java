@@ -13,6 +13,7 @@ import com.astra.studio.ui.Backgrounds;
 import com.astra.studio.ui.Help;
 import com.astra.studio.ui.Lang;
 import com.astra.studio.ui.ScaledScreen;
+import com.astra.studio.ui.StudioText;
 import com.astra.studio.ui.Theme;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -55,6 +56,9 @@ public class ButtonMakerScreen extends ScaledScreen {
    private int vx2;
    private float scroll;
    private float scrollTarget;
+   /** Smooth scrolling at the same speed as the rest of Astra, at any frame rate. */
+   private final long[] glideClock = new long[1];
+
    private float contentH;
    private boolean inContent;
    String savedForTest;
@@ -151,7 +155,7 @@ public class ButtonMakerScreen extends ScaledScreen {
          this.rebuildTextures();
       }
 
-      this.scroll = this.scroll + (this.scrollTarget - this.scroll) * 0.35F;
+      this.scroll = this.scroll + (this.scrollTarget - this.scroll) * com.astra.gui.Glide.frame(this.glideClock);
       Theme.windowShadow(ctx, this.px, this.py, this.px + this.pw, this.py + this.ph);
       Backgrounds.drawInPanel(ctx, this.px, this.py, this.px + this.pw, this.py + this.ph);
       Theme.window(ctx, this.px, this.py, this.px + this.pw, this.py + this.ph, 28);
@@ -212,15 +216,18 @@ public class ButtonMakerScreen extends ScaledScreen {
          int hx = x + Math.round((w - 8) * k);
          ctx.blit(RenderPipelines.GUI_TEXTURED, TEX[hover ? 5 : 4], hx, y, 0.0F, 0.0F, 8, 20, 16, 40, 16, 40);
          String text = Lang.t("Music: ", "Musik: ") + Math.round(k * 100.0F) + "%";
-         ctx.drawString(this.font, text, x + (w - this.font.width(text)) / 2, y + 6, -1, true);
+         int ty = y + 6;
+         StudioText.plain(() -> ctx.drawString(this.font, text, x + (w - this.font.width(text)) / 2, ty, -1, true));
       }
    }
 
    private int previewButton(GuiGraphics ctx, int x, int y, int w, String text, boolean active) {
       boolean hover = active && this.inside(x, y, x + w, y + 20);
       this.nine(ctx, TEX[!active ? 2 : (hover ? 1 : 0)], 400, x, y, w, ButtonMaker.border(this.design));
-      String shown = Theme.ellipsize(this.font, text, w - 8);
-      ctx.drawString(this.font, shown, x + (w - this.font.width(shown)) / 2, y + 6, active ? -1 : -6250336, true);
+      StudioText.plain(() -> {
+         String shown = Theme.ellipsize(this.font, text, w - 8);
+         ctx.drawString(this.font, shown, x + (w - this.font.width(shown)) / 2, y + 6, active ? -1 : -6250336, true);
+      });
       return y + 20;
    }
 

@@ -98,6 +98,17 @@ public final class ExternalPack {
       return packs;
    }
 
+   /** Broken packs already reported (path + size + time), so a rescan doesn't warn about them again. */
+   private static final java.util.Set<String> UNREADABLE_WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+   private static String stampOf(Path p) {
+      try {
+         return Files.size(p) + "@" + Files.getLastModifiedTime(p).toMillis();
+      } catch (IOException e) {
+         return "?";
+      }
+   }
+
    private static void scanInto(Path dir, List<ExternalPack> packs, int depth) {
       try (Stream<Path> children = Files.list(dir)) {
          for (Path child : children.sorted().toList()) {
@@ -124,7 +135,10 @@ public final class ExternalPack {
                   }
                }
             } catch (Exception e) {
-               AstraClient.LOGGER.warn("Skipping unreadable pack {}: {}", name, e.toString());
+               // Once per broken file: the pack list is rescanned often, and a broken zip used to fill the log.
+               if (UNREADABLE_WARNED.add(child.toAbsolutePath() + "|" + stampOf(child))) {
+                  AstraClient.LOGGER.warn("Skipping unreadable pack {}: {}", name, e.toString());
+               }
             }
          }
       } catch (IOException e) {

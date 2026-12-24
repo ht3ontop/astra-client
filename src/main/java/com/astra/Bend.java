@@ -19,6 +19,9 @@ import org.joml.Vector3f;
 public final class Bend {
    /** Bend angle (radians, around the part's x axis like xRot: negative = forwards) per model part. */
    private static final Map<ModelPart, Float> ANGLES = new WeakHashMap<>();
+   /** Height of the elbow / knee in the limb (px below the pivot): the middle of the 12 px box that starts 2 px above it (arms) or at it (legs: 6). */
+   public static final float ELBOW = 4.0F;
+   public static final float KNEE = 6.0F;
    /** Any part bent at all: checked first by every model part drawn (WeakHashMap.isEmpty cleans up each call). */
    private static volatile boolean any;
 

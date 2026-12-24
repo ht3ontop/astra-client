@@ -1,26 +1,21 @@
 package com.astra.studio.media;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import java.awt.Color;
-import java.io.BufferedReader;
-import java.io.IOException;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.lang.ProcessBuilder.Redirect;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
+import javax.imageio.ImageIO;
 import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.ModContainer;
 import com.astra.studio.compat.Compat;
 import com.astra.studio.config.ModConfig;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -41,8 +36,10 @@ public final class MediaSession {
    private static long queuedAt;
    private static volatile List<MediaSession.Track> tracks = List.of();
    private static volatile long lastLine;
-   private static volatile Process process;
-   private static volatile OutputStream input;
+   /** The background reader (Windows media sessions through WinRT, in-process), null while off. */
+   private static volatile Thread worker;
+   private static volatile boolean workerRun;
+   private static final java.util.concurrent.ConcurrentLinkedQueue<String> pending = new java.util.concurrent.ConcurrentLinkedQueue<>();
    private static long lastStart;
    private static volatile boolean failedForGood;
    private static volatile boolean starting;
@@ -97,19 +94,18 @@ public final class MediaSession {
       }
 
       if (needed && supported() && !failedForGood) {
-         Process p = process;
-         if (!starting && (p == null || !p.isAlive())) {
+         Thread w = worker;
+         if (!starting && (w == null || !w.isAlive())) {
             long now = Util.getMillis();
-            if (p != null) {
+            if (w != null) {
                quickFails = now - startedAt < 20000L ? quickFails + 1 : 0;
                if (quickFails == 3) {
-                  LOGGER.warn("Musik-Anzeige: Hilfsprogramm endet immer gleich wieder, weitere Versuche seltener");
+                  LOGGER.warn("Music widget: the media reader keeps stopping, trying less often");
                }
 
                synchronized (MediaSession.class) {
-                  if (process == p) {
-                     process = null;
-                     input = null;
+                  if (worker == w) {
+                     worker = null;
                   }
                }
 
@@ -120,15 +116,12 @@ public final class MediaSession {
             if (now - lastStart >= wait) {
                lastStart = now;
                starting = true;
-               Thread t = new Thread(() -> {
-                  try {
-                     start();
-                  } finally {
-                     starting = false;
-                  }
-               }, "Astra media start");
-               t.setDaemon(true);
-               t.start();
+
+               try {
+                  start();
+               } finally {
+                  starting = false;
+               }
             }
          } else {
             if (Util.getMillis() - lastLine > 5000L && !tracks.isEmpty()) {
@@ -151,151 +144,148 @@ public final class MediaSession {
    }
 
    private static synchronized void start() {
-      try {
-         Path dir = FabricLoader.getInstance().getConfigDir().resolve("astrax").resolve("media");
-         Files.createDirectories(dir);
-         Path script = dir.resolve("media.ps1");
-         Optional<Path> src = ((ModContainer)FabricLoader.getInstance().getModContainer("astra").orElseThrow()).findPath("astrax/media.ps1");
-         if (src.isEmpty()) {
-            failedForGood = true;
-            return;
-         }
+      Path dir = FabricLoader.getInstance().getConfigDir().resolve("astrax").resolve("media");
+      Path covers = dir.resolve("covers");
 
-         byte[] bytes = Files.readAllBytes(src.get());
-         if (!Files.isRegularFile(script) || !Arrays.equals(Files.readAllBytes(script), bytes)) {
-            Files.write(script, bytes);
-         }
-
-         ProcessBuilder pb = new ProcessBuilder(
-            "powershell.exe",
-            "-NoProfile",
-            "-NonInteractive",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-File",
-            script.toString(),
-            "-ParentPid",
-            String.valueOf(ProcessHandle.current().pid()),
-            "-CoverDir",
-            dir.resolve("covers").toString()
-         );
-         pb.redirectError(Redirect.DISCARD);
-         Process p = pb.start();
-         startedAt = Util.getMillis();
-         process = p;
-         input = p.getOutputStream();
-         Thread reader = new Thread(() -> read(p), "Astra media");
-         reader.setDaemon(true);
-         reader.start();
-      } catch (RuntimeException | IOException var7) {
-         LOGGER.warn("Musik-Anzeige: Hilfsprogramm startet nicht: {}", var7.toString());
-         failedForGood = true;
-      }
+      workerRun = true;
+      Thread t = new Thread(() -> run(covers), "Astra media");
+      t.setDaemon(true);
+      startedAt = Util.getMillis();
+      worker = t;
+      t.start();
    }
 
-   private static void read(Process p) {
-      String line;
-      try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
-         while ((line = r.readLine()) != null) {
-            line = line.trim();
-            if (line.startsWith("{")) {
-               try {
-                  JsonObject obj = JsonParser.parseString(line).getAsJsonObject();
-                  if (obj.has("volume")) {
-                     JsonObject v = obj.getAsJsonObject("volume");
-                     volumeApp = str(v, "app");
-                     volumeLevel = (float)num(v, "level");
-                     volumeSeq++;
-                  } else {
-                     tracks = parse(obj);
-                     lastLine = Util.getMillis();
-                  }
-               } catch (Exception var6) {
-               }
+   /**
+    * Reads Windows' media sessions every 0.4 s (what plays, where, the cover) and carries out the
+    * play / next / previous / volume commands. Runs inside the game (JNA calls into Windows), stops
+    * when the music widget is not needed.
+    */
+   private static void run(Path coverDir) {
+      Map<String, String> covers = new HashMap<>();
+      Map<String, Integer> coverTries = new HashMap<>();
+
+      try {
+         Files.createDirectories(coverDir);
+         com.astra.win.Com.init();
+
+         while (workerRun && worker == Thread.currentThread()) {
+            String cmd;
+            while ((cmd = pending.poll()) != null) {
+               runCommand(cmd);
             }
+
+            List<com.astra.win.WinMedia.Session> list = com.astra.win.WinMedia.sessions(s -> {
+               String key = s.app() + "|" + s.title() + "|" + s.artist();
+               String have = covers.get(key);
+               return have == null || have.isEmpty() && coverTries.getOrDefault(key, 0) < 5;
+            });
+            if (!com.astra.win.WinMedia.supported()) {
+               failedForGood = true;
+               break;
+            }
+
+            long now = Util.getMillis();
+            List<MediaSession.Track> out = new ArrayList<>();
+
+            for (com.astra.win.WinMedia.Session s : list) {
+               String key = s.app() + "|" + s.title() + "|" + s.artist();
+               if (s.thumbnail() != null || !covers.containsKey(key)) {
+                  coverTries.merge(key, 1, Integer::sum);
+                  covers.put(key, s.thumbnail() == null ? "" : saveCover(coverDir, key, s.thumbnail()));
+                  if (covers.size() > 64) {
+                     covers.clear();
+                     coverTries.clear();
+                  }
+               }
+
+               out.add(
+                  new MediaSession.Track(
+                     s.app(), s.title(), s.artist(), s.album(), s.playing(), s.position(), s.duration(), s.current(), covers.getOrDefault(key, ""), now
+                  )
+               );
+            }
+
+            tracks = List.copyOf(out);
+            lastLine = now;
+            Thread.sleep(400L);
          }
-      } catch (IOException var8) {
+      } catch (InterruptedException e) {
+      } catch (Throwable e) {
+         LOGGER.warn("Music widget: can't read the media sessions: {}", e.toString());
       }
 
-      if (process == p) {
+      if (worker == Thread.currentThread()) {
          tracks = List.of();
       }
    }
 
-   private static List<MediaSession.Track> parse(JsonObject o) {
-      JsonElement s = o.get("sessions");
-      if (s != null && !s.isJsonNull()) {
-         JsonArray arr;
-         if (s.isJsonArray()) {
-            arr = s.getAsJsonArray();
+   private static void runCommand(String line) {
+      try {
+         if (line.startsWith("vol|")) {
+            // louder / quieter: "vol|0.050|Spotify.exe"
+            String[] v = line.split("\\|", 3);
+            float level = com.astra.win.WinAudio.change(v[2], Float.parseFloat(v[1]));
+            volumeApp = v[2];
+            volumeLevel = Math.round(level * 1000.0F) / 1000.0F;
+            volumeSeq++;
          } else {
-            arr = new JsonArray();
-            arr.add(s);
+            String[] parts = line.split("\\|", 2);
+            com.astra.win.WinMedia.command(parts[0], parts.length > 1 ? parts[1] : "");
          }
-
-         long now = Util.getMillis();
-         List<MediaSession.Track> out = new ArrayList<>();
-
-         for (JsonElement e : arr) {
-            if (e.isJsonObject()) {
-               JsonObject t = e.getAsJsonObject();
-               out.add(
-                  new MediaSession.Track(
-                     str(t, "app"),
-                     str(t, "title"),
-                     str(t, "artist"),
-                     str(t, "album"),
-                     "Playing".equals(str(t, "status")),
-                     num(t, "pos"),
-                     num(t, "dur"),
-                     t.has("current") && t.get("current").getAsBoolean(),
-                     str(t, "cover"),
-                     now
-                  )
-               );
-            }
-         }
-
-         return List.copyOf(out);
-      } else {
-         return List.of();
+      } catch (Throwable e) {
+         LOGGER.debug("Music widget command failed: {}", e.toString());
       }
    }
 
-   private static String str(JsonObject o, String k) {
-      JsonElement e = o.get(k);
-      return e != null && !e.isJsonNull() ? e.getAsString() : "";
-   }
-
-   private static double num(JsonObject o, String k) {
-      JsonElement e = o.get(k);
-
+   /** The cover cut to a centred square, 128x128 PNG; the newest 12 are kept. Returns the file or "". */
+   private static String saveCover(Path dir, String key, byte[] data) {
       try {
-         return e != null && !e.isJsonNull() ? e.getAsDouble() : 0.0;
-      } catch (Exception var4) {
-         return 0.0;
+         BufferedImage img = ImageIO.read(new ByteArrayInputStream(data));
+         if (img == null) {
+            return "";
+         }
+
+         int size = Math.min(img.getWidth(), img.getHeight());
+         BufferedImage out = new BufferedImage(128, 128, BufferedImage.TYPE_INT_ARGB);
+         Graphics2D g = out.createGraphics();
+         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+         int sx = (img.getWidth() - size) / 2;
+         int sy = (img.getHeight() - size) / 2;
+         g.drawImage(img, 0, 0, 128, 128, sx, sy, sx + size, sy + size, null);
+         g.dispose();
+         Path file = dir.resolve("cover_" + Math.abs(key.hashCode()) + ".png");
+         ImageIO.write(out, "png", file.toFile());
+
+         try (java.util.stream.Stream<Path> old = Files.list(dir)) {
+            old.filter(p -> p.getFileName().toString().startsWith("cover_"))
+               .sorted(Comparator.comparingLong((Path p) -> p.toFile().lastModified()).reversed())
+               .skip(12L)
+               .forEach(p -> p.toFile().delete());
+         }
+
+         return file.toString();
+      } catch (Exception e) {
+         return "";
       }
    }
 
    public static synchronized void stop() {
-      Process p = process;
-      if (p != null) {
-         try {
-            OutputStream in = input;
-            if (in != null) {
-               in.close();
-            }
-         } catch (IOException var2) {
-         }
-
-         p.destroy();
-         process = null;
-         input = null;
+      Thread w = worker;
+      if (w != null) {
+         workerRun = false;
+         worker = null;
+         pending.clear();
       }
 
       if (!tracks.isEmpty()) {
          tracks = List.of();
       }
+   }
+
+   private static boolean running() {
+      Thread w = worker;
+      return w != null && w.isAlive();
    }
 
    public static MediaSession.Track chosen() {
@@ -323,7 +313,7 @@ public final class MediaSession {
 
    public static synchronized void command(String cmd) {
       MediaSession.Track t = chosen();
-      if (input != null && t != null) {
+      if (running() && t != null) {
          send(cmd + "|" + t.app());
       } else {
          if (queued.size() < 8) {
@@ -336,7 +326,7 @@ public final class MediaSession {
 
    public static synchronized void volume(float delta) {
       MediaSession.Track t = chosen();
-      if (input != null && t != null) {
+      if (running() && t != null) {
          send(String.format(Locale.ROOT, "vol|%.3f|%s", delta, t.app()));
       } else {
          queuedVolume += delta;
@@ -346,7 +336,7 @@ public final class MediaSession {
 
    private static synchronized void flushQueued() {
       if (!queued.isEmpty() || queuedVolume != 0.0F) {
-         if (input != null && chosen() != null) {
+         if (running() && chosen() != null) {
             List<String> cmds = List.copyOf(queued);
             float vol = queuedVolume;
             queued.clear();
@@ -373,15 +363,8 @@ public final class MediaSession {
    }
 
    private static void send(String line) {
-      try {
-         OutputStream out = input;
-         if (out == null) {
-            return;
-         }
-
-         out.write((line + "\n").getBytes(StandardCharsets.UTF_8));
-         out.flush();
-      } catch (IOException var2) {
+      if (pending.size() < 16) {
+         pending.add(line);
       }
    }
 

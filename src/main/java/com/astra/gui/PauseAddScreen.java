@@ -98,9 +98,49 @@ final class PauseAddScreen extends Screen {
       this.rows.add(this.addRenderableWidget(next));
    }
 
+   private final long openedAt = System.currentTimeMillis();
+
+   @Override
+   public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+      super.renderBackground(graphics, mouseX, mouseY, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         int cx = this.width / 2;
+         LabUi.sheet(graphics, cx - 166.0F, 4.0F, 332.0F, this.height - 8.0F, this.openedAt);
+         List<MenuShell.Module> list = this.matches();
+         com.astra.gui.lab.Lab.begin(graphics);
+         int y = 86;
+         for (int i = this.page * PER_PAGE; i < Math.min(list.size(), (this.page + 1) * PER_PAGE); i++) {
+            LabUi.card(cx - 158.0F, y - 1.0F, 316.0F, 20.0F, LabUi.hover("pauseadd" + (i - this.page * PER_PAGE), LabUi.over(mouseX, mouseY, cx - 158.0F, y - 1.0F, 316.0F, 20.0F)));
+            y += 22;
+         }
+
+         com.astra.gui.lab.Lab.end();
+      }
+   }
+
    @Override
    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
       super.render(graphics, mouseX, mouseY, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+         List<MenuShell.Module> list = this.matches();
+         int pages = Math.max(1, (list.size() + PER_PAGE - 1) / PER_PAGE);
+         int cx = this.width / 2;
+         com.astra.gui.lab.Lab.begin(graphics);
+         LabUi.heading(cx, 18.0F, this.title.getString(), null);
+         LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 7.0F, (this.page + 1) + " / " + pages, cx, this.height - 19.0F, d.muted);
+         int y = 86;
+         for (int i = this.page * PER_PAGE; i < Math.min(list.size(), (this.page + 1) * PER_PAGE); i++) {
+            MenuShell.Module m = list.get(i);
+            com.astra.gui.lab.Lab.icon(com.astra.gui.lab.LabIcons.module(m.name(), m.cat()), cx - 146.0F, y + 9.0F, 8.5F, d.iconStroke, d.wellIcon);
+            com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.8F, com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.MEDIUM, 7.8F, m.name(), 160.0F), cx - 136.0F, y + 9.0F, d.text);
+            y += 22;
+         }
+
+         com.astra.gui.lab.Lab.end();
+         return;
+      }
+
       graphics.drawCenteredString(this.font, this.title, this.width / 2, 14, 0xFFFFFFFF);
       List<MenuShell.Module> list = this.matches();
       int pages = Math.max(1, (list.size() + PER_PAGE - 1) / PER_PAGE);

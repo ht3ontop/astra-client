@@ -56,6 +56,8 @@ public final class CommandKeys {
       public boolean submit = true;
       public List<Msg> messages = new ArrayList<>();
       transient boolean wasDown;
+      /** Press / release of the key, ignoring presses during F3 + key and other combos. */
+      transient KeyCombo.Edge edge;
       transient int cycle = -1;
       transient int held;
       transient int repeats;
@@ -306,7 +308,7 @@ public final class CommandKeys {
       if (mc.player != null && mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen chat && chatJustOpened(chat)) {
          for (Macro m : MACROS) {
             if (!m.wasDown && m.key >= 0 && opensChat(mc, m.key) && com.astra.compat.Keys.down(m.key)
-               && (m.limitKey < 0 || com.astra.compat.Keys.down(m.limitKey))) {
+               && (m.limitKey < 0 || com.astra.compat.Keys.down(m.limitKey)) && KeyCombo.isClean(m.key, m.limitKey)) {
                mc.setScreen(null);
                break;
             }
@@ -317,16 +319,26 @@ public final class CommandKeys {
          for (Macro m : MACROS) {
             m.wasDown = false;
             m.held = 0;
+            if (m.edge != null) {
+               m.edge.reset();
+            }
          }
 
          return;
       }
 
       for (Macro m : MACROS) {
-         boolean down = m.key >= 0 && com.astra.compat.Keys.down(m.key) && (m.limitKey < 0 || com.astra.compat.Keys.down(m.limitKey));
-         boolean pressed = down && !m.wasDown;
-         boolean released = !down && m.wasDown;
-         m.wasDown = down;
+         // Only the key on its own counts: not F3 + key (debug combos like F3 + B), not with a
+         // foreign Ctrl / Shift / Alt held, and not the release of a key pressed during such a combo.
+         if (m.edge == null) {
+            m.edge = new KeyCombo.Edge();
+         }
+
+         int edge = m.edge.update(m.key, m.limitKey);
+         boolean down = m.edge.held();
+         boolean pressed = edge == KeyCombo.Edge.PRESS;
+         boolean released = edge == KeyCombo.Edge.RELEASE;
+         m.wasDown = m.edge.down();
          if (m.mode == 5 && m.activation != 2) {
             // Repeat: runs every spaceTicks while the key is held (until maxRepeats).
             if (down) {
@@ -372,6 +384,16 @@ public final class CommandKeys {
       return opensChat(Minecraft.getInstance(), key);
    }
 
+   /** Gametest: what one tick of key polling does for a macro (true = it would run now). */
+   public static boolean firesForTest(Macro m, boolean down, boolean clean) {
+      if (m.edge == null) {
+         m.edge = new KeyCombo.Edge();
+      }
+
+      int e = m.edge.update(down, clean);
+      return m.activation == 2 ? e == KeyCombo.Edge.RELEASE : e == KeyCombo.Edge.PRESS;
+   }
+
    public static void runForTest(Macro m) {
       run(m, Minecraft.getInstance());
    }
@@ -387,7 +409,11 @@ public final class CommandKeys {
       return v.isEmpty() || v.equals("/");
    }
 
+   /** Gametest: how many times a macro was run by its key. */
+   public static int runsForTest;
+
    private static void run(Macro m, Minecraft mc) {
+      runsForTest++;
       if (m.messages.isEmpty()) {
          return;
       }

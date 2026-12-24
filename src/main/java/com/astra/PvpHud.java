@@ -7,9 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
@@ -24,18 +22,15 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * PvP helpers that only show what you can already see, in a cleaner way: Target HUD, Combo Counter,
+ * PvP helpers that only show what you can already see, in a cleaner way: Combo Counter,
  * Cooldown HUD, Low Health Warning, Hit Sound and Armour Break Alert.
  */
 public final class PvpHud {
    public static final String[] HIT_SOUNDS = {"Pling", "Bell", "XP orb", "Arrow hit", "Chime", "Click"};
-   private static LivingEntity target;
-   private static long targetUntil;
    private static long attackAt;
    private static Entity attacked;
    private static int combo;
    private static long comboAt;
-   private static float shownHealth = -1.0F;
    private static final Map<Item, long[]> COOLDOWN_SEEN = new LinkedHashMap<>();
    private static final Map<UUID, ItemStack[]> ARMOUR = new HashMap<>();
    private static final EquipmentSlot[] ARMOUR_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -58,7 +53,6 @@ public final class PvpHud {
 
    private static void tick(Minecraft mc) {
       if (mc.player == null || mc.level == null) {
-         target = null;
          combo = 0;
          ARMOUR.clear();
          return;
@@ -76,31 +70,12 @@ public final class PvpHud {
          combo = 0;
       }
 
-      if (mc.crosshairPickEntity instanceof LivingEntity le && le.isAlive() && !(le instanceof net.minecraft.world.entity.decoration.ArmorStand)) {
-         if (target != le) {
-            shownHealth = -1.0F;
-         }
-
-         target = le;
-         targetUntil = Math.max(targetUntil, now + 1500L);
-      }
-
-      if (target != null && (!target.isAlive() || target.isRemoved() || now > targetUntil)) {
-         target = null;
-      }
-
       if (Effects.armourBreakAlert) {
          armour(mc);
       }
    }
 
    private static void hit(Minecraft mc, LivingEntity le, long now) {
-      if (target != le) {
-         shownHealth = -1.0F;
-      }
-
-      target = le;
-      targetUntil = now + 4000L;
       combo++;
       comboAt = now;
       if (Effects.hitSound) {
@@ -156,10 +131,6 @@ public final class PvpHud {
          lowHealth(ctx, mc);
       }
 
-      if (Effects.targetHud) {
-         targetHud(ctx, mc, editor);
-      }
-
       if (Effects.comboCounter) {
          combo(ctx, mc, editor);
       }
@@ -167,63 +138,6 @@ public final class PvpHud {
       if (Effects.cooldownHud) {
          cooldowns(ctx, mc, editor);
       }
-   }
-
-   private static void targetHud(GuiGraphics ctx, Minecraft mc, boolean editor) {
-      LivingEntity t = target;
-      if (t == null && editor) {
-         t = mc.player;
-      }
-
-      if (t == null) {
-         return;
-      }
-
-      Font font = mc.font;
-      int w = 132;
-      int h = 40;
-      int[] at = HudLayout.place("targethud", ctx, w, h, ctx.guiWidth() / 2 + 20, ctx.guiHeight() / 2 + 20);
-      int x = at[0];
-      int y = at[1];
-      MenuTheme.roundR(ctx, x, y, w, h, 7, 0xC0101418);
-      int textX = x + 6;
-      if (t instanceof AbstractClientPlayer p) {
-         PlayerFaceRenderer.draw(ctx, p.getSkin(), x + 6, y + 6, 28);
-         textX = x + 40;
-      }
-
-      String name = t.getName().getString();
-      if (font.width(name) > x + w - 6 - textX) {
-         name = font.plainSubstrByWidth(name, x + w - 12 - textX) + "…";
-      }
-
-      ctx.drawString(font, name, textX, y + 6, 0xFFFFFFFF, false);
-      String extra = "⛨" + t.getArmorValue() + "  " + String.format(Locale.ROOT, "%.1fm", Math.sqrt(t.distanceToSqr(mc.player)));
-      if (t instanceof net.minecraft.world.entity.player.Player) {
-         // other players' health stays hidden: only armour and distance
-         ctx.drawString(font, extra, textX, y + 22, 0xFFB8C0CC, false);
-         HudLayout.done(ctx);
-         return;
-      }
-
-      float max = Math.max(1.0F, t.getMaxHealth());
-      float hp = Math.max(0.0F, t.getHealth());
-      float abs = t.getAbsorptionAmount();
-      shownHealth = shownHealth < 0.0F ? hp : shownHealth + (hp - shownHealth) * 0.2F;
-      int barW = x + w - 6 - textX;
-      int by = y + 18;
-      ctx.fill(textX, by, textX + barW, by + 5, 0xFF2A2F36);
-      float frac = Math.min(1.0F, shownHealth / max);
-      int col = frac > 0.6F ? 0xFF4CD964 : frac > 0.3F ? 0xFFFFCC00 : 0xFFFF3B30;
-      ctx.fill(textX, by, textX + Math.round(barW * frac), by + 5, col);
-      if (abs > 0.0F) {
-         ctx.fill(textX, by + 5, textX + Math.round(barW * Math.min(1.0F, abs / max)), by + 6, 0xFFFFD700);
-      }
-
-      String hearts = String.format(Locale.ROOT, "%.1f", (hp + abs) / 2.0F) + "❤";
-      ctx.drawString(font, hearts, textX, y + 28, 0xFFFF6B6B, false);
-      ctx.drawString(font, extra, x + w - 6 - font.width(extra), y + 28, 0xFFB8C0CC, false);
-      HudLayout.done(ctx);
    }
 
    private static void combo(GuiGraphics ctx, Minecraft mc, boolean editor) {
@@ -331,7 +245,4 @@ public final class PvpHud {
       return combo;
    }
 
-   public static LivingEntity targetForTest() {
-      return target;
-   }
 }

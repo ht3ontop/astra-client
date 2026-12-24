@@ -242,8 +242,8 @@ public final class MenuTheme {
       btnColor = p.btnColor;
       btnOpacity = p.btnOpacity;
       btnRound = p.btnRound;
-      btnBorder = p.btnBorder;
-      btnGrow = p.btnGrow;
+      btnBorder = Math.max(1, p.btnBorder);
+      btnGrow = Math.max(1, p.btnGrow);
       btnAnim = p.btnAnim;
       Ambience.pick(0);
       save();
@@ -276,9 +276,9 @@ public final class MenuTheme {
    public static final float[] BTN_GROW = {0.0F, 0.04F, 0.07F, 0.11F};
    public static final String[] BTN_ANIM_NAMES = {"Slow", "Smooth", "Fast", "Instant"};
    public static final float[] BTN_ANIM = {7.0F, 16.0F, 34.0F, 200.0F};
-   public static int btnColor = 0;
-   public static int btnOpacity = 2;
-   public static int btnRound = 2;
+   public static int btnColor = 1;
+   public static int btnOpacity = 1;
+   public static int btnRound = 3;
    public static int btnBorder = 1;
    public static int btnGrow = 1;
    public static int btnAnim = 1;
@@ -348,6 +348,17 @@ public final class MenuTheme {
             btnGrow = idx(o, "btn_grow", btnGrow, BTN_GROW.length);
             btnAnim = idx(o, "btn_anim", btnAnim, BTN_ANIM.length);
             glass = idx(o, "glass", glass, GLASS.length);
+            if (!o.has("design_v2")) {
+               // 2.2.4 defaults (black, 40%, round, soft, small, smooth, medium glass) for every value still at the old default.
+               if (btnColor == 0) btnColor = 1;
+               if (btnOpacity == 2) btnOpacity = 1;
+               if (btnRound == 2) btnRound = 3;
+            }
+            // These can't be off any more: the lowest choice is the first one that is on.
+            btnBorder = Math.max(1, btnBorder);
+            btnGrow = Math.max(1, btnGrow);
+            glass = Math.max(1, glass);
+            themedButtons = true;
             fpsCheck = !o.has("fps_check") || o.get("fps_check").getAsBoolean();
             if (!o.has("clean_look")) {
                // Once for everyone: the new clean look (see-through window, blurred game, glass sheen).
@@ -398,6 +409,7 @@ public final class MenuTheme {
          o.addProperty("pause_style", pauseStyle);
          o.addProperty("title_scene", titleScene);
          o.addProperty("astra_title_v1", true);
+         o.addProperty("design_v2", true);
          o.addProperty("menu_backdrop", menuBackdrop);
          o.addProperty("nav_layout", navLayout);
          o.addProperty("shell_style", shellStyle);

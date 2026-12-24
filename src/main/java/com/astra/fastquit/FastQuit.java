@@ -105,8 +105,15 @@ public final class FastQuit {
          description.append(" (" + info.getTimeSaving() + ")");
       }
       if (FastQuitSettings.showToasts) {
-         Minecraft.getInstance().submit(() -> Minecraft.getInstance().getToastManager()
-            .addToast(new SystemToast(SystemToast.SystemToastId.WORLD_BACKUP, Component.literal("FastQuit done!"), description)));
+         Minecraft.getInstance().submit(() -> {
+            if (com.astra.gui.lab.Lab.on()) {
+               com.astra.gui.AstraToast.show(null, "FastQuit done!", description.getString());
+               return;
+            }
+
+            Minecraft.getInstance().getToastManager()
+               .addToast(new SystemToast(SystemToast.SystemToastId.WORLD_BACKUP, Component.literal("FastQuit done!"), description));
+         });
       }
       log(description.getString());
    }

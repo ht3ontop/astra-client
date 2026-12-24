@@ -84,6 +84,10 @@ public final class ConfigSync {
                return;
             }
 
+            // Sign-ins are never shared: drop the copy older versions put into the shared folder (every start,
+            // also when nothing else is shared; this install keeps its own config/astra/accounts.json).
+            Files.deleteIfExists(to.resolve("astra").resolve("accounts.json"));
+
             // Nothing changed here since the last sync: don't share. Otherwise an older install (another launcher
             // profile) that is only opened and closed again would overwrite the newer setup everywhere.
             if (Files.isRegularFile(to.resolve("astra.json")) && newest(from) <= stamp(from)) {
@@ -160,18 +164,54 @@ public final class ConfigSync {
             }
          });
          for (Path a : files) {
-            copyIfChanged(a, dirB.resolve(dirA.relativize(a).toString()));
+            if (!privateFile(dirA.relativize(a))) {
+               copyIfChanged(a, dirB.resolve(dirA.relativize(a).toString()));
+            }
          }
 
          if (Files.isDirectory(dirB)) {
-            try (Stream<Path> walk = Files.walk(dirB)) {
-               for (Path b : walk.sorted(Comparator.reverseOrder()).toList()) {
-                  Path a = dirA.resolve(dirB.relativize(b).toString());
-                  String rel = dirB.relativize(b).toString().replace(java.io.File.separatorChar, '/');
-                  boolean keep = rel.equals("accounts.json") || rel.equals("accounts") || rel.startsWith("accounts/") || rel.equals("update.json")
-                     || rel.equals("changelog_seen.txt") || rel.equals("discord.json");
-                  if (!keep && (cache(dirB.relativize(b)) || !Files.exists(a))) {
+            // Caches in the shared folder (older versions copied them there) go away. Caches of this install are
+            // never touched when taking the shared setup: the old Style Cloud looks (can't be downloaded again) and
+            // the built-in browser's sign-ins were wiped every time another install's setup was newer.
+            boolean intoShared = to.equals(shared());
+            List<Path> all = new java.util.ArrayList<>();
+            Files.walkFileTree(dirB, new java.nio.file.SimpleFileVisitor<Path>() {
+               @Override
+               public java.nio.file.FileVisitResult preVisitDirectory(Path d, java.nio.file.attribute.BasicFileAttributes at) {
+                  if (!intoShared && !d.equals(dirB) && cache(dirB.relativize(d))) {
+                     return java.nio.file.FileVisitResult.SKIP_SUBTREE;
+                  }
+
+                  all.add(d);
+                  return java.nio.file.FileVisitResult.CONTINUE;
+               }
+
+               @Override
+               public java.nio.file.FileVisitResult visitFile(Path f, java.nio.file.attribute.BasicFileAttributes at) {
+                  all.add(f);
+                  return java.nio.file.FileVisitResult.CONTINUE;
+               }
+            });
+            all.sort(Comparator.reverseOrder());
+            for (Path b : all) {
+               if (b.equals(dirB)) {
+                  continue;
+               }
+
+               Path a = dirA.resolve(dirB.relativize(b).toString());
+               String rel = dirB.relativize(b).toString().replace(java.io.File.separatorChar, '/');
+               boolean keep = rel.equals("accounts.json") || rel.equals("accounts") || rel.startsWith("accounts/") || rel.equals("update.json")
+                  || rel.equals("changelog_seen.txt") || rel.equals("discord.json");
+               boolean isCache = cache(dirB.relativize(b));
+               if (!intoShared && isCache) {
+                  continue;
+               }
+
+               if (!keep && (isCache || !Files.exists(a))) {
+                  try {
                      Files.delete(b);
+                  } catch (java.nio.file.DirectoryNotEmptyException kept) {
+                     // still holds something of this install that stays (a cache)
                   }
                }
             }
@@ -183,6 +223,12 @@ public final class ConfigSync {
     * Caches that are not your setup: the built-in browser's profile (80+ MB, changes all the time) and the Style Cloud
     * downloads. Copying them on every Apply hammered the disk and froze the game.
     */
+   /** The account switcher's sign-ins (Microsoft tokens) stay in this install only; every install has its own list. */
+   private static boolean privateFile(Path rel) {
+      String r = rel.toString().replace(java.io.File.separatorChar, '/');
+      return r.equals("accounts.json") || r.equals("swap_dir.txt");
+   }
+
    private static boolean cache(Path rel) {
       String r = rel.toString().replace(java.io.File.separatorChar, '/');
       return r.startsWith("browser-profile") || r.startsWith("style_cloud") || r.startsWith("cloud_styles") || r.endsWith(".tmp");

@@ -73,7 +73,8 @@ extends RenderLayer<AvatarRenderState, PlayerModel> {
     }
 
     private static void vertex(PoseStack.Pose entry, VertexConsumer vc, float x, float y, float z, float u, float v, int color, int light, float nx, float ny, float nz) {
-        vc.addVertex(entry, x, y, z).setColor(color).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(entry, nx, ny, nz);
+        org.joml.Vector3f n = com.astra.FastVerts.normal(entry, nx, ny, nz, com.astra.FastVerts.nrm());
+        com.astra.FastVerts.vertex(vc, entry.pose(), x, y, z, color, u, v, OverlayTexture.NO_OVERLAY, light, n.x, n.y, n.z);
     }
 
     private void head(PoseStack matrices, SubmitNodeCollector queue, int light, AvatarRenderState state, String key) {

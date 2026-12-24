@@ -192,6 +192,12 @@ public class StylesScreen extends ScaledScreen {
    private float plusHover;
    private boolean hubOpen;
    private float hubScroll;
+   /** Smooth scrolling of the hub: what is drawn glides after hubScroll (clicks are made from the drawn place). */
+   private final com.astra.gui.Glide hubGlide = new com.astra.gui.Glide();
+
+   private int hubDrawn() {
+      return this.hubGlide.follow(Math.round(this.hubScroll));
+   }
    private String hubSection;
    private int hubX1;
    private int hubY1;
@@ -314,6 +320,7 @@ public class StylesScreen extends ScaledScreen {
       this.hubSearch.setResponder(text -> {
          hubQuery = text;
          this.hubScroll = 0.0F;
+         this.hubGlide.jump(0);
       });
       this.hubSearch.setVisible(this.searchW > 0 && this.hubOpen);
       this.addRenderableWidget(this.hubSearch);
@@ -1155,7 +1162,7 @@ public class StylesScreen extends ScaledScreen {
             float maxHub = Math.max(0, contentH - (this.hubY2 - gy1));
             this.hubScroll = Math.max(0.0F, Math.min(maxHub, this.hubScroll));
             ctx.enableScissor(gx1 - 1, gy1, gx2 + 1, this.hubY2);
-            int top = gy1 - Math.round(this.hubScroll);
+            int top = gy1 - this.hubDrawn();
 
             for (int i = 0; i < cats.size(); i++) {
                int x = gx1 + i % cols * (colW + gap);
@@ -1179,7 +1186,7 @@ public class StylesScreen extends ScaledScreen {
             float maxHub = Math.max(0, contentH - (this.hubY2 - gy1));
             this.hubScroll = Math.max(0.0F, Math.min(maxHub, this.hubScroll));
             ctx.enableScissor(gx1 - 1, gy1, gx2 + 1, this.hubY2);
-            int top = gy1 - Math.round(this.hubScroll);
+            int top = gy1 - this.hubDrawn();
 
             for (int ix = 0; ix < (!this.hubMore && split ? main : items.size()); ix++) {
                int at = ix < main ? ix : ix - main;
@@ -1247,6 +1254,7 @@ public class StylesScreen extends ScaledScreen {
                ModConfig.get().save();
                this.hubSection = null;
                this.hubScroll = 0.0F;
+               this.hubGlide.jump(0);
                this.hubOpen = true;
             }));
          }
@@ -1301,11 +1309,11 @@ public class StylesScreen extends ScaledScreen {
       float maxHub = Math.max(0, contentH - (this.hubY2 - this.hubY1));
       this.hubScroll = Math.max(0.0F, Math.min(maxHub, this.hubScroll));
       Theme.label(
-         ctx, this.font, Lang.t("SETTINGS & MODULES", "EINSTELLUNGEN & MODULE"), this.hubX1 + pad, this.hubY1 + 6 - Math.round(this.hubScroll), -920842
+         ctx, this.font, Lang.t("SETTINGS & MODULES", "EINSTELLUNGEN & MODULE"), this.hubX1 + pad, this.hubY1 + 6 - this.hubDrawn(), -920842
       );
-      this.hubViewSwitch(ctx, mx, my, this.hubX2 - 6, this.hubY1 + 2 - Math.round(this.hubScroll));
+      this.hubViewSwitch(ctx, mx, my, this.hubX2 - 6, this.hubY1 + 2 - this.hubDrawn());
       ctx.enableScissor(this.hubX1, this.hubY1, this.hubX2, this.hubY2);
-      int top = this.hubY1 + 24 - Math.round(this.hubScroll);
+      int top = this.hubY1 + 24 - this.hubDrawn();
       String tip = null;
 
       for (int i = 0; i < secs.size(); i++) {
@@ -1382,7 +1390,7 @@ public class StylesScreen extends ScaledScreen {
       if (!(maxHub <= 0.0F)) {
          int trackH = this.hubY2 - gy1;
          int barH = Math.max(20, Math.round(trackH * ((float)trackH / contentH)));
-         int barY = gy1 + Math.round((trackH - barH) * (this.hubScroll / maxHub));
+         int barY = gy1 + Math.round((trackH - barH) * (this.hubDrawn() / maxHub));
          Theme.round(ctx, this.hubX2 - 3, barY, this.hubX2, barY + barH, Theme.withAlpha(-1, 0.25F));
       }
    }

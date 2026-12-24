@@ -12,7 +12,7 @@ public final class ServerPacks {
    private ServerPacks() {
    }
 
-   /** A pack Astra put in: the style pack and Style Cloud packs. */
+   /** A pack Astra put in: the style pack and packs from the old Style Cloud. */
    public static boolean ours(String id) {
       return id.equals("file/astra") || id.startsWith("file/astra_style_");
    }

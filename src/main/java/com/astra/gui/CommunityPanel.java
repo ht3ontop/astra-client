@@ -25,6 +25,7 @@ final class CommunityPanel extends PanelBase {
    private String loadedFor = "";
    private EditBox search;
    private int scroll;
+   private final Glide glide = new Glide();
    private String message = "";
 
    CommunityPanel(AstraScreen screen, Font font) {
@@ -84,6 +85,7 @@ final class CommunityPanel extends PanelBase {
          this.button(ctx, bx, top, bw, 16, Community.SORT_NAMES[i], mx, my, i == sort, () -> {
             sort = s;
             this.scroll = 0;
+            this.glide.jump(0);
             this.reload(true);
          });
       }
@@ -110,15 +112,18 @@ final class CommunityPanel extends PanelBase {
       int visible = Math.max(1, (this.bottom - 12 - gy) / (ch + 6));
       this.scroll = Math.max(0, Math.min(this.scroll, rows - visible));
       boolean admin = com.astra.Vip.admin();
-      for (int i = this.scroll * cols; i < list.size(); i++) {
+      // Smooth scrolling: card rows glide, cut off at the edges of the grid.
+      int drawn = this.beginList(ctx, this.glide, this.scroll, ch + 6, gy, gy + visible * (ch + 6));
+      for (int i = drawn / (ch + 6) * cols; i < list.size(); i++) {
          Community.Entry e = list.get(i);
          int cx = this.x + i % cols * (cw + 6);
-         int cy = gy + (i / cols - this.scroll) * (ch + 6);
-         if (cy + ch > this.bottom - 12) {
+         int cy = gy + i / cols * (ch + 6) - drawn;
+         if (cy >= gy + visible * (ch + 6)) {
             break;
          }
          this.card(ctx, e, cx, cy, cw, ch, mx, my, admin);
       }
+      this.endList(ctx);
       if (rows > visible) {
          String more = (this.scroll + 1) + "/" + (rows - visible + 1) + "  (scroll)";
          this.text(ctx, more, this.x + this.w - this.font.width(more), this.bottom - 9, MenuTheme.subtext());
@@ -135,9 +140,13 @@ final class CommunityPanel extends PanelBase {
 
    private void card(GuiGraphics ctx, Community.Entry e, int x, int y, int w, int h, int mx, int my, boolean admin) {
       boolean hover = over(mx, my, x, y, w, h);
-      AstraScreen.round(ctx, x, y, w, h, hover ? MenuTheme.cardHover() : MenuTheme.card());
-      AstraScreen.outline(ctx, x, y, w, h, e.mine() ? MenuTheme.accent() | 0xFF000000 : MenuTheme.edgeSoft());
-      ctx.drawString(this.font, this.fit(e.name(), w - 10), x + 5, y + 5, 0xFFFFFFFF, true);
+      roundBox(ctx, x, y, w, h, hover ? MenuTheme.cardHover() : MenuTheme.card());
+      outlineBox(ctx, x, y, w, h, e.mine() ? MenuTheme.accent() | 0xFF000000 : MenuTheme.edgeSoft());
+      if (com.astra.gui.lab.Lab.on()) {
+         this.text(ctx, this.fit(e.name(), w - 10), x + 5, y + 5, 0xFFFFFFFF);
+      } else {
+         ctx.drawString(this.font, this.fit(e.name(), w - 10), x + 5, y + 5, 0xFFFFFFFF, true);
+      }
       // Who made it: their head and name.
       Identifier skin = com.astra.MiniMeFeature.skinTexture(e.author());
       if (skin != null) {

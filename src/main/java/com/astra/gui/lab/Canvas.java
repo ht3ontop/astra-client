@@ -24,6 +24,19 @@ import org.joml.Matrix3x2f;
  * and handed to the game as one mesh per clip area, so the whole menu costs only a few draw calls.
  */
 public final class Canvas {
+   /** The menu kit's shader is built (26.3 builds it only with the game's first resource load). */
+   public static boolean compiled() {
+      //#if MC >= 26.3
+      //$$ try {
+      //$$    return com.mojang.blaze3d.systems.RenderSystem.getCompiledPipelineNullable(PIPELINE) != null;
+      //$$ } catch (Throwable e) {
+      //$$    return false;
+      //$$ }
+      //#else
+      return true;
+      //#endif
+   }
+
     //#if MC >= 26.2
     //$$ private static final VertexFormat FORMAT = VertexFormat.builder(0)
     //$$     .addAttribute("Position", com.mojang.blaze3d.GpuFormat.RGB32_FLOAT)

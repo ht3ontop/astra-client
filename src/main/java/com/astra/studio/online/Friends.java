@@ -70,7 +70,7 @@ public final class Friends {
    }
 
    public static void tick(Minecraft mc) {
-      while (key != null && key.consumeClick()) {
+      while (key != null && com.astra.KeyCombo.consumeClick(key)) {
          if (mc.screen == null && AccessControl.isAllowed()) {
             mc.setScreen(new FriendsScreen(null));
          }

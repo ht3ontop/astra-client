@@ -961,7 +961,10 @@ public final class SettingsPreviews {
          }
 
          String label = side == 0 ? Lang.t("Ready", "Bereit") : Lang.t("Disabled", "Gesperrt");
-         ctx.drawString(font(), label, Math.round(a + 16 + sw), y + h / 2 - 4, color, true);
+         int lx = Math.round(a + 16 + sw);
+         int ly = y + h / 2 - 4;
+         int lc = color;
+         com.astra.studio.ui.StudioText.plain(() -> ctx.drawString(font(), label, lx, ly, lc, true));
       }
 
       return h;

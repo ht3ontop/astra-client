@@ -24,6 +24,8 @@ final class RendersPanel extends PanelBase {
    private static final int[] HAND_TO_PLAYER = Looks.HAND_TO_PLAYER;
    private static int tab;
    private static final int[] SCROLL = new int[3];
+   private final Glide[] glides = {new Glide(), new Glide(), new Glide()};
+
 
    private ColourPopup popup;
    private Slider drag;
@@ -58,16 +60,16 @@ final class RendersPanel extends PanelBase {
    }
 
    private void toggle(GuiGraphics ctx, int x, int y, boolean on, Runnable flip) {
-      AstraScreen.round(ctx, x, y, 22, 11, on ? AstraScreen.withAlpha(MenuTheme.accent(), 230) : 0x40FFFFFF);
-      AstraScreen.round(ctx, on ? x + 12 : x + 1, y + 1, 9, 9, on ? 0xFFFFFFFF : 0xFFB0B4C0);
+      roundBox(ctx, x, y, 22, 11, on ? AstraScreen.withAlpha(MenuTheme.accent(), 230) : 0x40FFFFFF);
+      roundBox(ctx, on ? x + 12 : x + 1, y + 1, 9, 9, on ? 0xFFFFFFFF : 0xFFB0B4C0);
       this.hit(x - 2, y - 2, 26, 15, () -> this.act(flip));
    }
 
    private void sliderBar(GuiGraphics ctx, int x, int cy, int w, double min, double max, double snap, double value, DoubleConsumer set) {
-      AstraScreen.round(ctx, x, cy - 2, w, 4, 0x40FFFFFF);
+      roundBox(ctx, x, cy - 2, w, 4, 0x40FFFFFF);
       float f = (float)Math.max(0.0, Math.min(1.0, (value - min) / (max - min)));
-      AstraScreen.round(ctx, x, cy - 2, Math.max(4, Math.round(w * f)), 4, AstraScreen.withAlpha(MenuTheme.accent(), 230));
-      AstraScreen.round(ctx, x + Math.round(w * f) - 4, cy - 4, 8, 8, 0xFFFFFFFF);
+      roundBox(ctx, x, cy - 2, Math.max(4, Math.round(w * f)), 4, AstraScreen.withAlpha(MenuTheme.accent(), 230));
+      roundBox(ctx, x + Math.round(w * f) - 4, cy - 4, 8, 8, 0xFFFFFFFF);
       Slider s = new Slider(x, w, min, max, snap, set);
       this.hit(x - 4, cy - 7, w + 8, 14, () -> {
          this.drag = s;
@@ -168,12 +170,11 @@ final class RendersPanel extends PanelBase {
       Effects.glowFill = 30;
       Effects.glowThickness = 3;
       Effects.glowSpeed = 4;
-      Effects.glowOutline = true;
+      Effects.glowOutline = false;
       Effects.glowSeeThrough = false;
       Effects.glowSelf = false;
       Effects.glowDistance = 0;
       Effects.glowSkipTeam = false;
-      Effects.glowHealth = false;
       Effects.glowIntensity = 100;
       Effects.handChams = false;
       Effects.handChamsColor = 0x9D7BFF;
@@ -194,20 +195,20 @@ final class RendersPanel extends PanelBase {
       this.previewRect = null;
       boolean wide = this.w >= 230;
       int tw = Math.max(34, Math.min(56, (this.w - 30 - (wide ? this.buttonWidth("Reset") : 0) - 12) / TABS.length));
-      AstraScreen.round(ctx, this.x, this.y, tw * TABS.length + 4, 18, card());
+      roundBox(ctx, this.x, this.y, tw * TABS.length + 4, 18, card());
       for (int i = 0; i < TABS.length; i++) {
          int tx = this.x + 2 + i * tw;
          boolean sel = tab == i;
          boolean hov = over(mx, my, tx, this.y + 2, tw, 14);
          if (sel) {
-            AstraScreen.round(ctx, tx, this.y + 2, tw, 14, AstraScreen.withAlpha(MenuTheme.accent(), 70));
+            roundBox(ctx, tx, this.y + 2, tw, 14, AstraScreen.withAlpha(MenuTheme.accent(), 70));
          }
 
          String label = this.fit(TABS[i], tw - 12);
          int shift = i < 2 ? 6 : 0;
          int lx = tx + (tw - this.font.width(label) - shift) / 2 + shift;
          if (i < 2) {
-            AstraScreen.round(ctx, lx - 7, this.y + 7, 4, 4, tabOn(i) ? MenuTheme.accent() : 0x50FFFFFF);
+            roundBox(ctx, lx - 7, this.y + 7, 4, 4, tabOn(i) ? MenuTheme.accent() : 0x50FFFFFF);
          }
 
          this.text(ctx, label, lx, this.y + 5, sel || hov ? MenuTheme.text() : MenuTheme.subtext());
@@ -265,8 +266,8 @@ final class RendersPanel extends PanelBase {
    private int chip(GuiGraphics ctx, int x, int y, String label, boolean on, int mx, int my, Runnable flip) {
       int w = this.font.width(label) + 14;
       boolean hov = over(mx, my, x, y, w, 12);
-      AstraScreen.round(ctx, x, y, w, 12, on ? AstraScreen.withAlpha(MenuTheme.accent(), hov ? 230 : 190) : hov ? 0xB0303040 : 0xA0000000);
-      AstraScreen.round(ctx, x + 4, y + 4, 4, 4, on ? 0xFFFFFFFF : 0x60FFFFFF);
+      roundBox(ctx, x, y, w, 12, on ? AstraScreen.withAlpha(MenuTheme.accent(), hov ? 230 : 190) : hov ? 0xB0303040 : 0xA0000000);
+      roundBox(ctx, x + 4, y + 4, 4, 4, on ? 0xFFFFFFFF : 0x60FFFFFF);
       this.text(ctx, label, x + 11, y + 2, on ? 0xFFFFFFFF : 0xFFB8BCC8);
       this.hit(x, y, w, 12, flip);
       return w + 3;
@@ -291,32 +292,35 @@ final class RendersPanel extends PanelBase {
 
    private void preview(GuiGraphics ctx, int x0, int y0, int x1, int y1) {
       this.previewRect = new int[]{x0, y0, x1, y1};
-      AstraScreen.outline(ctx, x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2, MenuTheme.edgeSoft());
-      GenPreview.draw(ctx, this.font, "render", "", MenuTheme.accent() & 0xFFFFFF, x0, y0, x1, y1, (int)this.lastMouseX, (int)this.lastMouseY);
-      ctx.fill(x0, y1 - 12, x1, y1, 0xA0000000);
+      outlineBox(ctx, x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2, MenuTheme.edgeSoft());
+      GenPreview.draw(ctx, this.font, "render", "", Effects.glowColor & 0xFFFFFF, x0, y0, x1, y1, (int)this.lastMouseX, (int)this.lastMouseY, !Effects.glowPlayers);
       String label = "Preview · " + Looks.PLAYER_STYLES[Math.max(0, Math.min(com.astra.Looks.PLAYER_STYLES.length - 1, Effects.glowStyle))];
-      ctx.drawString(this.font, label, x0 + 4, y1 - 10, 0xFFE6E6F0, false);
+      this.previewCaption(ctx, label, x0, x1, y1);
    }
 
    /** The scrolling column of the current tab. */
    private void flow(GuiGraphics ctx, int mx, int my, int top, int bottom) {
       int area = bottom - top;
-      this.flowY = top - SCROLL[tab];
-      ctx.enableScissor(this.x - 4, top, this.x + this.w + 4, bottom);
-      switch (tab) {
-         case 0 -> this.playersTab(ctx, mx, my);
-         case 1 -> this.handsTab(ctx, mx, my);
-         default -> this.moreTab(ctx, mx, my);
+      // Smooth scrolling: the column glides; drawing and clicks are cut at its edges.
+      int drawn = this.beginListPx(ctx, this.glides[tab], SCROLL[tab], top, bottom);
+      this.flowY = top - drawn;
+      try {
+         switch (tab) {
+            case 0 -> this.playersTab(ctx, mx, my);
+            case 1 -> this.handsTab(ctx, mx, my);
+            default -> this.moreTab(ctx, mx, my);
+         }
+      } finally {
+         this.endList(ctx);
       }
 
-      ctx.disableScissor();
-      int content = this.flowY + SCROLL[tab] - top;
+      int content = this.flowY + drawn - top;
       SCROLL[tab] = Math.max(0, Math.min(SCROLL[tab], Math.max(0, content - area)));
       if (content > area) {
          // A thin scroll bar at the right edge.
          int bh = Math.max(14, area * area / content);
-         int by = top + (area - bh) * SCROLL[tab] / Math.max(1, content - area);
-         AstraScreen.round(ctx, this.x + this.w + 1, by, 2, bh, 0x50FFFFFF);
+         int by = top + (area - bh) * drawn / Math.max(1, content - area);
+         roundBox(ctx, this.x + this.w + 1, by, 2, bh, 0x50FFFFFF);
       }
    }
 
@@ -370,7 +374,7 @@ final class RendersPanel extends PanelBase {
       this.button(ctx, bx, y + 1, 16, 16, "<", mx, my, false, () -> this.act(() -> set.accept(Math.floorMod(cur - 1, names.length))));
       this.button(ctx, bx + bw - 16, y + 1, 16, 16, ">", mx, my, false, () -> this.act(() -> set.accept(Math.floorMod(cur + 1, names.length))));
       String shown = this.fit(names[cur], bw - 40);
-      this.text(ctx, shown, bx + 20 + (bw - 40 - this.font.width(shown)) / 2, y + 5, MenuTheme.text());
+      this.textCentered(ctx, shown, bx + 20 + (bw - 40 - this.font.width(shown)) / 2, bx + 20 + (bw - 40) / 2.0F, y + 5, MenuTheme.text());
    }
 
    private void colourRow(GuiGraphics ctx, int mx, int my, String label, IntSupplier get, IntConsumer set) {
@@ -401,11 +405,11 @@ final class RendersPanel extends PanelBase {
          int col = isCustom ? cur : Trails.paletteRgb(i);
          boolean on = isCustom ? custom : Trails.paletteRgb(i) == cur;
          if (on || over(mx, my, sx - 3, sy - sw / 2 - 3, sw + 6, sw + 6)) {
-            AstraScreen.round(ctx, sx - 2, sy - sw / 2 - 2, sw + 4, sw + 4, on ? 0xFFFFFFFF : 0x60FFFFFF);
-            AstraScreen.round(ctx, sx - 1, sy - sw / 2 - 1, sw + 2, sw + 2, 0xFF101018);
+            roundBox(ctx, sx - 2, sy - sw / 2 - 2, sw + 4, sw + 4, on ? 0xFFFFFFFF : 0x60FFFFFF);
+            roundBox(ctx, sx - 1, sy - sw / 2 - 1, sw + 2, sw + 2, 0xFF101018);
          }
 
-         AstraScreen.round(ctx, sx, sy - sw / 2, sw, sw, 0xFF000000 | col);
+         roundBox(ctx, sx, sy - sw / 2, sw, sw, 0xFF000000 | col);
          int idx = i;
          this.hit(sx - 3, sy - sw / 2 - 3, sw + 6, sw + 6, () -> {
             if (idx < n) {
@@ -444,9 +448,9 @@ final class RendersPanel extends PanelBase {
             name = names[i];
          }
 
-         AstraScreen.round(ctx, tx, ty, ts, ts, sel ? AstraScreen.withAlpha(MenuTheme.accent(), 80) : hov ? 0x26FFFFFF : card());
+         roundBox(ctx, tx, ty, ts, ts, sel ? AstraScreen.withAlpha(MenuTheme.accent(), 80) : hov ? 0x26FFFFFF : card());
          if (sel) {
-            AstraScreen.outline(ctx, tx, ty, ts, ts, AstraScreen.withAlpha(MenuTheme.accent(), 220));
+            outlineBox(ctx, tx, ty, ts, ts, AstraScreen.withAlpha(MenuTheme.accent(), 220));
          }
 
          ctx.enableScissor(tx + 1, Math.max(ty + 1, this.flowTop), tx + ts - 1, Math.min(ty + ts - 1, this.bottom - 12));
@@ -583,8 +587,8 @@ final class RendersPanel extends PanelBase {
             // Outline: the figure with a thin line around it.
             rect(c, hx, hy, s * 2, s * 2, 0.35F, 0x606878);
             rect(c, cx - bw / 2, cy - bh / 2, bw, bh, 0.35F, 0x606878);
-            AstraScreen.outline(c, hx - 1, hy - 1, s * 2 + 2, s * 2 + 2, 0xFF000000 | rgb);
-            AstraScreen.outline(c, cx - bw / 2 - 1, cy - bh / 2 - 1, bw + 2, bh + 2, 0xFF000000 | rgb);
+            outlineBox(c, hx - 1, hy - 1, s * 2 + 2, s * 2 + 2, 0xFF000000 | rgb);
+            outlineBox(c, cx - bw / 2 - 1, cy - bh / 2 - 1, bw + 2, bh + 2, 0xFF000000 | rgb);
          }
       }
    }
@@ -646,7 +650,6 @@ final class RendersPanel extends PanelBase {
       this.heading(ctx, "Players");
       this.sliderRow(ctx, "Max distance (0 = no limit)", 0, 128, 4, "%.0f", () -> Effects.glowDistance, v -> Effects.glowDistance = (int)Math.round(v));
       this.toggleRow(ctx, "Leave out teammates", () -> Effects.glowSkipTeam, () -> Effects.glowSkipTeam = !Effects.glowSkipTeam);
-      this.toggleRow(ctx, "Colour by health", () -> Effects.glowHealth, () -> Effects.glowHealth = !Effects.glowHealth);
       this.heading(ctx, "Style");
       this.choiceRow(ctx, mx, my, "Player style", Looks.PLAYER_STYLES, () -> Effects.glowStyle, i -> Effects.glowStyle = i);
       this.choiceRow(ctx, mx, my, "Hand style", Looks.HAND_STYLES, () -> Effects.handStyle, i -> Effects.handStyle = i);

@@ -64,13 +64,6 @@
   "joinable": false
  },
  {
-  "id": "guitar",
-  "name": "Guitar",
-  "seconds": 60.0,
-  "canMove": false,
-  "joinable": false
- },
- {
   "id": "kart",
   "name": "Go-Kart",
   "seconds": 60.0,
@@ -209,14 +202,6 @@
   "bpm": 120
  },
  {
-  "id": "crabrave",
-  "name": "Crab Rave",
-  "seconds": 11.52,
-  "canMove": false,
-  "joinable": true,
-  "bpm": 125
- },
- {
   "id": "dabspam",
   "name": "Dab Spam",
   "seconds": 8,
@@ -255,14 +240,6 @@
   "canMove": false,
   "joinable": false,
   "bpm": 60
- },
- {
-  "id": "trueheart",
-  "name": "True Heart",
-  "seconds": 4.5,
-  "canMove": false,
-  "joinable": false,
-  "bpm": 96
  },
  {
   "id": "pray",
@@ -368,14 +345,6 @@
   "bpm": 120
  },
  {
-  "id": "lawnmower",
-  "name": "Lawnmower",
-  "seconds": 9.6,
-  "canMove": false,
-  "joinable": true,
-  "bpm": 75
- },
- {
   "id": "jumpingjacks",
   "name": "Jumping Jacks",
   "seconds": 9.0,
@@ -404,14 +373,6 @@
   "canMove": false,
   "joinable": false,
   "bpm": 60
- },
- {
-  "id": "ragequit",
-  "name": "Rage Quit",
-  "seconds": 3.4,
-  "canMove": false,
-  "joinable": false,
-  "bpm": 150
  },
  {
   "id": "sleepy",

@@ -19,6 +19,11 @@ public final class GenPreview {
 
    /** Draws the whole preview into the box. effect = the picked effect's id or name (kill / mace), rgb = its colour. */
    public static void draw(GuiGraphics c, Font font, String kind, String effect, int rgb, int x0, int y0, int x1, int y1, int mx, int my) {
+      draw(c, font, kind, effect, rgb, x0, y0, x1, y1, mx, my, false);
+   }
+
+   /** off: the module is switched off: the preview still plays (what you would get), dimmed, with an "Off" chip. */
+   public static void draw(GuiGraphics c, Font font, String kind, String effect, int rgb, int x0, int y0, int x1, int y1, int mx, int my, boolean off) {
       float t = (System.currentTimeMillis() % 1000000L) / 1000.0F;
       float lt = t % LOOP;
       int w = x1 - x0;
@@ -28,8 +33,13 @@ public final class GenPreview {
       float cx = x0 + w / 2.0F;
       float floor = y0 + h * 0.78F;
       // the figure (35 px * s high) and the effect above it fit the window
-      float s = Math.max(0.7F, Math.min(w / 70.0F, h * 0.42F / 35.0F));
+      float s = Math.max(0.7F, Math.min(w / 62.0F, h * 0.5F / 35.0F));
       String e = effect == null ? "" : effect.toLowerCase(java.util.Locale.ROOT);
+      if (kind.equals("kill") && (e.isEmpty() || e.equals("off") || e.equals("none"))) {
+         // nothing picked: show a sample so the window is never empty
+         e = "lightning";
+         off = true;
+      }
       switch (kind) {
          case "render" -> render(c, x0, y0, x1, y1, floor, mx, my, rgb, t);
          case "pop" -> pop(c, cx, floor, s, rgb, lt);
@@ -38,40 +48,54 @@ public final class GenPreview {
          default -> kill(c, cx, floor, s, e, rgb, lt);
       }
 
+      vignette(c, x0, y0, x1, y1);
+      if (off) {
+         FxDraw.off(c, font, x0, y0, x1, y1);
+      }
+
       c.disableScissor();
    }
 
    // ----- the stage
 
    private static void stage(GuiGraphics c, int x0, int y0, int x1, int y1, int rgb, float t) {
+      int w = x1 - x0;
       int h = y1 - y0;
-      c.fillGradient(x0, y0, x1, y1, 0xFF090C17, 0xFF151A2B);
-      // a few slow stars
-      for (int i = 0; i < 26; i++) {
-         float sx = x0 + hash(i, 1) * (x1 - x0);
-         float sy = y0 + hash(i, 2) * h * 0.6F;
-         float tw = 0.25F + 0.35F * (0.5F + 0.5F * (float)Math.sin(t * (1.0F + hash(i, 3) * 2.0F) + i));
-         dot(c, sx, sy, 1.0F, tw, 0xFFFFFF);
-      }
-
-      int fy = y0 + (int)(h * 0.78F);
-      c.fillGradient(x0, fy, x1, y1, mulA(rgb, 0.16F), mulA(rgb, 0.03F));
-      // perspective floor lines
       float cx = (x0 + x1) / 2.0F;
-      for (int i = -8; i <= 8; i++) {
-         float bx = cx + i * (x1 - x0) / 7.0F;
-         line(c, cx + i * 6.0F, fy, bx, y1, 0.6F, 0.10F, rgb);
+      int fy = y0 + (int)(h * 0.78F);
+      // a night backdrop lit from behind the figure in the effect's colour
+      c.fillGradient(x0, y0, x1, y1, 0xFF06080F, 0xFF10131F);
+      FxDraw.oval(c, cx, y0 + h * 0.48F, w * 0.62F, h * 0.55F, 0.20F + 0.04F * (float)Math.sin(t * 1.3F), dark(rgb, 0.55F));
+      FxDraw.oval(c, cx, y0 + h * 0.42F, w * 0.3F, h * 0.34F, 0.12F, lighten(rgb, 0.3F));
+      // dust in the light, drifting up slowly
+      for (int i = 0; i < 18; i++) {
+         float sx = x0 + hash(i, 1) * w;
+         float sy = y0 + h * 0.75F - ((t * (4.0F + hash(i, 4) * 6.0F) + hash(i, 2) * h) % (h * 0.75F));
+         float tw = 0.25F + 0.35F * (0.5F + 0.5F * (float)Math.sin(t * (1.0F + hash(i, 3) * 2.0F) + i));
+         FxDraw.glow(c, sx, sy, 1.4F + hash(i, 5) * 1.2F, tw * 0.7F, lighten(rgb, 0.7F));
       }
 
-      for (int j = 1; j <= 4; j++) {
-         float k = (float)Math.pow(j / 4.0, 1.7);
-         int ly = fy + (int)((y1 - fy) * k);
-         c.fill(x0, ly, x1, ly + 1, mulA(rgb, 0.07F));
+      // the floor: a dark plane, a glowing horizon line and a pool of light under the figure
+      c.fillGradient(x0, fy, x1, y1, 0xFF0B0D16, 0xFF05060A);
+      for (int i = -6; i <= 6; i++) {
+         float bx = cx + i * w / 5.0F;
+         FxDraw.beam(c, cx + i * 7.0F, fy, bx, y1, 0.5F, 0.07F, rgb);
       }
 
-      c.fill(x0, fy, x1, fy + 1, mulA(rgb, 0.35F));
-      // soft light on the floor under the figure
-      ellipse(c, cx, fy + 2, (x1 - x0) * 0.22F, 4.0F, 34, 0.18F, rgb, 2.5F);
+      FxDraw.beam(c, x0, fy, x1, fy, 0.7F, 0.35F, rgb);
+      FxDraw.oval(c, cx, fy + 2, w * 0.3F, 6.0F, 0.45F, rgb);
+      FxDraw.oval(c, cx, fy + 1, w * 0.12F, 2.5F, 0.5F, lighten(rgb, 0.6F));
+   }
+
+   /** Darker corners, so the middle (the effect) stands out. */
+   private static void vignette(GuiGraphics c, int x0, int y0, int x1, int y1) {
+      int h = y1 - y0;
+      c.fillGradient(x0, y0, x1, y0 + h / 5, 0x70000000, 0x00000000);
+      c.fillGradient(x0, y1 - h / 6, x1, y1, 0x00000000, 0x60000000);
+   }
+
+   private static int dark(int rgb, float k) {
+      return (int)((rgb >> 16 & 255) * k) << 16 | (int)((rgb >> 8 & 255) * k) << 8 | (int)((rgb & 255) * k);
    }
 
    // ----- kill
@@ -88,8 +112,11 @@ public final class GenPreview {
          return;
       }
 
-      if (after < 0.12F) {
-         c.fill((int)(cx - 60 * s), (int)(floor - 60 * s), (int)(cx + 60 * s), (int)(floor + 10), mulA(0xFFFFFF, 0.25F * (1.0F - after / 0.12F)));
+      if (after < 0.25F) {
+         // the hit: a white flash and a burst of light in the colour
+         float k = 1.0F - after / 0.25F;
+         FxDraw.glow(c, cx, floor - 20 * s, 45 * s, 0.55F * k, rgb);
+         FxDraw.glow(c, cx, floor - 20 * s, 16 * s, 0.8F * k, 0xFFFFFF);
       }
 
       if (has(e, "lightning", "thunder", "bolt", "both")) {
@@ -119,11 +146,12 @@ public final class GenPreview {
       for (int k = 0; k < 3; k++) {
          float st = k * 0.18F;
          float bt = a - st;
-         if (bt < 0.0F || bt > 0.35F) {
+         if (bt < 0.0F || bt > 0.7F) {
             continue;
          }
 
-         float al = (1.0F - bt / 0.35F) * fade;
+         float al = (1.0F - bt / 0.7F) * fade * (0.75F + 0.25F * (float)Math.sin(bt * 60.0F));
+         FxDraw.glow(c, cx + (k - 1) * 4 * s, floor - 4 * s, 26 * s, al * 0.5F, rgb);
          float x = cx + (k - 1) * 9 * s;
          float y = floor - 90 * s;
          int seed = (int)((a - bt) * 10) + k * 7;
@@ -179,6 +207,7 @@ public final class GenPreview {
          float x = cx + (hash(i, 4) - 0.5F) * 40 * s + (float)Math.sin(bt * 3 + i) * 4 * s;
          float y = floor - 20 * s - bt * 30 * s;
          float al = Math.max(0.0F, 1.0F - bt / 1.8F) * fade;
+         FxDraw.glow(c, x, y, 7.0F * s, al * 0.45F, col);
          pixelHeart(c, x, y, Math.max(1, Math.round(s * (0.8F + hash(i, 6)))), al, i % 3 == 0 ? lighten(col, 0.5F) : col);
       }
    }
@@ -186,7 +215,11 @@ public final class GenPreview {
    private static void swirl(GuiGraphics c, float cx, float floor, float s, float a, int rgb, float fade) {
       float cy = floor - 32 * s;
       float pull = Math.min(1.0F, a / 1.6F);
-      ellipse(c, cx, cy, 6 * s * (1.0F - pull * 0.5F), 6 * s * (1.0F - pull * 0.5F), 20, 0.9F * fade, 0x000000, 3.0F);
+      float core = 7 * s * (1.0F - pull * 0.4F);
+      FxDraw.glow(c, cx, cy, core * 4.0F, 0.45F * fade, rgb);
+      FxDraw.ring(c, cx, cy, core * 1.25F, core * 1.25F * 0.5F, 0.9F * fade, lighten(rgb, 0.5F), false);
+      FxDraw.oval(c, cx, cy, core, core, 0.95F * fade, 0x000000);
+      FxDraw.oval(c, cx, cy, core * 0.8F, core * 0.8F, 0.95F * fade, 0x000000);
       for (int arm = 0; arm < 3; arm++) {
          for (int i = 0; i < 26; i++) {
             float u = i / 26.0F;
@@ -205,8 +238,9 @@ public final class GenPreview {
          float shiver = a > 0.6F ? (float)Math.sin(a * 70) * 0.8F : 0.0F;
          figure(c, cx + shiver, floor, s, 0.9F, 0x9FD8FF, 0.0F);
          float hgt = 34 * s * ease(Math.min(1.0F, a / 0.15F));
-         c.fill((int)(cx - 9 * s), (int)(floor - hgt), (int)(cx + 9 * s), (int)floor, mulA(0xA8E6FF, 0.35F));
-         outline(c, (int)(cx - 9 * s), (int)(floor - hgt), (int)(18 * s), (int)hgt, mulA(0xE6F6FF, 0.8F));
+         c.fillGradient((int)(cx - 10 * s), (int)(floor - hgt), (int)(cx + 10 * s), (int)floor, mulA(0xD8F2FF, 0.45F), mulA(0x7FC8FF, 0.3F));
+         outline(c, (int)(cx - 10 * s), (int)(floor - hgt), (int)(20 * s), (int)hgt, mulA(0xE6F6FF, 0.8F));
+         FxDraw.oval(c, cx, floor - hgt / 2, 16 * s, hgt * 0.7F, 0.25F, 0x9FD8FF);
          return;
       }
 
@@ -265,10 +299,8 @@ public final class GenPreview {
       float up = ease(Math.min(1.0F, a / 1.8F)) * 40 * s;
       float al = Math.max(0.0F, 1.0F - a / 2.0F) * fade;
       // beam
-      for (int k = 3; k >= 1; k--) {
-         float bw = k * 3 * s;
-         c.fill((int)(cx - bw), (int)(floor - 120 * s), (int)(cx + bw), (int)floor, mulA(rgb, al * 0.12F));
-      }
+      FxDraw.beam(c, cx, floor, cx, floor - 140 * s, 7.0F * s, al * 0.55F, rgb);
+      FxDraw.oval(c, cx, floor, 16 * s, 4 * s, al * 0.7F, lighten(rgb, 0.4F));
 
       figure(c, cx, floor - up, s, al * 0.6F, lighten(rgb, 0.6F), 0.0F);
       if (halo) {
@@ -353,8 +385,10 @@ public final class GenPreview {
       float hy = y - 22 * s;
       float mx2 = hx + (float)Math.cos(ang) * 14 * s;
       float my2 = hy + (float)Math.sin(ang) * 14 * s;
-      line(c, hx, hy, mx2, my2, 1.4F * s / 1.5F, 0.95F, 0x8A6A4A);
-      c.fill((int)(mx2 - 2.5F * s), (int)(my2 - 2.5F * s), (int)(mx2 + 2.5F * s), (int)(my2 + 2.5F * s), 0xFF7A7F8C);
+      item(c, net.minecraft.world.item.Items.MACE, (hx + mx2) / 2.0F, (hy + my2) / 2.0F, 1.1F * s, (float)ang + (float)Math.PI * 0.25F);
+      if (lt < hit && lt > hit - 0.25F) {
+         FxDraw.glow(c, mx2, my2, 9 * s, 0.5F, rgb);
+      }
       if (after < 0) {
          if (lt > upT) {
             // falling streaks
@@ -378,8 +412,18 @@ public final class GenPreview {
          ellipse(c, cx, floor, r, r * 0.22F, 44, 1.0F - bt, k == 1 ? lighten(rgb, 0.5F) : rgb, 2.4F);
       }
 
-      if (after < 0.15F) {
-         ellipse(c, cx, floor, 16 * s, 4 * s, 30, 1.0F - after / 0.15F, 0xFFFFFF, 3.0F);
+      if (after < 0.3F) {
+         float k = 1.0F - after / 0.3F;
+         FxDraw.oval(c, cx, floor, 40 * s * big, 12 * s, 0.8F * k, rgb);
+         FxDraw.glow(c, cx, floor - 4 * s, 18 * s, 0.9F * k, 0xFFFFFF);
+      }
+
+      // cracks running out over the floor
+      for (int i = 0; i < 7; i++) {
+         float ca = (float)(Math.PI * 2 * i / 7 + hash(i, 8));
+         float len = (18 + hash(i, 9) * 22) * s * big * ease(Math.min(1.0F, after / 0.25F));
+         float cal = Math.max(0.0F, 1.0F - after / 1.6F);
+         FxDraw.beam(c, cx, floor, cx + (float)Math.cos(ca) * len, floor + (float)Math.sin(ca) * len * 0.22F, 0.9F, cal, rgb);
       }
 
       // floor pieces flying up
@@ -408,14 +452,18 @@ public final class GenPreview {
       // the ghost of the player: a glowing copy that grows and fades (like Pop Chams)
       float gt = Math.min(1.0F, after / 1.4F);
       float gs = s * (1.0F + gt * 0.25F);
+      FxDraw.oval(c, cx, floor - 17 * gs, 14 * gs, 22 * gs, (1.0F - gt) * 0.45F, rgb);
       figure(c, cx, floor, gs, (1.0F - gt) * 0.7F, rgb, 0.0F);
+      FxDraw.ring(c, cx, floor, 30 * s * ease(gt), 7 * s * ease(gt), (1.0F - gt) * 0.8F, 0xFFE27A, true);
       // totem in the middle flying up
       if (after < 0.9F) {
          float ty = floor - 20 * s - after * 40 * s;
          float tsz = s * (3 + after * 6);
          float al = 1.0F - after / 0.9F;
-         c.fill((int)(cx - tsz), (int)(ty - tsz * 1.3F), (int)(cx + tsz), (int)(ty + tsz * 1.3F), mulA(0xF2C94A, al));
-         c.fill((int)(cx - tsz * 0.5F), (int)(ty - tsz * 0.8F), (int)(cx + tsz * 0.5F), (int)(ty - tsz * 0.2F), mulA(0x3FAF5A, al));
+         FxDraw.glow(c, cx, ty, tsz * 4.0F, al * 0.6F, 0xFFD24A);
+         if (al > 0.2F) {
+            item(c, net.minecraft.world.item.Items.TOTEM_OF_UNDYING, cx, ty, tsz / 4.0F, (float)Math.sin(after * 9.0F) * 0.25F);
+         }
       }
 
       // yellow and green bits
@@ -441,6 +489,8 @@ public final class GenPreview {
       }
 
       int size = Math.max(20, (int)((y1 - y0) * 0.36));
+      // the look is drawn on this model even when Renders is off or "Yourself" is off (GlowFeature reads this)
+      com.astra.GlowFeature.previewAt = System.currentTimeMillis();
       try {
          net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(c, x0, y0 + 4, x1, (int)floor + 6, size, 0.0625F, mx, my, mc.player);
       } catch (RuntimeException e) {
@@ -558,19 +608,23 @@ public final class GenPreview {
    }
 
    private static void ellipse(GuiGraphics c, float cx, float cy, float rx, float ry, int n, float a, int rgb, float size) {
-      for (int i = 0; i < n; i++) {
-         double ang = Math.PI * 2 * i / n;
-         dot(c, cx + (float)Math.cos(ang) * rx, cy + (float)Math.sin(ang) * ry, size, a, rgb);
-      }
+      // one smooth ring (and a soft one around it) instead of a ring of square dots
+      FxDraw.ring(c, cx, cy, rx, ry, a * 0.55F, rgb, true);
+      FxDraw.ring(c, cx, cy, rx, ry, a, lighten(rgb, 0.35F), false);
    }
 
    private static void line(GuiGraphics c, float ax, float ay, float bx, float by, float w, float a, int rgb) {
-      float len = (float)Math.hypot(bx - ax, by - ay);
-      int steps = Math.max(1, (int)len);
-      for (int i = 0; i <= steps; i++) {
-         float u = i / (float)steps;
-         dot(c, ax + (bx - ax) * u, ay + (by - ay) * u, Math.max(1.0F, w), a, rgb);
-      }
+      FxDraw.beam(c, ax, ay, bx, by, Math.max(0.7F, w), a, rgb);
+   }
+
+   /** An item (mace, totem) drawn at (x, y), scale 1 = 16 px, turned by rot radians. */
+   private static void item(GuiGraphics c, net.minecraft.world.item.Item it, float x, float y, float scale, float rot) {
+      c.pose().pushMatrix();
+      c.pose().translate(x, y);
+      c.pose().rotate(rot);
+      c.pose().scale(scale, scale);
+      c.renderItem(new net.minecraft.world.item.ItemStack(it), -8, -8);
+      c.pose().popMatrix();
    }
 
    private static void outline(GuiGraphics c, int x, int y, int w, int h, int col) {
@@ -585,10 +639,8 @@ public final class GenPreview {
          return;
       }
 
-      int s = Math.max(1, Math.round(r));
-      int px = Math.round(x - s / 2.0F);
-      int py = Math.round(y - s / 2.0F);
-      c.fill(px, py, px + s, py + s, mulA(rgb, a));
+      // a soft spark instead of a square
+      FxDraw.spark(c, x, y, Math.max(0.8F, r * 0.75F), a, rgb);
    }
 
    private static int mulA(int rgb, float a) {

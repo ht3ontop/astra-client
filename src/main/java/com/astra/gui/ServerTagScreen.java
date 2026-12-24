@@ -59,9 +59,53 @@ public class ServerTagScreen extends Screen {
       this.addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> this.onClose()).bounds(cx + 36, cy + 22, 64, 20).build());
    }
 
+   private final long openedAt = System.currentTimeMillis();
+
+   @Override
+   public void renderBackground(GuiGraphics ctx, int mx, int my, float delta) {
+      super.renderBackground(ctx, mx, my, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         LabUi.sheet(ctx, this.width / 2.0F - 120.0F, this.swatchY() - 34.0F, 240.0F, 140.0F, this.openedAt);
+      }
+   }
+
+   private void renderLab(int mx, int my) {
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      LabUi.centered(com.astra.gui.lab.Lab.SEMIBOLD, 9.0F, "Tag for " + (this.server.name == null ? this.server.ip : this.server.name), this.width / 2.0F, this.swatchY() - 16.0F, d.text);
+      for (int i = 0; i < ServerTags.COLOURS.length; i++) {
+         int x = this.swatchX(i);
+         int y = this.swatchY();
+         int c = ServerTags.COLOURS[i];
+         float hv = LabUi.hover("servertag" + i, mx >= x && mx < x + SW && my >= y && my < y + SW);
+         float g = hv * 1.0F;
+         if (c == this.colour) {
+            com.astra.gui.lab.Lab.border(x - 2.5F, y - 2.5F, SW + 5.0F, SW + 5.0F, (SW + 5.0F) / 2.0F, 1.5F, d.text, d.text);
+         }
+
+         com.astra.gui.lab.Lab.rect(x - g, y - g, SW + 2.0F * g, SW + 2.0F * g, (SW + 2.0F * g) / 2.0F, 0xFF000000 | c);
+      }
+
+      String n = this.name.getValue().trim();
+      if (!n.isEmpty()) {
+         float w = com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.SEMIBOLD, 7.0F, n) + 12.0F;
+         float x = this.width / 2.0F - w / 2.0F;
+         float y = this.height / 2.0F + 48.0F;
+         com.astra.gui.lab.Lab.rect(x, y, w, 12.0F, 6.0F, 0x50000000 | this.colour & 0xFFFFFF);
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 7.0F, n, x + 6.0F, y + 6.0F, 0xFF000000 | this.colour);
+      }
+   }
+
    @Override
    public void render(GuiGraphics ctx, int mx, int my, float delta) {
       super.render(ctx, mx, my, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         LabUi.frame();
+         com.astra.gui.lab.Lab.begin(ctx);
+         this.renderLab(mx, my);
+         com.astra.gui.lab.Lab.end();
+         return;
+      }
+
       ctx.drawCenteredString(this.font, "Tag for " + (this.server.name == null ? this.server.ip : this.server.name), this.width / 2, this.swatchY() - 18, -1);
       for (int i = 0; i < ServerTags.COLOURS.length; i++) {
          int x = this.swatchX(i);

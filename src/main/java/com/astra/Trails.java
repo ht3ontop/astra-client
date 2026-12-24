@@ -648,10 +648,10 @@ public final class Trails {
          float cxj = SX[j] + NX[j] * oj, cyj = SY[j] + NY[j] * oj, czj = SZ[j] + NZ[j] * oj;
          int ri = byteOf(CR[i]), gi = byteOf(CG[i]), bi = byteOf(CB[i]);
          int rj = byteOf(CR[j]), gj = byteOf(CG[j]), bj = byteOf(CB[j]);
-         vc.addVertex(pose, cxi - NX[i] * wi, cyi - NY[i] * wi, czi - NZ[i] * wi).setColor(ri, gi, bi, ai);
-         vc.addVertex(pose, cxi + NX[i] * wi, cyi + NY[i] * wi, czi + NZ[i] * wi).setColor(ri, gi, bi, ai);
-         vc.addVertex(pose, cxj + NX[j] * wj, cyj + NY[j] * wj, czj + NZ[j] * wj).setColor(rj, gj, bj, aj);
-         vc.addVertex(pose, cxj - NX[j] * wj, cyj - NY[j] * wj, czj - NZ[j] * wj).setColor(rj, gj, bj, aj);
+         FastVerts.pos(vc, pose.pose(), cxi - NX[i] * wi, cyi - NY[i] * wi, czi - NZ[i] * wi).setColor(ri, gi, bi, ai);
+         FastVerts.pos(vc, pose.pose(), cxi + NX[i] * wi, cyi + NY[i] * wi, czi + NZ[i] * wi).setColor(ri, gi, bi, ai);
+         FastVerts.pos(vc, pose.pose(), cxj + NX[j] * wj, cyj + NY[j] * wj, czj + NZ[j] * wj).setColor(rj, gj, bj, aj);
+         FastVerts.pos(vc, pose.pose(), cxj - NX[j] * wj, cyj - NY[j] * wj, czj - NZ[j] * wj).setColor(rj, gj, bj, aj);
       }
    }
 

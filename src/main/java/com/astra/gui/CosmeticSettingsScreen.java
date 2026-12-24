@@ -197,13 +197,42 @@ public class CosmeticSettingsScreen extends Screen {
       }
    }
 
+   private final long openedAt = System.currentTimeMillis();
+
+   private int titleY() {
+      return this.kind.equals("nametag") ? this.tagTop() : this.height / 2 - (this.kind.equals("pet") ? 92 : 70);
+   }
+
+   @Override
+   public void renderBackground(GuiGraphics ctx, int mx, int my, float delta) {
+      super.renderBackground(ctx, mx, my, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         float[] b = LabUi.widgetBounds(this.children());
+         float top = this.titleY() - 14.0F;
+         float x = b == null ? this.width / 2.0F - 110.0F : Math.min(b[0], this.width / 2.0F - 100.0F) - 14.0F;
+         float right = b == null ? this.width / 2.0F + 110.0F : Math.max(b[0] + b[2], this.width / 2.0F + 100.0F) + 14.0F;
+         float bottom = b == null ? top + 80.0F : b[1] + b[3] + 12.0F;
+         LabUi.sheet(ctx, x, top, right - x, bottom - top, this.openedAt);
+      }
+   }
+
    @Override
    public void render(GuiGraphics ctx, int mx, int my, float delta) {
       super.render(ctx, mx, my, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         com.astra.gui.lab.Lab.begin(ctx);
+         LabUi.centered(com.astra.gui.lab.Lab.BOLD, 10.0F, this.title.getString(), this.width / 2.0F, this.titleY() + 4.0F, com.astra.gui.lab.Lab.d().text);
+         com.astra.gui.lab.Lab.end();
+      }
+
       if (this.kind.equals("nametag")) {
          int top = this.tagTop();
          int cx = this.width / 2;
-         ctx.drawCenteredString(this.font, this.title, cx, top, -1);
+         boolean lab = com.astra.gui.lab.Lab.on();
+         if (!lab) {
+            ctx.drawCenteredString(this.font, this.title, cx, top, -1);
+         }
+
          // the animation under the mouse is previewed; otherwise the one you wear
          String shown = Extras.tagAnim();
          String[] anims = Extras.TAG_ANIMS;
@@ -218,11 +247,20 @@ public class CosmeticSettingsScreen extends Screen {
          var cos = com.astra.Cosmetics.worn(this.minecraft.getUser().getProfileId(), "nametag");
          String style = cos != null && cos.data().has("style") ? cos.data().get("style").getAsString() : "";
          TagPreview.draw(ctx, this.font, this.minecraft.getUser().getName(), style, shown, cx, top + 38, 1.6F);
+         if (lab) {
+            com.astra.gui.lab.Lab.begin(ctx);
+            LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 7.0F, "Preview: " + shown.substring(0, 1).toUpperCase() + shown.substring(1), cx, top + 62.0F, com.astra.gui.lab.Lab.d().muted);
+            com.astra.gui.lab.Lab.end();
+            return;
+         }
+
          ctx.drawCenteredString(this.font, Component.literal("Preview: " + shown.substring(0, 1).toUpperCase() + shown.substring(1)).withStyle(ChatFormatting.GRAY), cx, top + 58, -1);
          return;
       }
 
-      ctx.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - (this.kind.equals("pet") ? 92 : 70), -1);
+      if (!com.astra.gui.lab.Lab.on()) {
+         ctx.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - (this.kind.equals("pet") ? 92 : 70), -1);
+      }
    }
 
    @Override

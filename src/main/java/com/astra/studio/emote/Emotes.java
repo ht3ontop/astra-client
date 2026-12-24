@@ -364,13 +364,13 @@ public final class Emotes {
       if (mc.level != null && mc.player != null) {
          hadWorld = true;
 
-         while (key != null && key.consumeClick()) {
+         while (key != null && com.astra.KeyCombo.consumeClick(key)) {
             if (mc.screen == null && AccessControl.isAllowed() && mc.player.isAlive() && !mc.player.isSpectator()) {
                mc.setScreen(new EmoteScreen());
             }
          }
 
-         while (joinKey != null && joinKey.consumeClick()) {
+         while (joinKey != null && com.astra.KeyCombo.consumeClick(joinKey)) {
             if (mc.screen == null && mc.player.isAlive() && !mc.player.isSpectator()) {
                joinNearest();
             }

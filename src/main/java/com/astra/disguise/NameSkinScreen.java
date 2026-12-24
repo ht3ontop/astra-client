@@ -285,6 +285,21 @@ public class NameSkinScreen extends AstraBaseScreen {
    @Override
    public void renderBackground(GuiGraphics ctx, int mx, int my, float delta) {
       super.renderBackground(ctx, mx, my, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         com.astra.gui.LabUi.sheet(ctx, this.px, 8.0F, this.pw, this.height - 16.0F, this.openedAt);
+         if (this.profile() != null) {
+            com.astra.gui.lab.Lab.begin(ctx);
+            com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+            float r = Math.min(d.panelRadius * 0.5F, 10.0F);
+            int vx = this.px + this.pw - 88;
+            com.astra.gui.lab.Lab.rect(vx, 40.0F, 80.0F, this.height - 92.0F, r, d.panel, d.panelLow);
+            com.astra.gui.lab.Lab.border(vx, 40.0F, 80.0F, this.height - 92.0F, r, 1.0F, d.panelLine, d.panelLineLow);
+            com.astra.gui.lab.Lab.end();
+         }
+
+         return;
+      }
+
       AstraScreen.round(ctx, this.px, 8, this.pw, this.height - 16, MenuTheme.panel());
       AstraScreen.outline(ctx, this.px, 8, this.pw, this.height - 16, MenuTheme.edge());
    }
@@ -292,6 +307,11 @@ public class NameSkinScreen extends AstraBaseScreen {
    @Override
    public void render(GuiGraphics ctx, int mx, int my, float delta) {
       super.render(ctx, mx, my, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         this.renderLab(ctx, mx, my);
+         return;
+      }
+
       ctx.drawCenteredString(this.font, Component.literal("Name & Skin Changer").withStyle(ChatFormatting.BOLD), this.width / 2, 16, 0xFFFFFFFF);
       ctx.drawCenteredString(this.font, "Only on your screen - other names, skins, tiers and trims", this.width / 2, 27, 0xFF9A96AA);
       Disguises.Profile p = this.profile();
@@ -322,6 +342,47 @@ public class NameSkinScreen extends AstraBaseScreen {
 
       if (!this.status.isEmpty()) {
          ctx.drawCenteredString(this.font, this.status, this.width / 2, this.height - 22, 0xFFB9F5C8);
+      }
+   }
+
+   private final long openedAt = System.currentTimeMillis();
+
+   /** Glass / Graphite: sharp labels and title; the name preview and the player stay as the game draws them. */
+   private void renderLab(GuiGraphics ctx, int mx, int my) {
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      Disguises.Profile p = this.profile();
+      com.astra.gui.lab.Lab.begin(ctx);
+      com.astra.gui.LabUi.heading(this.width / 2.0F, 20.0F, "Name & Skin Changer", "Only on your screen - other names, skins, tiers and trims");
+      if (p != null) {
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 7.0F, "Profile", this.ex, 48.0F, d.muted);
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 7.0F, "Name", this.ex, 68.0F, d.muted);
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 7.0F, "Skin of", this.ex, 88.0F, d.muted);
+      }
+
+      if (!this.status.isEmpty()) {
+         com.astra.gui.LabUi.centered(com.astra.gui.lab.Lab.SEMIBOLD, 7.5F, this.status, this.width / 2.0F, this.height - 18.0F, 0xFF6BE38A);
+      }
+
+      com.astra.gui.lab.Lab.end();
+      if (p != null) {
+         int vx = this.px + this.pw - 88;
+         Component shown = Disguises.displayName(p, Component.literal(this.targetId() == null ? "Player" : this.nameOf(this.targetId())));
+         int tw = this.font.width(shown);
+         float s = Math.min(1.0F, 76.0F / Math.max(1, tw));
+         com.astra.compat.Gui.push(ctx);
+         com.astra.compat.Gui.translate(ctx, vx + 40 - tw * s / 2.0F, 46);
+         com.astra.compat.Gui.scale(ctx, s, s);
+         ctx.drawString(this.font, shown, 0, 0, 0xFFFFFFFF, true);
+         com.astra.compat.Gui.pop(ctx);
+         UUID id = this.targetId();
+         net.minecraft.world.entity.player.Player ent = id == null || this.minecraft.level == null ? null : this.minecraft.level.getPlayerByUUID(id);
+         if (ent != null) {
+            net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(ctx, vx + 4, 58, vx + 76, this.height - 56, 30, 0.0625F, mx, my, ent);
+         } else {
+            com.astra.gui.lab.Lab.begin(ctx);
+            com.astra.gui.LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 7.0F, "not in sight", vx + 40.0F, 104.0F, d.muted);
+            com.astra.gui.lab.Lab.end();
+         }
       }
    }
 

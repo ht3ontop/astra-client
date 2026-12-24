@@ -42,9 +42,26 @@ public class MiniSkinScreen extends Screen {
       this.minecraft.setScreen(this.parent);
    }
 
+   private final long openedAt = System.currentTimeMillis();
+
+   @Override
+   public void renderBackground(GuiGraphics ctx, int mx, int my, float delta) {
+      super.renderBackground(ctx, mx, my, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         LabUi.sheet(ctx, this.width / 2.0F - 116.0F, this.height / 2.0F - 66.0F, 232.0F, 96.0F, this.openedAt);
+      }
+   }
+
    @Override
    public void render(GuiGraphics ctx, int mx, int my, float delta) {
       super.render(ctx, mx, my, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         com.astra.gui.lab.Lab.begin(ctx);
+         LabUi.heading(this.width / 2.0F, this.height / 2.0F - 50.0F, this.title.getString(), null);
+         com.astra.gui.lab.Lab.end();
+         return;
+      }
+
       ctx.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 50, -1);
    }
 

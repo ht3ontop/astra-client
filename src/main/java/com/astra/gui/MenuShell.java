@@ -176,6 +176,11 @@ public final class MenuShell {
       Effects.save();
    }
 
+   /** Gametest: the shell's scroll positions. */
+   static String scrollStateForTest() {
+      return scroll + "/" + (int)labScrollTarget;
+   }
+
    static void testCategory(String c) {
       cat = c == null ? "All" : c;
       query = "";
@@ -246,6 +251,8 @@ public final class MenuShell {
       }, always));
       m.add(new Module("No Death Animation", "Players and mobs don't fall over when they die", "PvP", Group.MOD_DEATH, () -> Effects.noDeathAnim, v -> Effects.noDeathAnim = v, always));
       m.add(new Module("Nostalgia", "Potion glint, old potions and old hurt camera", "Visuals", Group.MOD_NOSTALGIA, () -> Effects.potionGlint, v -> Effects.potionGlint = v, always));
+      m.add(new Module("3D Crystals", "End crystals in your hand, on the ground and in item frames are the real spinning 3D crystal", "Visuals", Group.MOD_CRYSTAL_3D, () -> Effects.crystal3d, v -> Effects.crystal3d = v, always));
+      // Armor Glint (Group.MOD_ARMOR_GLINT) is not listed yet: the coloured glint copies don't show up in tests. Re-add once fixed.
       m.add(new Module("Trim Glow", "Armor trims shine at full brightness, even in the dark", "Visuals", Group.MOD_TRIM_GLOW, () -> Effects.trimGlow, v -> Effects.trimGlow = v, always));
       m.add(new Module("Hide Armor", "Hide armor by slot", "Visuals", Group.MOD_HIDE_ARMOR, () -> Effects.hideHelmet || Effects.hideChest || Effects.hideLegs || Effects.hideBoots, v -> {
          Effects.hideHelmet = v;
@@ -323,7 +330,7 @@ public final class MenuShell {
       m.add(new Module("Smooth Hotbar", "The selection frame glides to the new slot instead of jumping", "HUD", Group.MOD_SMOOTH_HOTBAR, () -> Effects.smoothHotbar, v -> Effects.smoothHotbar = v, always));
       m.add(new Module("ht3ontop", "Shows \"EAT!\" under your crosshair while you are below 4 hearts", "HUD", Group.MOD_HT3ONTOP, () -> Effects.ht3ontop, v -> Effects.ht3ontop = v, always));
       m.add(new Module("Elytra Tweaks", "Small elytra helpers - your elytra can't be put on an armor stand by accident", "Player", Group.MOD_ELYTRA_TWEAKS, () -> Effects.elytraTweaks, v -> Effects.elytraTweaks = v, always));
-      m.add(new Module("Drop Guard", "Lock items so Q can't throw them away - drag them out of the inventory to drop", "Player", Group.MOD_DROP_GUARD, () -> Effects.dropGuard, v -> Effects.dropGuard = v, always));
+      m.add(new Module("Drop Guard", "Lock items so Q can't throw them away (Alt + click an item in your inventory) - drag them out of the inventory to drop", "Player", Group.MOD_DROP_GUARD, () -> Effects.dropGuard, v -> Effects.dropGuard = v, always));
       m.add(new Module("Hologram Text", "Media: a text floating above your nametag like a hologram (e.g. twitch.tv/name) - everyone with Astra sees it", "Visuals", Group.MOD_HOLO, () -> !com.astra.Extras.holoText().isEmpty(), v -> com.astra.Extras.setHoloText(v ? (com.astra.Extras.holoText().isEmpty() ? "twitch.tv/example" : com.astra.Extras.holoText()) : ""), () -> com.astra.Ranks.media("Hologram Text")));
       m.add(new Module("Small Items", "Everything in your hand is drawn smaller - as small as you want", "Player", Group.MOD_SMALL_ITEMS, () -> Effects.smallItems, v -> Effects.smallItems = v, always));
       m.add(new Module("No Item Swap Animation", "The hand doesn't dip when you switch items", "Player", Group.MOD_NO_SWAP, () -> Effects.noSwapAnim, v -> Effects.noSwapAnim = v, always));
@@ -342,8 +349,7 @@ public final class MenuShell {
          Effects.handChams = v;
          Effects.glowPlayers = v;
       }, always));
-      m.add(new Module("Nametags", "Custom nametag display", "Visuals", Group.MOD_NAMETAGS, () -> Effects.nametagHealth || Effects.nametagPing || Effects.nametagStyle, v -> {
-         Effects.nametagHealth = v;
+      m.add(new Module("Nametags", "Custom nametag display", "Visuals", Group.MOD_NAMETAGS, () -> Effects.nametagPing || Effects.nametagStyle, v -> {
          Effects.nametagPing = v;
          Effects.nametagStyle = v;
       }, always));
@@ -383,11 +389,11 @@ public final class MenuShell {
       m.add(new Module("Cursor Center Fix", "The mouse always starts in the middle when you open a menu or your inventory", "Player", Group.MOD_CURSOR_CENTER, () -> Effects.cursorCenter, v -> Effects.cursorCenter = v, always));
       m.add(new Module("Freelook", "Hold a key to look around you in third person, your aim stays where it is", "Player", Group.MOD_FREELOOK, () -> Effects.freelook, v -> Effects.freelook = v, always));
       m.add(new Module("Color Saturation", "More or less colour in the whole world", "Visuals", Group.MOD_SATURATION, () -> Effects.colorSaturationOn, v -> Effects.colorSaturationOn = v, always));
+      m.add(new Module("Silver Moment", "After your kill a wave turns the world silver for a moment; you keep your colours", "PvP", Group.MOD_SILVER_MOMENT, () -> Effects.silverMoment, v -> Effects.silverMoment = v, always));
       m.add(new Module("Numerical Enchantments", "Sharpness 5 instead of Sharpness V in tooltips", "Visuals", Group.MOD_NUM_ENCHANTS, () -> Effects.numericalEnchants, v -> Effects.numericalEnchants = v, always));
       m.add(new Module("Mount Opacity", "The horse or animal you ride becomes see-through", "Visuals", Group.MOD_MOUNT_OPACITY, () -> Effects.mountOpacity, v -> Effects.mountOpacity = v, always));
       m.add(new Module("Dark Graph", "The F3 debug charts in a dark theme", "Visuals", Group.MOD_DARK_GRAPH, () -> Effects.darkGraph, v -> Effects.darkGraph = v, always));
       m.add(new Module("FOV Changer", "Choose how much your view widens when sprinting, flying or pulling a bow", "Player", Group.MOD_FOV_CHANGER, () -> Effects.fovChanger, v -> Effects.fovChanger = v, always));
-      m.add(new Module("Target HUD", "A card for your opponent: head, name, armour, distance", "PvP", Group.MOD_TARGET_HUD, () -> Effects.targetHud, v -> Effects.targetHud = v, always));
       m.add(new Module("Combo Counter", "How many hits in a row you landed without getting hit", "PvP", Group.MOD_COMBO, () -> Effects.comboCounter, v -> Effects.comboCounter = v, always));
       m.add(new Module("Cooldown HUD", "Time left for pearls, wind charges, shields and other item cooldowns", "PvP", Group.MOD_COOLDOWN_HUD, () -> Effects.cooldownHud, v -> Effects.cooldownHud = v, always));
       m.add(new Module("Low Health Warning", "Red pulse at the screen edges when you're low", "PvP", Group.MOD_LOW_HEALTH, () -> Effects.lowHealthWarning, v -> Effects.lowHealthWarning = v, always));
@@ -647,7 +653,7 @@ public final class MenuShell {
       int full = fx1 - 10 - left;
       // Looks and Modules: a slim list on the left, the picked one's settings get the rest.
       if (nav == Nav.LOOKS || nav == Nav.EFFECTS || nav == Nav.MODULES) {
-         int lw = nav == Nav.MODULES ? Math.max(100, Math.min(Math.min(190, full * 42 / 100), full - 160)) : Math.max(100, Math.min(LOOKS_LIST, full * 35 / 100));
+         int lw = nav == Nav.MODULES ? Math.max(100, Math.min(Math.min(190, full * 42 / 100), full - 160)) : Math.max(100, Math.min(Math.min(LOOKS_LIST, full * 42 / 100), full - 160));
          return full - lw >= 160 ? left + lw + 8 : -1;
       }
 
@@ -797,8 +803,13 @@ public final class MenuShell {
          }
       }
 
-      this.hits.add(new Hit(hx - 2, hy - 2, 11, 11, () -> com.astra.ModuleFavorites.toggle(m.name())));
+      // Per frame (cleared in renderModules): these used to pile up in the init hits, so after scrolling a click on a
+      // card could still hit a heart drawn there earlier and favorite the wrong module.
+      this.heartHits.add(new Hit(hx - 2, hy - 2, 11, 11, () -> com.astra.ModuleFavorites.toggle(m.name())));
    }
+
+   /** The hearts drawn in the last frame of the module list. */
+   private final List<Hit> heartHits = new ArrayList<>();
 
    private String pillLabel(String c) {
       if (this.compactPills) {
@@ -850,8 +861,8 @@ public final class MenuShell {
          case SOCIAL -> this.screen.openGroup(this.screen.currentGroup() == Group.ACCOUNT ? Group.ACCOUNT : Group.FRIENDS);
          case PROFILES -> this.screen.openGroup(Group.CONFIGS);
          case LOOKS, EFFECTS, MODULES -> {
-            if (Lab.on()) {
-               // The new menus: the full grid; a card opens its module's page.
+            if (Lab.on() && n != Nav.LOOKS) {
+               // The new menus: the full grid; a card opens its module's page (Looks opens its last page with tabs on top).
                labScroll = labScrollTarget = 0.0F;
                labSortOpen = false;
                break;
@@ -1181,10 +1192,6 @@ public final class MenuShell {
          com.astra.Effects.rankTheme = v;
          com.astra.Effects.save();
       }, null, null));
-      s.add(new Setting("Rank icons", "An icon next to the names of Owners, Administrators, Bug Hunters and Media", () -> com.astra.Effects.rankIcons, v -> {
-         com.astra.Effects.rankIcons = v;
-         com.astra.Effects.save();
-      }, null, null));
    }
 
    /** Design › Pause menu. */
@@ -1212,10 +1219,6 @@ public final class MenuShell {
       List<Setting> s = new ArrayList<>();
       s.add(new Setting("HUD Editor", "Drag keystrokes, FPS, ping and the totem counter anywhere", null, null, "Open",
          () -> Minecraft.getInstance().setScreen(new HudEditorScreen(Minecraft.getInstance().screen))));
-      s.add(new Setting("Inventory credits", "Small Astra logo at the bottom right of your inventory", () -> Effects.inventoryCredits, v -> {
-         Effects.inventoryCredits = v;
-         save();
-      }, null, null));
       s.add(new Setting("Crosshair", "Your own crosshair", null, null, "Open", () -> {
          if (Minecraft.getInstance().screen instanceof AstraScreen m) {
             m.openGroup(com.astra.Group.CROSSHAIR);
@@ -1246,7 +1249,7 @@ public final class MenuShell {
          MenuTheme.save();
       }));
       s.add(new Setting("Glass", "A glassy sheen on every card, with a shine sweeping over the one under the mouse", null, null, MenuTheme.GLASS_NAMES[MenuTheme.glass], () -> {
-         MenuTheme.glass = (MenuTheme.glass + 1) % MenuTheme.GLASS.length;
+         MenuTheme.glass = MenuTheme.glass % (MenuTheme.GLASS.length - 1) + 1;
          MenuTheme.save();
       }));
       s.add(new Setting("Auto match", "Pick a crystal style and the anchor and fire in the same colour are picked too (one click = whole set)", null, null, MenuTheme.autoMatch ? "On" : "Off", () -> {
@@ -1262,21 +1265,17 @@ public final class MenuShell {
          MenuTheme.save();
       }));
       s.add(new Setting("Button border", "The thin line around the buttons", null, null, MenuTheme.BTN_BORDER_NAMES[MenuTheme.btnBorder], () -> {
-         MenuTheme.btnBorder = (MenuTheme.btnBorder + 1) % MenuTheme.BTN_BORDER.length;
+         MenuTheme.btnBorder = MenuTheme.btnBorder % (MenuTheme.BTN_BORDER.length - 1) + 1;
          MenuTheme.save();
       }));
       s.add(new Setting("Button hover grow", "Buttons get a little bigger while the mouse is over them", null, null, MenuTheme.BTN_GROW_NAMES[MenuTheme.btnGrow], () -> {
-         MenuTheme.btnGrow = (MenuTheme.btnGrow + 1) % MenuTheme.BTN_GROW.length;
+         MenuTheme.btnGrow = MenuTheme.btnGrow % (MenuTheme.BTN_GROW.length - 1) + 1;
          MenuTheme.save();
       }));
       s.add(new Setting("Button smoothness", "How fast the hover fades in and out", null, null, MenuTheme.BTN_ANIM_NAMES[MenuTheme.btnAnim], () -> {
          MenuTheme.btnAnim = (MenuTheme.btnAnim + 1) % MenuTheme.BTN_ANIM.length;
          MenuTheme.save();
       }));
-      s.add(new Setting("Custom title screen", "Astra's animated background and glass buttons", () -> Effects.customTitle, v -> {
-         Effects.customTitle = v;
-         save();
-      }, null, null));
       s.add(new Setting("Wardrobe on title screen", "You in your skin with a Wardrobe button next to the buttons", () -> Effects.titleWardrobe, v -> {
          Effects.titleWardrobe = v;
          save();
@@ -1295,16 +1294,8 @@ public final class MenuShell {
          MenuTheme.titleScene = (MenuTheme.titleScene + 1) % com.astra.AuroraScene.NAMES.length;
          MenuTheme.save();
       }));
-      s.add(new Setting("Launch animation", "A modern intro over Minecraft's loading screen every time the game starts", () -> Effects.launchAnimation, v -> {
-         Effects.launchAnimation = v;
-         save();
-      }, null, null));
       s.add(new Setting("Play the launch animation", "See it now (click or press a key to close it)", null, null, "Play",
          () -> Minecraft.getInstance().setScreen(new LaunchPreviewScreen(Minecraft.getInstance().screen, -1.0))));
-      s.add(new Setting("Themed buttons", "Vanilla buttons everywhere in the Astra look", () -> MenuTheme.themedButtons, v -> {
-         MenuTheme.themedButtons = v;
-         MenuTheme.save();
-      }, null, null));
       return s;
    }
 
@@ -1316,10 +1307,6 @@ public final class MenuShell {
       }, null, null));
       s.add(new Setting("Copy screenshots", "Every new screenshot goes to the clipboard too", () -> Effects.screenshotCopy, v -> {
          Effects.screenshotCopy = v;
-         save();
-      }, null, null));
-      s.add(new Setting("Inventory credits", "Small Astra logo at the bottom right of your inventory", () -> Effects.inventoryCredits, v -> {
-         Effects.inventoryCredits = v;
          save();
       }, null, null));
       s.add(new Setting("HUD Editor", "Drag keystrokes, FPS, ping and the totem counter anywhere", null, null, "Open",
@@ -2537,7 +2524,9 @@ public final class MenuShell {
       }
       // Top bar.
       int tx = this.contentX0();
-      if (Lab.on() && this.groupPage() && detail && this.search == null) {
+      if (Lab.on() && nav == Nav.LOOKS && detail && this.search == null) {
+         this.labLookTabs(ctx, mx, my);
+      } else if (Lab.on() && this.groupPage() && detail && this.search == null) {
          this.labCrumb(ctx, mx, my);
       } else if (this.groupPage() && detail && this.search == null) {
          Component crumb = Component.literal(nav.label).withStyle(ChatFormatting.GRAY)
@@ -2575,6 +2564,23 @@ public final class MenuShell {
             String label = g == Group.FRIENDS ? "Friends" : g == Group.GROUPS ? "Groups" : "Accounts";
             int w = font.width(label) + 16;
             boolean sel = g == cur;
+            if (Lab.on()) {
+               // Glass / Graphite: the same click areas, drawn as pills with the new fonts
+               boolean hv = mx >= px && mx < px + w && my >= this.fy0 + 10 && my < this.fy0 + 28;
+               float k = LabUi.hover("social:" + label, hv);
+               Lab.begin(ctx);
+               com.astra.gui.lab.Design d = Lab.d();
+               Lab.rect(px, this.fy0 + 10.0F, w, 18.0F, 9.0F, sel ? d.selected : Lab.mix(Lab.fade(d.control, 0.0F), d.cardHover, k), sel ? d.selectedLow : Lab.mix(Lab.fade(d.control, 0.0F), d.cardHover, k));
+               if (sel) {
+                  Lab.border(px, this.fy0 + 10.0F, w, 18.0F, 9.0F, 1.2F, d.accent, Lab.fade(d.accent, 0.5F));
+               }
+
+               LabUi.centered(sel ? Lab.SEMIBOLD : Lab.MEDIUM, 8.0F, label, px + w / 2.0F, this.fy0 + 19.0F, sel ? d.selectedText : d.muted);
+               Lab.end();
+               px += w + 6;
+               continue;
+            }
+
             ctx.drawString(font, label, px + 8, this.fy0 + 15, sel ? -1 : SUB, false);
             if (sel) {
                ctx.fill(px + 4, this.fy0 + 29, px + w - 4, this.fy0 + 31, accent);
@@ -2590,7 +2596,13 @@ public final class MenuShell {
          } else {
             ctx.drawString(font, Component.literal(nav.label).withStyle(ChatFormatting.BOLD), tx + 2, this.fy0 + 15, -1, false);
          }
-         if (nav == Nav.WARDROBE) {
+         if (nav == Nav.WARDROBE && Lab.on()) {
+            // same places as below (the click areas are made in init), drawn as pills with the new fonts
+            String t = "◆ " + com.astra.Shop.tokens() + " Tokens";
+            int dw = font.width(dailyLabel()) + 14;
+            int dx = this.fx1 - TOP - 10 - font.width(t) - 10 - dw;
+            WardrobePage.labPills(ctx, this.fx1 - TOP - 10 - font.width(t) - 4, this.fy0 + 10, font.width(t) + 8, dx, dw, com.astra.Rewards.canClaim(), com.astra.Rewards.streak(), mx, my);
+         } else if (nav == Nav.WARDROBE) {
             String t = "◆ " + com.astra.Shop.tokens() + " Tokens";
             ctx.drawString(font, t, this.fx1 - TOP - 10 - font.width(t), this.fy0 + 15, 0xFFFFD25C, false);
             String d = dailyLabel();
@@ -2803,6 +2815,7 @@ public final class MenuShell {
 
    private void renderModules(GuiGraphics ctx, int mx, int my, int accent) {
       Font font = Minecraft.getInstance().font;
+      this.heartHits.clear();
       this.updateScroll();
       List<Module> list = shownModules();
       if (list.isEmpty()) {
@@ -2878,10 +2891,13 @@ public final class MenuShell {
             iconTile(ctx, m, x + 8, y + (CARD_H - 20) / 2, 20, accent);
             // The NEW tag only when the name still fits next to it (the slim list beside an open page is narrow).
             // The heart takes room only when it is a favorite or the mouse is on the card (the list can be slim).
-            boolean showHeart = com.astra.ModuleFavorites.has(m.name()) || hover || w > 220;
-            int room = w - 36 - (showHeart ? 64 : 50);
+            // Room on the right: the switch (or the "›" of a page without one), and the heart before it.
+            // A narrow list shows the heart on hover only for favorites, so the name doesn't shrink under the mouse.
+            int right = m.toggles() ? 42 : 20;
+            boolean showHeart = com.astra.ModuleFavorites.has(m.name()) || hover && w >= 150 || w > 220;
+            int room = w - 36 - right - (showHeart ? 14 : 2);
             if (showHeart) {
-               this.heart(ctx, m, x + w - 54, y + (CARD_H - 7) / 2, mx, my, accent);
+               this.heart(ctx, m, x + w - right - 12, y + (CARD_H - 7) / 2, mx, my, accent);
             }
             boolean tag = (NewModules.isNew(m.name()) || !com.astra.Plus.allowed(m.group(), m.name())) && font.width(m.name()) + 40 <= room;
             String shortName = m.name();
@@ -2984,6 +3000,16 @@ public final class MenuShell {
          return true;
       }
 
+      if (!Lab.on() && this.showsGrid() && my >= this.contentY0() && my < this.fy1 - 10) {
+         for (Hit h : this.heartHits) {
+            if (h.in(mx, my)) {
+               h.run().run();
+               this.screen.playClickSound();
+               return true;
+            }
+         }
+      }
+
       for (Hit h : this.hits) {
          if (h.in(mx, my)) {
             h.run().run();
@@ -3042,6 +3068,11 @@ public final class MenuShell {
    }
 
    boolean scroll(double mx, double my, double v) {
+      if (overLookTabs(mx, my)) {
+         scrollLookTabs(0.0, v);
+         return true;
+      }
+
       if (Lab.on() && grid() && !detail) {
          if (!labSortOpen) {
             labScrollTarget = Math.max(0.0F, Math.min(labScrollMax, labScrollTarget - (float)v * 44.0F));
@@ -3462,7 +3493,12 @@ public final class MenuShell {
 
          if (inList && over(mx, my, cx, cy, cardW, cardH) || com.astra.ModuleFavorites.has(m.name())) {
             float hx = cx + cardW - (m.toggles() ? 46.0F : 12.0F) - 12.0F;
-            this.labHit(hx - 2.0F, Math.max(cy + 4.0F, y), 14.0F, 12.0F, null, () -> com.astra.ModuleFavorites.toggle(m.name()));
+            // Only where the heart is inside the list (a card half scrolled out left it hanging over the footer).
+            float hy0 = Math.max(cy + 4.0F, y);
+            float hy1 = Math.min(cy + 16.0F, y + h);
+            if (hy1 > hy0) {
+               this.labHit(hx - 2.0F, hy0, 14.0F, hy1 - hy0, null, () -> com.astra.ModuleFavorites.toggle(m.name()));
+            }
          }
       }
 
@@ -3721,6 +3757,209 @@ public final class MenuShell {
    }
 
    /** A module's page: "Modules > Name", the first part takes you back. */
+   private static float labTabsScroll;
+   private static float labTabsTarget;
+   private static float labTabsMax;
+   private static float labTabsX;
+   private static float labTabsY;
+   private static float labTabsW;
+   private static float labTabsH;
+   private static boolean labTabsFollow = true;
+   private static String labTabsShown;
+   private static long labTabsDrawnAt;
+
+   /** Looks: every look as a tab along the top (like the categories on Modules); the picked one's page below. */
+   private void labLookTabs(GuiGraphics ctx, int mx, int my) {
+      Design d = Lab.d();
+      List<Module> looks = modules().stream().filter(m -> m.cat().equals("Looks") && m.shown().getAsBoolean()).toList();
+      float x = this.fx0 + LAB_P + 10.0F;
+      float w = this.fx1 - LAB_P - 10.0F - x;
+      float h = 24.0F;
+      float y = this.fy0 + 20.0F - h / 2.0F;
+      labTabsX = x;
+      labTabsY = y;
+      labTabsW = w;
+      labTabsH = h;
+      labTabsDrawnAt = System.nanoTime();
+      float size = 8.0F;
+      float pad = 7.0F;
+      float icon = 10.0F;
+      float inset = 2.5F;
+      float[] ws = new float[looks.size()];
+      float total = 2.0F * inset - 1.0F;
+      int sel = 0;
+      for (int i = 0; i < ws.length; i++) {
+         ws[i] = 2.0F * pad + icon + 3.5F + Lab.width(Lab.MEDIUM, size, looks.get(i).name());
+         total += ws[i] + 1.0F;
+         if (looks.get(i).name().equals(openedModule)) {
+            sel = i;
+         }
+      }
+
+      if (ws.length > 0 && !looks.get(sel).name().equals(openedModule)) {
+         // Opened another way (search, a jump): the tab of the page that is showing.
+         Group g = this.screen.currentGroup();
+         for (int i = 0; i < ws.length; i++) {
+            if (looks.get(i).group() == g) {
+               sel = i;
+               break;
+            }
+         }
+      }
+
+      float[] xs = new float[ws.length];
+      float pen = inset;
+      for (int i = 0; i < ws.length; i++) {
+         xs[i] = pen;
+         pen += ws[i] + 1.0F;
+      }
+
+      labTabsMax = Math.max(0.0F, total - w);
+      String shown = ws.length == 0 ? null : looks.get(sel).name();
+      if (shown != null && !shown.equals(labTabsShown)) {
+         labTabsShown = shown;
+         labTabsFollow = true;
+      }
+
+      if (labTabsFollow && ws.length > 0) {
+         // The picked tab is always in view: it glides to the middle when it changes.
+         labTabsTarget = xs[sel] + ws[sel] / 2.0F - w / 2.0F;
+      }
+
+      labTabsTarget = Math.max(0.0F, Math.min(labTabsMax, labTabsTarget));
+      labTabsScroll += (labTabsTarget - labTabsScroll) * (1.0F - (float)Math.exp(-Lab.dt * 14.0F));
+      if (Math.abs(labTabsTarget - labTabsScroll) < 0.2F) {
+         labTabsScroll = labTabsTarget;
+      }
+
+      float bw = Math.min(w, total);
+      float r = d.rowRadius * 0.5F;
+      float cy = y + h / 2.0F;
+      Lab.begin(ctx);
+      Lab.rect(x, y, bw, h, r, d.control);
+      Lab.border(x, y, bw, h, r, 1.0F, d.controlLine, d.controlLine);
+      Lab.clip(x + 1.0F, y, bw - 2.0F, h);
+      float ox = x - labTabsScroll;
+      if (ws.length > 0) {
+         labSelection("lab:looktab", ox, ox + xs[sel], y + inset, ws[sel], h - 2.0F * inset, Math.max(r - inset, 1.5F));
+      }
+
+      for (int i = 0; i < ws.length; i++) {
+         Module m = looks.get(i);
+         float tx0 = ox + xs[i];
+         if (tx0 + ws[i] < x || tx0 > x + bw) {
+            continue;
+         }
+
+         boolean hover = over(mx, my, Math.max(x, tx0), y, Math.min(tx0 + ws[i], x + bw) - Math.max(x, tx0), h);
+         int idle = Lab.mix(d.muted, d.text, Lab.anim("lab:lth" + m.name(), hover ? 1.0F : 0.0F, 14.0F));
+         int color = Lab.mix(idle, d.selectedText, Lab.anim("lab:lt" + m.name(), i == sel ? 1.0F : 0.0F, 14.0F));
+         float tx = tx0 + pad;
+         Lab.text(Lab.MEDIUM, size, m.name(), tx + icon + 3.5F, cy, color);
+         float hx = Math.max(x, tx0);
+         float hw = Math.min(tx0 + ws[i], x + bw) - hx;
+         if (hw > 2.0F) {
+            this.labHit(hx, y, hw, h, null, () -> {
+               labTabsFollow = true;
+               this.labOpen(m);
+            });
+         }
+      }
+
+      Lab.unclip();
+      Lab.end();
+      // The Minecraft item of each look left of its name: real items go on top of the menu's own drawing.
+      ctx.nextStratum();
+      ctx.enableScissor((int)Math.ceil(x + 1.0F), (int)Math.floor(y), (int)Math.floor(x + bw - 1.0F), (int)Math.ceil(y + h));
+      float sc = icon / 16.0F;
+      for (int i = 0; i < ws.length; i++) {
+         float tx0 = ox + xs[i];
+         if (tx0 + ws[i] < x || tx0 > x + bw) {
+            continue;
+         }
+
+         ItemStack st = lookStack(looks.get(i));
+         if (st.isEmpty()) {
+            continue;
+         }
+
+         Gui.push(ctx);
+         Gui.translate(ctx, tx0 + pad, cy - icon / 2.0F);
+         Gui.scale(ctx, sc, sc);
+         ctx.renderFakeItem(st, 0, 0);
+         Gui.pop(ctx);
+      }
+
+      ctx.disableScissor();
+      ctx.nextStratum();
+      Lab.begin(ctx);
+      if (labTabsMax > 0.0F) {
+         // Arrows show there is more to scroll to.
+         if (labTabsScroll > 0.5F) {
+            Lab.icon(Icon.BACK, x + 6.0F, cy, 7.0F, 2.0F, Lab.fade(d.muted, 0.9F));
+         }
+         if (labTabsScroll < labTabsMax - 0.5F) {
+            Lab.icon(Icon.NEXT, x + bw - 6.0F, cy, 7.0F, 2.0F, Lab.fade(d.muted, 0.9F));
+         }
+      }
+
+      Lab.end();
+   }
+
+   private static final java.util.Map<String, ItemStack> LOOK_STACKS = new java.util.HashMap<>();
+
+   /** The vanilla item a look's tab shows (its group's item, a few picked by hand; added items show themselves). */
+   static ItemStack lookStack(Module m) {
+      return LOOK_STACKS.computeIfAbsent(m.name(), n -> {
+         net.minecraft.world.item.Item it = switch (n) {
+            case "Blocks" -> net.minecraft.world.item.Items.GRASS_BLOCK;
+            case "Block Breaking" -> net.minecraft.world.item.Items.NETHERITE_PICKAXE;
+            case "Hotbar" -> net.minecraft.world.item.Items.GLOW_ITEM_FRAME;
+            case "Hearts" -> net.minecraft.world.item.Items.RED_DYE;
+            case "Font" -> net.minecraft.world.item.Items.NAME_TAG;
+            case "Textures" -> net.minecraft.world.item.Items.DIAMOND_ORE;
+            case "Pack Skies" -> net.minecraft.world.item.Items.SUNFLOWER;
+            case "Item Animations" -> net.minecraft.world.item.Items.CLOCK;
+            case "Pixel Edit: Items" -> net.minecraft.world.item.Items.PAINTING;
+            case "Pixel Edit: Blocks" -> net.minecraft.world.item.Items.BRUSH;
+            case ADD_ITEM -> net.minecraft.world.item.Items.ITEM_FRAME;
+            default -> null;
+         };
+         if (it == null && m.group() == Group.CUSTOM_LOOK) {
+            for (String id : com.astra.CustomLooks.items()) {
+               String name = com.astra.CustomLooks.name(id);
+               if (n.equals(name) || n.equals(name + " (item)")) {
+                  it = com.astra.CustomLooks.item(id);
+                  break;
+               }
+            }
+         }
+
+         if (it == null && m.group() != null) {
+            it = m.group().icon();
+         }
+
+         return it == null ? ItemStack.EMPTY : new ItemStack(it);
+      });
+   }
+
+   /** True when the mouse is over the Looks tab row (it scrolls sideways there, the page below stays). */
+   static boolean overLookTabs(double mx, double my) {
+      return Lab.on() && nav == Nav.LOOKS && detail && labTabsW > 0.0F && System.nanoTime() - labTabsDrawnAt < 250_000_000L && mx >= labTabsX && mx < labTabsX + labTabsW && my >= labTabsY && my < labTabsY + labTabsH;
+   }
+
+   /** Wheel over the tab row: down goes right, up goes left; a sideways trackpad swipe is used as it is. */
+   static void scrollLookTabs(double horizontal, double vertical) {
+      double v = horizontal != 0.0 ? horizontal : vertical;
+      labTabsTarget = Math.max(0.0F, Math.min(labTabsMax, labTabsTarget - (float)v * 40.0F));
+      labTabsFollow = false;
+   }
+
+   /** Gametest: the tab row {x, y, w, h, scroll, max}. */
+   public static float[] lookTabsForTest() {
+      return new float[]{labTabsX, labTabsY, labTabsW, labTabsH, labTabsScroll, labTabsMax};
+   }
+
    private void labCrumb(GuiGraphics ctx, int mx, int my) {
       Design d = Lab.d();
       float x = this.fx0 + LAB_P + 14.0F;

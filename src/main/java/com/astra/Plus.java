@@ -97,6 +97,11 @@ public final class Plus {
    private static void show(String title) {
       net.minecraft.client.Minecraft c = net.minecraft.client.Minecraft.getInstance();
       c.execute(() -> {
+         if (com.astra.gui.lab.Lab.on()) {
+            com.astra.gui.AstraToast.show(TOAST, title, PITCH);
+            return;
+         }
+
          if (c.getToastManager().getToast(net.minecraft.client.gui.components.toasts.SystemToast.class, TOAST) == null) {
             //#if MC >= 26.1
             //$$ net.minecraft.client.gui.components.toasts.SystemToast.add(c.getToastManager(), TOAST,

@@ -21,6 +21,8 @@ final class SkinPanel extends PanelBase {
    private String message = "";
    private boolean busy;
    private int scroll;
+   private final Glide glide = new Glide();
+
    private String lastAccount;
 
    SkinPanel(AstraScreen screen, Font font) {
@@ -29,7 +31,7 @@ final class SkinPanel extends PanelBase {
 
    private static void stage(GuiGraphics ctx, int x, int y, int w, int h, boolean lit) {
       MenuTheme.shadow(ctx, x, y, w, h, 7, 5, lit ? 70 : 45);
-      AstraScreen.round(ctx, x, y, w, h, 0xFF121722);
+      roundBox(ctx, x, y, w, h, 0xFF121722);
       com.astra.compat.Gui.texture(ctx, com.astra.Baked.glow(32), x, y, w, h, 64, 64, lit ? 0x602E6CA8 : 0x40264C78);
    }
 
@@ -40,6 +42,7 @@ final class SkinPanel extends PanelBase {
          // Another account: its own list, from the top, and ask Mojang what it really wears.
          this.lastAccount = account;
          this.scroll = 0;
+         this.glide.jump(0);
          this.message = "";
          Accounts.currentProfile().exceptionally(e -> null);
       }
@@ -77,7 +80,7 @@ final class SkinPanel extends PanelBase {
       int lw = Math.min(96, this.w / 4);
       int lh = this.bottom - top;
       stage(ctx, this.x, top, lw, lh, true);
-      this.text(ctx, "Wearing", this.x + (lw - this.font.width("Wearing")) / 2, top + 4, MenuTheme.accent() | 0xFF000000);
+      this.textCentered(ctx, "Wearing", this.x + (lw - this.font.width("Wearing")) / 2, this.x + (lw) / 2.0F, top + 4, MenuTheme.accent() | 0xFF000000);
       boolean slimNow = all.stream().filter(e -> e.url().equals(now)).findFirst().map(SkinHistory.Entry::slim).orElse(false);
       Identifier nowTex = now == null ? null : AccountPanel.texture(now);
       int[] nowSize = now == null ? null : AccountPanel.SIZES.get(now);
@@ -86,7 +89,7 @@ final class SkinPanel extends PanelBase {
          AccountPanel.drawSkin3D(ctx, nowTex, nowSize[1] >= 64, slimNow, this.x + lw / 2, top + lh - 8, k, yaw, null, null);
       } else {
          String d = now == null ? "Default skin" : "…";
-         this.text(ctx, d, this.x + (lw - this.font.width(d)) / 2, top + lh / 2 - 4, MenuTheme.subtext());
+         this.textCentered(ctx, d, this.x + (lw - this.font.width(d)) / 2, this.x + (lw) / 2.0F, top + lh / 2 - 4, MenuTheme.subtext());
       }
 
       // Right: every skin this account has worn.
@@ -104,18 +107,21 @@ final class SkinPanel extends PanelBase {
       int rows = (all.size() + cols - 1) / cols;
       int visible = Math.max(1, (this.bottom - top + gap) / (ch + gap));
       this.scroll = Math.max(0, Math.min(this.scroll, rows - visible));
-      for (int i = this.scroll * cols; i < all.size(); i++) {
+      // Smooth scrolling: card rows glide, cut off at the edges of the grid.
+      int listEnd = Math.min(this.bottom, top + visible * (ch + gap));
+      int drawn = this.beginList(ctx, this.glide, this.scroll, ch + gap, top, listEnd);
+      for (int i = drawn / (ch + gap) * cols; i < all.size(); i++) {
          SkinHistory.Entry e = all.get(i);
          int cx = gx + i % cols * (cw + gap);
-         int cy = top + (i / cols - this.scroll) * (ch + gap);
-         if (cy + ch > this.bottom) {
+         int cy = top + i / cols * (ch + gap) - drawn;
+         if (cy >= listEnd) {
             break;
          }
 
-         boolean hover = over(mx, my, cx, cy, cw, ch);
+         boolean hover = over(mx, my, cx, cy, cw, ch) && this.inList(my);
          boolean worn = e.url().equals(now);
          stage(ctx, cx, cy, cw, ch, hover || worn);
-         AstraScreen.outline(ctx, cx, cy, cw, ch, worn ? MenuTheme.accent() | 0xFF000000 : hover ? AstraScreen.withAlpha(MenuTheme.accent(), 140) : MenuTheme.edgeSoft());
+         outlineBox(ctx, cx, cy, cw, ch, worn ? MenuTheme.accent() | 0xFF000000 : hover ? AstraScreen.withAlpha(MenuTheme.accent(), 140) : MenuTheme.edgeSoft());
          Identifier tex = AccountPanel.texture(e.url());
          int[] size = AccountPanel.SIZES.get(e.url());
          if (tex != null && size != null) {
@@ -125,7 +131,7 @@ final class SkinPanel extends PanelBase {
          }
 
          String label = worn ? "Wearing" : hover ? "Wear" : date(e.seen());
-         this.text(ctx, label, cx + (cw - this.font.width(label)) / 2, cy + ch - 11, worn ? MenuTheme.accent() | 0xFF000000 : hover ? -1 : MenuTheme.subtext());
+         this.textCentered(ctx, label, cx + (cw - this.font.width(label)) / 2, cx + (cw) / 2.0F, cy + ch - 11, worn ? MenuTheme.accent() | 0xFF000000 : hover ? -1 : MenuTheme.subtext());
          if (!worn) {
             this.hit(cx, cy, cw, ch, () -> this.wear(e));
             if (hover) {
@@ -133,13 +139,16 @@ final class SkinPanel extends PanelBase {
                int xx = cx + cw - 11;
                int xy = cy + 2;
                boolean xh = over(mx, my, xx, xy, 9, 9);
-               AstraScreen.round(ctx, xx, xy, 9, 9, xh ? 0xFFE0475A : 0x80000000);
+               roundBox(ctx, xx, xy, 9, 9, xh ? 0xFFE0475A : 0x80000000);
                this.text(ctx, "✕", xx + 2, xy + 1, -1);
                this.hit(xx, xy, 9, 9, () -> SkinHistory.remove(e.url()));
             }
          }
       }
+
+      this.endList(ctx);
    }
+
 
    private static String date(long ms) {
       if (ms < 946684800000L) {

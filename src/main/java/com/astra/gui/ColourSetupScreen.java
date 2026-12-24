@@ -159,6 +159,16 @@ public class ColourSetupScreen extends Screen {
       int left = cx - PW / 2;
       int accent = 0xFF000000 | (this.rgb < 0 ? MenuTheme.current().accent() & 0xFFFFFF : this.rgb);
       int hover = 0xFF000000 | MenuTheme.lerp(accent, 0xFFFFFF, 0.25F) & 0xFFFFFF;
+      if (com.astra.gui.lab.Lab.on()) {
+         LabUi.sheet(g, left, top, PW, PH, this.openedAt);
+         com.astra.gui.lab.Lab.begin(g);
+         LabUi.centered(com.astra.gui.lab.Lab.BOLD, 10.5F, this.first ? "Welcome to Astra Client" : "Accent colour", cx, top + 16.0F, com.astra.gui.lab.Lab.d().text);
+         LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 7.0F, "Pick your colour. Change it any time in Settings.", cx, top + 31.0F, com.astra.gui.lab.Lab.d().muted);
+         LabUi.centered(com.astra.gui.lab.Lab.SEMIBOLD, 6.5F, "PRESETS", cx, top + 47.0F, com.astra.gui.lab.Lab.d().muted);
+         com.astra.gui.lab.Lab.end();
+         return;
+      }
+
       g.fill(left, top, left + PW, top + PH, 0xF0101014);
       frame(g, left, top, PW, PH, 0xFF000000 | MenuTheme.lerp(accent, 0x101014, 0.55F) & 0xFFFFFF);
       g.drawCenteredString(this.font, this.first ? "Welcome to Astra Client" : "Accent colour", cx, top + 12, 0xFFFFFFFF);
@@ -175,6 +185,11 @@ public class ColourSetupScreen extends Screen {
       int left = cx - PW / 2;
       int accent = 0xFF000000 | (this.rgb < 0 ? MenuTheme.current().accent() & 0xFFFFFF : this.rgb);
       int hover = 0xFF000000 | MenuTheme.lerp(accent, 0xFFFFFF, 0.25F) & 0xFFFFFF;
+      if (com.astra.gui.lab.Lab.on()) {
+         this.renderLab(g, left, top, accent, hover);
+         return;
+      }
+
       for (int i = 0; i < this.swatch.length; i++) {
          Button b = this.swatch[i];
          int c = 0xFF000000 | MenuTheme.SETUP_COLOURS[i];
@@ -205,6 +220,49 @@ public class ColourSetupScreen extends Screen {
       g.fill(x + 192, py + 31, x + 200, py + 37, 0xFFFFFFFF);
       g.fill(x + 212, py + 33, x + 244, py + 35, 0xFF3A3A44);
       g.fill(x + 212, py + 33, x + 232, py + 35, accent);
+   }
+
+   private final long openedAt = System.currentTimeMillis();
+
+   /** Glass / Graphite: round swatches, sharp labels and a preview made of the same rounded parts as the menu. */
+   private void renderLab(GuiGraphics g, int left, int top, int accent, int hover) {
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      com.astra.gui.lab.Lab.begin(g);
+      for (int i = 0; i < this.swatch.length; i++) {
+         Button b = this.swatch[i];
+         int c = 0xFF000000 | MenuTheme.SETUP_COLOURS[i];
+         float cx = b.getX() + b.getWidth() / 2.0F;
+         float cy = b.getY() + b.getHeight() / 2.0F;
+         float r = Math.min(b.getWidth(), b.getHeight()) / 2.0F - 3.0F;
+         if (this.rgb == MenuTheme.SETUP_COLOURS[i]) {
+            com.astra.gui.lab.Lab.border(cx - r - 2.5F, cy - r - 2.5F, 2.0F * r + 5.0F, 2.0F * r + 5.0F, r + 2.5F, 1.5F, d.text, d.text);
+         }
+
+         com.astra.gui.lab.Lab.rect(cx - r, cy - r, 2.0F * r, 2.0F * r, r, c);
+      }
+
+      int ry = this.top() + 94;
+      int x = left + 12;
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 7.0F, "Hex", x, ry + 8.0F, d.muted);
+      String[] names = {"R", "G", "B"};
+      for (int i = 0; i < 3; i++) {
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 7.0F, names[i], x + 98 + i * 56, ry + 8.0F, d.muted);
+      }
+
+      int py = top + 128;
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 6.5F, "PREVIEW", x, py - 6.0F, d.muted);
+      float pw = left + PW - 12 - x;
+      LabUi.card(x, py, pw, 50.0F, 0.0F);
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.BOLD, 9.0F, "Astra Client", x + 8.0F, py + 12.0F, accent);
+      com.astra.gui.lab.Lab.rect(x + 8.0F, py + 26.0F, 76.0F, 16.0F, 8.0F, accent);
+      LabUi.centered(com.astra.gui.lab.Lab.SEMIBOLD, 7.0F, "Button", x + 46.0F, py + 34.0F, this.light(accent) ? 0xFF101014 : 0xFFFFFFFF);
+      com.astra.gui.lab.Lab.rect(x + 92.0F, py + 26.0F, 68.0F, 16.0F, 8.0F, hover);
+      LabUi.centered(com.astra.gui.lab.Lab.SEMIBOLD, 7.0F, "Hovered", x + 126.0F, py + 34.0F, this.light(hover) ? 0xFF101014 : 0xFFFFFFFF);
+      com.astra.gui.lab.Lab.rect(x + 172.0F, py + 28.0F, 26.0F, 13.0F, 6.5F, accent);
+      com.astra.gui.lab.Lab.rect(x + 186.0F, py + 30.0F, 9.0F, 9.0F, 4.5F, 0xFFFFFFFF);
+      com.astra.gui.lab.Lab.rect(x + 206.0F, py + 33.0F, 40.0F, 3.0F, 1.5F, d.trackOff);
+      com.astra.gui.lab.Lab.rect(x + 206.0F, py + 33.0F, 26.0F, 3.0F, 1.5F, accent);
+      com.astra.gui.lab.Lab.end();
    }
 
    private boolean light(int argb) {

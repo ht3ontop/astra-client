@@ -113,7 +113,7 @@ public final class Modules {
 
    /** Every client tick. */
    public static void tick(Minecraft mc) {
-      while (zoomKey != null && zoomKey.consumeClick()) {
+      while (zoomKey != null && com.astra.KeyCombo.consumeClick(zoomKey)) {
          if (Effects.zoomToggle) {
             zoomLatched = !zoomLatched;
          }
@@ -416,20 +416,13 @@ public final class Modules {
       return name.copy().append(net.minecraft.network.chat.Component.literal(" " + e.getLatency() + "ms").setStyle(net.minecraft.network.chat.Style.EMPTY.withColor(pingColour(e.getLatency()))));
    }
 
-   /** Nametags: health and ping behind other players' names. */
+   /** Nametags: ping behind other players' names. */
    public static net.minecraft.network.chat.Component nametagExtras(net.minecraft.network.chat.Component name, net.minecraft.world.entity.LivingEntity p) {
-      if (!Effects.nametagHealth && !Effects.nametagPing || name == null) {
+      if (!Effects.nametagPing || name == null) {
          return name;
       }
 
       net.minecraft.network.chat.MutableComponent out = name.copy();
-      if (Effects.nametagHealth) {
-         float hp = p.getHealth() + p.getAbsorptionAmount();
-         float k = Math.max(0.0F, Math.min(1.0F, p.getHealth() / Math.max(1.0F, p.getMaxHealth())));
-         int col = k > 0.6F ? 0x55FF7A : k > 0.3F ? 0xFFE04A : 0xFF5555;
-         out.append(net.minecraft.network.chat.Component.literal(String.format(java.util.Locale.ROOT, " %.1f❤", hp / 2.0F)).setStyle(net.minecraft.network.chat.Style.EMPTY.withColor(col)));
-      }
-
       Minecraft mc = Minecraft.getInstance();
       if (Effects.nametagPing && mc.getConnection() != null) {
          PlayerInfo e = mc.getConnection().getPlayerInfo(p.getUUID());

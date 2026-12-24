@@ -129,7 +129,7 @@ public class StudioClient implements ClientModInitializer {
          restoreAfterStart(client);
          BreakColor.tick();
 
-         while (openMenuKey.consumeClick()) {
+         while (com.astra.KeyCombo.consumeClick(openMenuKey)) {
             if (AccessControl.recheck()) {
                if (!packsRegistered) {
                   unlock(client);

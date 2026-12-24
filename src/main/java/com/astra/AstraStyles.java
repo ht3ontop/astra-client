@@ -30,7 +30,7 @@ import net.fabricmc.loader.api.FabricLoader;
  * (medc_data/styles/obsidian, crystal, ... lever). Whatever is in them is downloaded here
  * (config/astra/astra_styles/<kind>/) and listed in that kind's styles - files taken away on the
  * server go away here too. A .png is one picture (the texture of that thing), a .zip a resource pack.
- * Runs in the background: at start, every 10 minutes and when the menu opens.
+ * Runs in the background when the menu opens, then every 10 minutes in a world (never at game start).
  */
 public final class AstraStyles {
    private static final Pattern NAME = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9 _()+&'-]{0,60}$");
@@ -135,7 +135,18 @@ public final class AstraStyles {
    }
 
    /** Checks the server for new or removed styles (at most once a minute unless forced). */
+   /** The menu was opened this session: only then are the lists kept fresh in the background. */
+   private static volatile boolean used;
+
+   /** The 10-minute refresh in a world: only after the menu was opened (nothing is fetched for players who never look). */
+   public static void refreshIfUsed() {
+      if (used) {
+         refresh(true);
+      }
+   }
+
    public static void refresh(boolean force) {
+      used = true;
       long now = System.currentTimeMillis();
       if (busy || Backend.URL.isEmpty() || !force && now - last < 60000L) {
          return;
@@ -209,9 +220,15 @@ public final class AstraStyles {
                for (Path f : files.toList()) {
                   String local = k + "/" + f.getFileName();
                   if (!keep.contains(local)) {
-                     delete(f);
-                     sums.remove(local);
-                     changed = true;
+                     // A style that is in use can be locked (Windows): skip it this time instead of giving up on
+                     // the rest, which also lost the checksums and downloaded everything again next time.
+                     try {
+                        delete(f);
+                        sums.remove(local);
+                        changed = true;
+                     } catch (java.io.IOException ex) {
+                        AstraClient.LOGGER.info("Couldn't remove the old Astra style {}: {}", local, ex.toString());
+                     }
                   }
                }
             }

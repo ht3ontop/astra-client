@@ -1251,9 +1251,9 @@ public final class StylePreviews {
       for (String id : ids.split(",")) {
          String clean = id.startsWith("^") || id.startsWith("!") ? id.substring(1) : id;
          Cosmetics.Def def = Cosmetics.byId(clean);
-         if (def != null && def.wings()) {
-            // wings are wide: keep both tips on the card
-            scale = Math.min(scale, w * (ids.startsWith("!") ? 0.30F : 0.385F));
+         if (def != null && def.wings() && !ids.startsWith("!")) {
+            // wings are wide: keep both tips on the card (a close-up fits itself to the card)
+            scale = Math.min(scale, w * 0.385F);
          }
       }
 

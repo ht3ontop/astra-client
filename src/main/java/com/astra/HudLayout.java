@@ -29,7 +29,7 @@ public final class HudLayout {
       Map.entry("keyoverlay", "Keystrokes Overlay"), Map.entry("keyoverlay_mouse", "Keystrokes Overlay (mouse)"), Map.entry("cps", "CPS Counter"),
       Map.entry("reach_live", "Reach: distance"), Map.entry("reach_hit", "Reach: last hit"), Map.entry("reach_avg", "Reach: average"),
       Map.entry("pop_list", "Totem pops"), Map.entry("pop_panel", "Totem Pop Panel"), Map.entry("price_ping", "Price ping"), Map.entry("framemon", "Frame Monitor"), Map.entry("dirhud", "Direction HUD"), Map.entry("itemcounter", "Item Counter"),
-      Map.entry("targethud", "Target HUD"), Map.entry("combo", "Combo Counter"), Map.entry("cooldowns", "Cooldown HUD")
+      Map.entry("combo", "Combo Counter"), Map.entry("cooldowns", "Cooldown HUD")
    );
    private static final Map<String, float[]> POS = new HashMap<>();
    /** Where each element was drawn last frame (for the editor). */
@@ -53,6 +53,9 @@ public final class HudLayout {
          if (Files.isRegularFile(file())) {
             JsonObject o = JsonParser.parseString(Files.readString(file(), StandardCharsets.UTF_8)).getAsJsonObject();
             for (String k : o.keySet()) {
+               if ("targethud".equals(k)) {
+                  continue; // removed element (Target HUD): dropped from old layouts
+               }
                JsonObject p = o.getAsJsonObject(k);
                if (p.get("x").getAsFloat() >= 0.0F) {
                   POS.put(k, new float[]{p.get("x").getAsFloat(), p.get("y").getAsFloat()});
@@ -185,7 +188,6 @@ public final class HudLayout {
          case "sprintdisplay" -> com.astra.Group.MOD_SPRINT_DISPLAY;
          case "keyoverlay", "keyoverlay_mouse" -> com.astra.Group.MOD_KEY_OVERLAY;
          case "cps" -> com.astra.Group.MOD_CPS_COUNTER;
-         case "targethud" -> com.astra.Group.MOD_TARGET_HUD;
          case "combo" -> com.astra.Group.MOD_COMBO;
          case "cooldowns" -> com.astra.Group.MOD_COOLDOWN_HUD;
          case "reach_live", "reach_hit", "reach_avg" -> com.astra.Group.MOD_REACH_DISPLAY;

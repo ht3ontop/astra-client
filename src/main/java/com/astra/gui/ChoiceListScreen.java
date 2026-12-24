@@ -118,6 +118,12 @@ public class ChoiceListScreen extends Screen {
    @Override
    public void render(GuiGraphics ctx, int mx, int my, float delta) {
       super.render(ctx, mx, my, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         this.renderLab(ctx, mx, my);
+         return;
+      }
+
+      this.shownScroll = this.scroll;
       ctx.fill(0, 0, this.width, this.height, 0xB00B0D14);
       ctx.drawCenteredString(this.font, this.title, this.width / 2, 12, MenuTheme.text());
       String hint = "Click one to pick it";
@@ -194,6 +200,128 @@ public class ChoiceListScreen extends Screen {
       ctx.drawCenteredString(this.font, "Back", this.width / 2, by + 3, -1);
    }
 
+   private double shownScroll;
+   private final long openedAt = System.currentTimeMillis();
+
+   /** Glass / Graphite: one window, rounded tiles with the same animated icons, a glide when scrolling. */
+   private void renderLab(GuiGraphics ctx, int mx, int my) {
+      LabUi.frame();
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      float open = LabUi.ease((System.currentTimeMillis() - this.openedAt) / 280.0F);
+      this.shownScroll = com.astra.gui.lab.Lab.anim("choices:scroll", (float)this.scroll, 16.0F);
+      int cols = this.cols();
+      float gridW = cols * (TW + GAP) - GAP;
+      float wx = this.left() - 12.0F;
+      float ww = gridW + 24.0F;
+      int bottom = this.viewBottom();
+      int off = TOP - (int)Math.round(this.shownScroll);
+      int accent = 0xFF000000 | com.astra.MenuTheme.accent();
+      float t = (System.currentTimeMillis() % 2400L) / 2400.0F;
+      com.astra.gui.lab.Lab.begin(ctx);
+      LabUi.backdrop(this.width, this.height, open);
+      com.astra.gui.lab.Lab.alpha(open);
+      LabUi.window(wx, 4.0F, ww, this.height - 8.0F);
+      LabUi.centered(com.astra.gui.lab.Lab.BOLD, 10.0F, this.title.getString(), this.width / 2.0F, 15.0F, d.text);
+      LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 6.8F, "Click one to pick it", this.width / 2.0F, 26.0F, d.muted);
+      com.astra.gui.lab.Lab.clip(0.0F, TOP - 2, this.width, bottom - TOP + 2);
+      if (this.sectionY >= 0) {
+         float sy = off + this.sectionY + 5.0F;
+         com.astra.gui.lab.Lab.icon(com.astra.gui.lab.Icon.CUBE, this.width / 2.0F - 30.0F, sy, 8.0F, d.iconStroke, 0xFFE0B3FF);
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 7.5F, "3D effects", this.width / 2.0F - 22.0F, sy, 0xFFE0B3FF);
+      }
+
+      String hovered = null;
+      for (int[] tile : this.tiles) {
+         int i = tile[0];
+         int x = tile[1];
+         int y = off + tile[2];
+         if (y + TH < TOP - 2 || y > bottom) {
+            continue;
+         }
+
+         boolean sel = i == this.current;
+         boolean hov = mx >= x && mx < x + TW && my >= y && my < y + TH && my >= TOP && my < bottom;
+         if (hov) {
+            hovered = this.options[i].replace("\u2726", "").trim();
+         }
+
+         float hv = LabUi.hover("choice" + i, hov);
+         float r = Math.min(d.cardRadius * 0.5F, 12.0F);
+         float lift = hv * 1.5F;
+         com.astra.gui.lab.Lab.shadow(x, y - lift + (d.seeThrough ? 0.0F : 1.5F), TW, TH, r, 6.0F + hv * 4.0F, d.softShadow, d.seeThrough);
+         com.astra.gui.lab.Lab.rect(x, y - lift, TW, TH, r, sel ? d.selected : com.astra.gui.lab.Lab.mix(d.card, d.cardHover, hv), sel ? d.selectedLow : com.astra.gui.lab.Lab.mix(d.cardLow, d.cardHover, hv));
+         com.astra.gui.lab.Lab.border(x, y - lift, TW, TH, r, sel ? 1.5F : 1.0F, sel ? d.accent : com.astra.gui.lab.Lab.mix(d.cardLine, d.muted, hv * 0.4F), sel ? com.astra.gui.lab.Lab.fade(d.accent, 0.5F) : d.cardLineLow);
+      }
+
+      com.astra.gui.lab.Lab.unclip();
+      com.astra.gui.lab.Lab.end();
+      // the animated icons (shared with the Trails page)
+      ctx.enableScissor(0, TOP - 2, this.width, bottom);
+      for (int[] tile : this.tiles) {
+         int i = tile[0];
+         int x = tile[1];
+         int y = off + tile[2];
+         if (y + TH < TOP - 2 || y > bottom) {
+            continue;
+         }
+
+         String name = this.options[i].replace("\u2726", "").trim();
+         float lift = com.astra.gui.lab.Lab.anim("labui:h:choice" + i, 0.0F, 0.0F) * 1.5F;
+         float cx = x + TW / 2.0F;
+         float cy = y + 23.0F - lift;
+         float ti = (t + i * 0.137F) % 1.0F;
+         int rgb = accent & 0xFFFFFF;
+         if (isNone(name)) {
+            TrailsPanel.dot(ctx, cx, cy, 3.0F, 0.5F, 0x808090);
+         } else {
+            String icon = iconFor(name);
+            if (!icon.isEmpty()) {
+               TrailsPanel.icon(ctx, this.font, icon, cx, cy, 30.0F, ti, rgb);
+            } else {
+               TrailsPanel.dot(ctx, cx, cy, 30.0F * 0.42F, 0.10F + 0.06F * (float)Math.sin(ti * Math.PI * 2), rgb);
+               String ini = TrailsPanel.initials(name);
+               ctx.drawString(this.font, ini, Math.round(cx - this.font.width(ini) / 2.0F), Math.round(cy - 4), AstraScreen.withAlpha(rgb, 240), false);
+            }
+         }
+      }
+
+      ctx.disableScissor();
+      com.astra.gui.lab.Lab.begin(ctx);
+      com.astra.gui.lab.Lab.clip(0.0F, TOP - 2, this.width, bottom - TOP + 2);
+      for (int[] tile : this.tiles) {
+         int i = tile[0];
+         int x = tile[1];
+         int y = off + tile[2];
+         if (y + TH < TOP - 2 || y > bottom) {
+            continue;
+         }
+
+         String name = this.options[i].replace("\u2726", "").trim();
+         boolean sel = i == this.current;
+         float lift = com.astra.gui.lab.Lab.anim("labui:h:choice" + i, 0.0F, 0.0F) * 1.5F;
+         String shown = com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.MEDIUM, 7.0F, name, TW - 8.0F);
+         LabUi.centered(sel ? com.astra.gui.lab.Lab.SEMIBOLD : com.astra.gui.lab.Lab.MEDIUM, 7.0F, shown, x + TW / 2.0F, y + TH - 15.0F - lift, sel ? d.selectedText : d.text);
+         if (sel) {
+            float pw = 38.0F;
+            float px = x + (TW - pw) / 2.0F;
+            float py = y + TH - 10.0F - lift;
+            com.astra.gui.lab.Lab.rect(px, py, pw, 8.0F, 4.0F, 0x306BE38A);
+            com.astra.gui.lab.Lab.icon(com.astra.gui.lab.Icon.CHECK, px + 7.0F, py + 4.0F, 5.5F, d.iconStroke + 0.3F, 0xFF6BE38A);
+            com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 5.5F, "Picked", px + 12.0F, py + 4.0F, 0xFF6BE38A);
+         }
+      }
+
+      com.astra.gui.lab.Lab.unclip();
+      float view = bottom - TOP;
+      LabUi.scrollbar(wx + ww - 7.0F, TOP + 2.0F, view - 4.0F, (float)this.shownScroll, Math.max(0.0F, this.contentH - view), view);
+      if (hovered != null) {
+         LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 6.8F, hovered, this.width / 2.0F, bottom + 5.0F, d.muted);
+      }
+
+      LabUi.button("choices-back", "Back", com.astra.gui.lab.Icon.BACK, this.width / 2.0F - 45.0F, this.height - 19.0F, 90.0F, 15.0F, mx, my, false);
+      com.astra.gui.lab.Lab.end();
+   }
+
    @Override
    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent click, boolean doubled) {
       if (click.button() != 0) {
@@ -210,7 +338,7 @@ public class ChoiceListScreen extends Screen {
       }
 
       if (my >= TOP && my < this.viewBottom()) {
-         int off = TOP - (int)Math.round(this.scroll);
+         int off = TOP - (int)Math.round(this.shownScroll);
          for (int[] tile : this.tiles) {
             int x = tile[1];
             int y = off + tile[2];

@@ -355,11 +355,6 @@ final class EffectsPanel {
                   new EffectsPanel.Row("Nametag in F5", "See your own nametag (with its style, icon and song) over your head in third person")
                      .toggle(() -> Effects.ownNametag, v -> Effects.ownNametag = v)
                );
-            this.rows
-               .add(
-                  new EffectsPanel.Row("Custom title screen", "Astra's starry background and splash texts on the title screen. Off: Minecraft's own")
-                     .toggle(() -> Effects.customTitle, v -> Effects.customTitle = v)
-               );
             break;
          case EFFECTS_HANDS:
             EffectsPanel.Row main = new EffectsPanel.Row("Main hand", null);
@@ -1089,7 +1084,6 @@ final class EffectsPanel {
                .when(() -> Effects.handChams && Effects.handStyle != 0 && Effects.handStyle != 4));
             break;
          case MOD_NAMETAGS:
-            this.rows.add(new EffectsPanel.Row("Health", "Other players' health behind their name (green, yellow, red)").toggle(() -> Effects.nametagHealth, v -> Effects.nametagHealth = v));
             this.rows.add(new EffectsPanel.Row("Ping", "Their ping behind their name").toggle(() -> Effects.nametagPing, v -> Effects.nametagPing = v));
             this.rows.add(new EffectsPanel.Row("Your own nametag", "Switch on \"Nametag in F5\" under HUD to see yours"));
             this.rows.add(new EffectsPanel.Row("Custom look", "All nametags (players, mobs, armor stands) with your own size, height and background").toggle(() -> Effects.nametagStyle, v -> Effects.nametagStyle = v));
@@ -1484,6 +1478,19 @@ final class EffectsPanel {
             this.rows.add(new EffectsPanel.Row("  Height", "How tall the beams are")
                .slider(1.0, 12.0, 4.0, v -> Math.round(v) + " blocks", () -> Effects.lootBeamHeight, v -> Effects.lootBeamHeight = (int)Math.round(v)).when(() -> Effects.lootBeams));
             break;
+         case MOD_SILVER_MOMENT:
+            this.rows.add(new EffectsPanel.Row("Silver Moment", "After your own kill a wave runs out from the body and turns the world silver. You and your weapon keep your colours, then the colour flows back. Only you see it").toggle(() -> Effects.silverMoment, v -> Effects.silverMoment = v));
+            this.rows.add(new EffectsPanel.Row("  Length", "How long the world stays silver")
+               .slider(50.0, 200.0, 10.0, v -> String.format(java.util.Locale.ROOT, "%.1f s", 4.5 * v / 100.0), () -> Effects.silverLength, v -> Effects.silverLength = (int)Math.round(v)).when(() -> Effects.silverMoment));
+            this.rows.add(new EffectsPanel.Row("  Try it", "Plays it once in front of you").button("Play", () -> {
+               net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+               if (mc.player != null) {
+                  net.minecraft.world.phys.Vec3 look = mc.player.getLookAngle();
+                  com.astra.SilverMoment.start(mc.player.position().add(look.x * 4.0, 0.0, look.z * 4.0));
+                  mc.setScreen(null);
+               }
+            }).when(() -> Effects.silverMoment));
+            break;
          case MOD_SATURATION:
             this.rows.add(new EffectsPanel.Row("Color Saturation", "Makes the world more colourful or greyer. The HUD and menus keep their colours").toggle(() -> Effects.colorSaturationOn, v -> Effects.colorSaturationOn = v));
             this.rows.add(new EffectsPanel.Row("  Saturation", "0 % = black and white, 100 % = normal, 200 % = very colourful")
@@ -1508,9 +1515,6 @@ final class EffectsPanel {
                .slider(0.0, 150.0, 100.0, v -> Math.round(v) + " %", () -> Effects.fovFly, v -> Effects.fovFly = (int)Math.round(v)).when(() -> Effects.fovChanger));
             this.rows.add(new EffectsPanel.Row("  Bow", "The zoom while pulling a bow or crossbow")
                .slider(0.0, 150.0, 100.0, v -> Math.round(v) + " %", () -> Effects.fovBow, v -> Effects.fovBow = (int)Math.round(v)).when(() -> Effects.fovChanger));
-            break;
-         case MOD_TARGET_HUD:
-            this.rows.add(new EffectsPanel.Row("Target HUD", "Shows the player or mob you hit or look at: head, name, armour points and distance (health only for mobs). Move it in the HUD editor").toggle(() -> Effects.targetHud, v -> Effects.targetHud = v));
             break;
          case MOD_COMBO:
             this.rows.add(new EffectsPanel.Row("Combo Counter", "\"3 Combo\" under the crosshair while you keep hitting without getting hit (from 2 hits)").toggle(() -> Effects.comboCounter, v -> Effects.comboCounter = v));
@@ -1835,6 +1839,17 @@ final class EffectsPanel {
             this.rows.add(new EffectsPanel.Row("Item Shadows", "Bigger, darker shadows under items on the ground").toggle(() -> Effects.itemShadows, v -> Effects.itemShadows = v));
             this.rows.add(new EffectsPanel.Row("Size", "How big the shadow is").slider(0.0, 100.0, 5.0, d -> Math.round(d) + "%", () -> Effects.itemShadowSize, v -> Effects.itemShadowSize = (int)Math.round(v)));
             break;
+         case MOD_CRYSTAL_3D:
+            this.rows.add(new EffectsPanel.Row("3D Crystals", "End crystals in your hand, on the ground and in item frames are the real spinning crystal (the hotbar keeps the icon)").toggle(() -> Effects.crystal3d, v -> Effects.crystal3d = v));
+            break;
+         case MOD_ARMOR_GLINT:
+            this.rows.add(new EffectsPanel.Row("Blast Prot glint", "Armour and books with Blast Protection get a glint in this colour")
+               .toggle(() -> Effects.armorGlintBlast, v -> Effects.armorGlintBlast = v)
+               .swatch("Blast Prot colour", () -> Effects.armorGlintBlastColor, c -> Effects.armorGlintBlastColor = c & 0xFFFFFF));
+            this.rows.add(new EffectsPanel.Row("Prot glint", "Armour and books with Protection get a glint in this colour")
+               .toggle(() -> Effects.armorGlintProt, v -> Effects.armorGlintProt = v)
+               .swatch("Prot colour", () -> Effects.armorGlintProtColor, c -> Effects.armorGlintProtColor = c & 0xFFFFFF));
+            break;
          case MOD_TRIM_GLOW:
             this.rows.add(new EffectsPanel.Row("Trim Glow", "Armor trims shine at full brightness, even in the dark").toggle(() -> Effects.trimGlow, v -> Effects.trimGlow = v));
             break;
@@ -2071,8 +2086,11 @@ final class EffectsPanel {
 
       String effect = pk.equals("kill") ? Effects.killEffect.label : pk.equals("mace") || pk.equals("heavy") ? Effects.MACE_STYLES[Effects.maceStyle]
          : pk.equals("death") ? deathName : pk.equals("streak") ? Effects.killEffect.label : pk;
-      int rgb = pk.equals("kill") || pk.equals("death") || pk.equals("streak") ? Effects.killColor : pk.equals("pop") ? Effects.popChamsColor : pk.equals("render") ? com.astra.MenuTheme.accent() : Effects.maceColor;
-      GenPreview.draw(ctx, this.tr, pk.equals("death") || pk.equals("streak") ? "kill" : pk, effect, rgb & 0xFFFFFF, x0, y0, x1, y1, mx, my);
+      int rgb = pk.equals("kill") || pk.equals("death") || pk.equals("streak") ? Effects.killColor : pk.equals("pop") ? Effects.popChamsColor : pk.equals("render") ? Effects.glowColor : Effects.maceColor;
+      // Off: still shows what it would look like, dimmed, with an "Off" chip.
+      boolean off = pk.equals("render") ? !Effects.glowPlayers : pk.equals("pop") ? !Effects.popChams
+         : pk.equals("mace") ? !(Effects.maceRing || com.astra.styles.MaceEffect.valid(com.astra.styles.StyleFx.maceEffect)) : false;
+      GenPreview.draw(ctx, this.tr, pk.equals("death") || pk.equals("streak") ? "kill" : pk, effect, rgb & 0xFFFFFF, x0, y0, x1, y1, mx, my, off);
       if (pk.equals("streak")) {
          // The announcer right after the kill, counting up: Double Kill, Triple Kill, ...
          long ms = System.currentTimeMillis();
@@ -2291,7 +2309,10 @@ final class EffectsPanel {
          if (this.tr.width(lt) > labelRoom && labelRoom > 12) {
             lt = Component.literal(this.tr.plainSubstrByWidth(lt.getString(), labelRoom - this.tr.width("…")) + "…").withStyle(lt.getStyle());
          }
-         ctx.drawString(this.tr, lt, this.x + 6, ry + (rowH - 2 - 8) / 2, label, r.heading);
+         // No room at all (a narrow drawer, the controls reach the left edge): no name rather than one drawn over the buttons.
+         if (this.tr.width(lt) <= labelRoom) {
+            ctx.drawString(this.tr, lt, this.x + 6, ry + (rowH - 2 - 8) / 2, label, r.heading);
+         }
       }
 
       if (this.maxScroll > 0) {
@@ -2319,14 +2340,15 @@ final class EffectsPanel {
       } else if (this.message != null && System.currentTimeMillis() < this.messageUntil) {
          ctx.drawString(this.tr, Component.literal("✔ " + this.message).withStyle(ChatFormatting.GREEN), this.x + 2, footY, -1, false);
       } else {
-         ctx.drawString(
-            this.tr,
-            Component.literal("Changes apply instantly · hover a name for details").withStyle(ChatFormatting.DARK_GRAY),
-            this.x + 2,
-            footY,
-            -1,
-            false
-         );
+         // The long hint ran past the panel's right edge in narrow windows: the short one, or none.
+         String hint = "Changes apply instantly · hover a name for details";
+         if (this.tr.width(hint) > this.w - 4) {
+            hint = "Changes apply instantly";
+         }
+
+         if (this.tr.width(hint) <= this.w - 4) {
+            ctx.drawString(this.tr, Component.literal(hint).withStyle(ChatFormatting.DARK_GRAY), this.x + 2, footY, -1, false);
+         }
       }
 
       if (this.editing != null) {

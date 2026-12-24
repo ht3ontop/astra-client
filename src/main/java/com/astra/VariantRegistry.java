@@ -195,11 +195,11 @@ public final class VariantRegistry {
          packs.addAll(UserPacks.scan());
          packs.addAll(ExternalPack.scan(Minecraft.getInstance().getResourcePackDirectory()));
          packs.addAll(PublicPacks.scan());
-         packs.addAll(com.astra.styles.StyleCloud.looks());
+         packs.addAll(com.astra.styles.CloudLooks.looks());
       } else {
          packs.addAll(UserPacks.scan().stream().filter(p -> p.displayName.startsWith("Shared look")).toList());
          packs.addAll(PublicPacks.scan());
-         packs.addAll(com.astra.styles.StyleCloud.looks());
+         packs.addAll(com.astra.styles.CloudLooks.looks());
       }
 
       return packs;
@@ -211,12 +211,12 @@ public final class VariantRegistry {
          packs.addAll(UserPacks.scan());
          packs.addAll(ExternalPack.scan(Minecraft.getInstance().getResourcePackDirectory()));
          packs.addAll(PublicPacks.scan());
-         packs.addAll(com.astra.styles.StyleCloud.looks());
+         packs.addAll(com.astra.styles.CloudLooks.looks());
       } else {
          // Looks friends shared with a code still work without VIP.
          packs.addAll(UserPacks.scan().stream().filter(p -> p.displayName.startsWith("Shared look")).toList());
          packs.addAll(PublicPacks.scan());
-         packs.addAll(com.astra.styles.StyleCloud.looks());
+         packs.addAll(com.astra.styles.CloudLooks.looks());
       }
       packs.addAll(AstraStyles.packs());
       Variant.classicGlintPack = packs.stream().filter(p -> p.key.equals(ExternalPack.key("Classic Glint"))).findFirst().orElse(null);

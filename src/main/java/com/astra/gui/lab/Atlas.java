@@ -50,8 +50,20 @@ public final class Atlas implements AutoCloseable {
         dirty = false;
     }
 
+    /** Glyphs by (face, px, codepoint, subpixel) packed in a long: a lookup per drawn letter allocates nothing. */
+    private final LongMap<Sprite> glyphsFast = new LongMap<>();
+    private static final Sprite NONE = new Sprite(0, 0, 0, 0, 0, 0, 0, 0);
+
     Sprite glyph(Face face, int px, int codepoint, int sub) {
-        return glyphs.computeIfAbsent(new GlyphKey(face, px, codepoint, sub), k -> bakeGlyph(k));
+        long key = (long) face.id << 48 | (long) (px & 0xFFFF) << 32 | (long) (codepoint & 0x1FFFFF) << 8 | (sub & 0xFF);
+        Sprite s = glyphsFast.get(key);
+        if (s == null) {
+            s = glyphs.computeIfAbsent(new GlyphKey(face, px, codepoint, sub), k -> bakeGlyph(k));
+            // a full atlas gives null: not remembered, so a bigger atlas can try again
+            if (s == null && full) return null;
+            glyphsFast.put(key, s == null ? NONE : s);
+        }
+        return s == NONE ? null : s;
     }
 
     private final Map<Integer, Sprite[]> logos = new HashMap<>();
@@ -160,9 +172,15 @@ public final class Atlas implements AutoCloseable {
     static final class Face {
         private static final Map<String, Face> LOADED = new HashMap<>();
 
+        private static int nextId;
+        final int id = nextId++;
         final STBTTFontinfo info = STBTTFontinfo.create();
         private final ByteBuffer data; // STB reads from this buffer, so it has to stay reachable
         private final Map<Integer, Integer> glyphIds = new HashMap<>();
+        /** Advance + kerning in font units per (codepoint, next): STB's kerning lookup was the menu's top cost. */
+        private final LongMap<int[]> advances = new LongMap<>();
+        private final float[] scales = new float[256];
+        private int capUnits = Integer.MIN_VALUE;
 
         static Face load(String name) {
             return LOADED.computeIfAbsent(name, Face::new);
@@ -182,7 +200,10 @@ public final class Atlas implements AutoCloseable {
         }
 
         float scale(int px) {
-            return STBTruetype.stbtt_ScaleForMappingEmToPixels(info, px);
+            if (px <= 0 || px >= scales.length) return STBTruetype.stbtt_ScaleForMappingEmToPixels(info, px);
+            float f = scales[px];
+            if (f == 0f) scales[px] = f = STBTruetype.stbtt_ScaleForMappingEmToPixels(info, px);
+            return f;
         }
 
         int glyph(int codepoint) {
@@ -190,20 +211,86 @@ public final class Atlas implements AutoCloseable {
         }
 
         float advance(int px, int codepoint, int next) {
-            try (MemoryStack stack = MemoryStack.stackPush()) {
-                IntBuffer adv = stack.mallocInt(1), lsb = stack.mallocInt(1);
-                STBTruetype.stbtt_GetGlyphHMetrics(info, glyph(codepoint), adv, lsb);
-                int units = adv.get(0);
-                if (next != 0) units += STBTruetype.stbtt_GetGlyphKernAdvance(info, glyph(codepoint), glyph(next));
-                return units * scale(px);
+            long key = (long) codepoint << 32 | (next & 0xFFFFFFFFL);
+            int[] units = advances.get(key);
+            if (units == null) {
+                try (MemoryStack stack = MemoryStack.stackPush()) {
+                    IntBuffer adv = stack.mallocInt(1), lsb = stack.mallocInt(1);
+                    STBTruetype.stbtt_GetGlyphHMetrics(info, glyph(codepoint), adv, lsb);
+                    int u = adv.get(0);
+                    if (next != 0) u += STBTruetype.stbtt_GetGlyphKernAdvance(info, glyph(codepoint), glyph(next));
+                    units = new int[]{u};
+                }
+                advances.put(key, units);
             }
+            return units[0] * scale(px);
         }
 
         float capHeight(int px) {
-            try (MemoryStack stack = MemoryStack.stackPush()) {
-                IntBuffer x0 = stack.mallocInt(1), y0 = stack.mallocInt(1), x1 = stack.mallocInt(1), y1 = stack.mallocInt(1);
-                STBTruetype.stbtt_GetGlyphBox(info, glyph('H'), x0, y0, x1, y1);
-                return y1.get(0) * scale(px);
+            if (capUnits == Integer.MIN_VALUE) {
+                try (MemoryStack stack = MemoryStack.stackPush()) {
+                    IntBuffer x0 = stack.mallocInt(1), y0 = stack.mallocInt(1), x1 = stack.mallocInt(1), y1 = stack.mallocInt(1);
+                    STBTruetype.stbtt_GetGlyphBox(info, glyph('H'), x0, y0, x1, y1);
+                    capUnits = y1.get(0);
+                }
+            }
+            return capUnits * scale(px);
+        }
+    }
+
+    /** A small open-addressing long -> object map (no boxing on lookups). Render thread only. */
+    static final class LongMap<V> {
+        private long[] keys = new long[256];
+        private Object[] vals = new Object[256];
+        private int size;
+
+        LongMap() {
+            java.util.Arrays.fill(keys, -1L);
+        }
+
+        private static int slot(long k, int mask) {
+            long h = k * 0x9E3779B97F4A7C15L;
+            return (int) (h ^ h >>> 32) & mask;
+        }
+
+        @SuppressWarnings("unchecked")
+        V get(long k) {
+            int mask = keys.length - 1;
+            for (int i = slot(k, mask); ; i = i + 1 & mask) {
+                long x = keys[i];
+                if (x == k) return (V) vals[i];
+                if (x == -1L) return null;
+            }
+        }
+
+        void put(long k, V v) {
+            if ((size + 1) * 2 > keys.length) grow();
+            int mask = keys.length - 1;
+            for (int i = slot(k, mask); ; i = i + 1 & mask) {
+                long x = keys[i];
+                if (x == k) {
+                    vals[i] = v;
+                    return;
+                }
+                if (x == -1L) {
+                    keys[i] = k;
+                    vals[i] = v;
+                    size++;
+                    return;
+                }
+            }
+        }
+
+        @SuppressWarnings("unchecked")
+        private void grow() {
+            long[] ok = keys;
+            Object[] ov = vals;
+            keys = new long[ok.length * 2];
+            vals = new Object[ok.length * 2];
+            java.util.Arrays.fill(keys, -1L);
+            size = 0;
+            for (int i = 0; i < ok.length; i++) {
+                if (ok[i] != -1L) put(ok[i], (V) ov[i]);
             }
         }
     }

@@ -31,6 +31,9 @@ public class GlowFeature extends RenderLayer<AvatarRenderState, PlayerModel> imp
    private AvatarRenderState curState;
    private boolean curSlim;
 
+   /** When the Renders preview last drew your model (GenPreview). */
+   public static volatile long previewAt;
+
    public GlowFeature(RenderLayerParent<AvatarRenderState, PlayerModel> ctx) {
       super(ctx);
    }
@@ -81,10 +84,11 @@ public class GlowFeature extends RenderLayer<AvatarRenderState, PlayerModel> imp
       root.addOrReplaceChild("body", box(16, 16, -4, 0, -2, 8, 12, 4, chest), net.minecraft.client.model.geom.PartPose.ZERO);
       int aw = slim ? 3 : 4;
       float ay = slim ? 2.5F : 2.0F;
-      root.addOrReplaceChild("right_arm", box(40, 16, slim ? -2 : -3, -2, -2, aw, 12, 4, chest), net.minecraft.client.model.geom.PartPose.offset(-5.0F, ay, 0.0F));
-      root.addOrReplaceChild("left_arm", box(32, 48, -1, -2, -2, aw, 12, 4, chest), net.minecraft.client.model.geom.PartPose.offset(5.0F, ay, 0.0F));
-      root.addOrReplaceChild("right_leg", legs(0, 16, thigh, shin), net.minecraft.client.model.geom.PartPose.offset(-1.9F, 12.0F, 0.0F));
-      root.addOrReplaceChild("left_leg", legs(16, 48, thigh, shin), net.minecraft.client.model.geom.PartPose.offset(1.9F, 12.0F, 0.0F));
+      // Slim arms and the shins sit on free parts of the look textures (LookTex), so every face has its own edges there.
+      root.addOrReplaceChild("right_arm", box(slim ? LookTex.SLIM_RIGHT_U : 40, slim ? LookTex.SLIM_RIGHT_V : 16, slim ? -2 : -3, -2, -2, aw, 12, 4, chest), net.minecraft.client.model.geom.PartPose.offset(-5.0F, ay, 0.0F));
+      root.addOrReplaceChild("left_arm", box(slim ? LookTex.SLIM_LEFT_U : 32, slim ? LookTex.SLIM_LEFT_V : 48, -1, -2, -2, aw, 12, 4, chest), net.minecraft.client.model.geom.PartPose.offset(5.0F, ay, 0.0F));
+      root.addOrReplaceChild("right_leg", legs(0, 16, 0, LookTex.RIGHT_SHIN_V, thigh, shin), net.minecraft.client.model.geom.PartPose.offset(-1.9F, 12.0F, 0.0F));
+      root.addOrReplaceChild("left_leg", legs(16, 48, LookTex.LEFT_SHIN_U, LookTex.LEFT_SHIN_V, thigh, shin), net.minecraft.client.model.geom.PartPose.offset(1.9F, 12.0F, 0.0F));
       return net.minecraft.client.model.geom.builders.LayerDefinition.create(mesh, 64, 64).bakeRoot();
    }
 
@@ -94,10 +98,10 @@ public class GlowFeature extends RenderLayer<AvatarRenderState, PlayerModel> imp
    }
 
    /** A leg in two halves: the thigh (under the leggings) and the shin (under leggings / boots). */
-   private static net.minecraft.client.model.geom.builders.CubeListBuilder legs(int u, int v, float thigh, float shin) {
+   private static net.minecraft.client.model.geom.builders.CubeListBuilder legs(int u, int v, int su, int sv, float thigh, float shin) {
       return net.minecraft.client.model.geom.builders.CubeListBuilder.create().texOffs(u, v)
          .addBox(-2.0F, 0.0F, -2.0F, 4.0F, 6.0F, 4.0F, new net.minecraft.client.model.geom.builders.CubeDeformation(thigh))
-         .texOffs(u, v + 6)
+         .texOffs(su, sv)
          .addBox(-2.0F, 6.0F, -2.0F, 4.0F, 6.0F, 4.0F, new net.minecraft.client.model.geom.builders.CubeDeformation(shin));
    }
 
@@ -131,13 +135,16 @@ public class GlowFeature extends RenderLayer<AvatarRenderState, PlayerModel> imp
          return;
       }
 
-      if (!Effects.glowPlayers || Effects.glowStyle == Looks.OUTLINE) {
+      java.util.UUID owner = Emotes.STATE_OWNER.get(state);
+      Minecraft mc = Minecraft.getInstance();
+      boolean self = owner != null && mc.player != null && owner.equals(mc.player.getUUID());
+      // The Renders page's preview window: your model shows the look even with Renders or "Yourself" off.
+      boolean preview = self && mc.screen instanceof com.astra.gui.AstraScreen && System.currentTimeMillis() - previewAt < 300L;
+      if (!preview && !Effects.glowPlayers) {
          return;
       }
 
-      java.util.UUID owner = Emotes.STATE_OWNER.get(state);
-      Minecraft mc = Minecraft.getInstance();
-      if (owner == null || state.isInvisible || !Effects.glowSelf && mc.player != null && owner.equals(mc.player.getUUID())) {
+      if (owner == null || state.isInvisible || !preview && !Effects.glowSelf && self) {
          return;
       }
 
@@ -153,7 +160,7 @@ public class GlowFeature extends RenderLayer<AvatarRenderState, PlayerModel> imp
          return;
       }
 
-      Looks.playerShells(Effects.glowStyle, state.id, who != null ? Looks.health(who) : -1.0F, this);
+      Looks.playerShells(Effects.glowStyle, state.id, this);
       this.curQueue = null;
       this.curMatrices = null;
       this.curState = null;

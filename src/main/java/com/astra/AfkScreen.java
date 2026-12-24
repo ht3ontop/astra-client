@@ -127,6 +127,11 @@ public final class AfkScreen extends Screen {
    @Override
    public void render(GuiGraphics ctx, int mx, int my, float delta) {
       super.render(ctx, mx, my, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         this.renderLab(ctx);
+         return;
+      }
+
       Font font = this.font;
       float f = this.fade;
       int alpha = Math.max(4, Math.round(255 * f));
@@ -170,6 +175,49 @@ public final class AfkScreen extends Screen {
       String hint = "Press any key or move the mouse to come back";
       float pulse = 0.55F + 0.45F * (float)(0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 700.0));
       ctx.drawString(font, hint, cx - font.width(hint) / 2, this.height - 28, Math.max(4, Math.round(170 * f * pulse)) << 24 | 0xFFFFFF, false);
+   }
+
+   /** Glass / Graphite: a big sharp clock, an AFK pill, and you on a glass card. */
+   private void renderLab(GuiGraphics ctx) {
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      float f = this.fade;
+      float cx = this.width / 2.0F;
+      float cy = this.height / 2.0F;
+      Minecraft mc = this.minecraft;
+      com.astra.gui.lab.Lab.begin(ctx);
+      com.astra.gui.lab.Lab.alpha(f);
+      String clock = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
+      com.astra.gui.LabUi.centered(com.astra.gui.lab.Lab.BOLD, 40.0F, clock, cx, cy - 40.0F, d.text);
+      float tw = com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.BOLD, 7.0F, "AFK") + 18.0F;
+      com.astra.gui.lab.Lab.shadow(cx - tw / 2.0F, cy - 10.0F, tw, 14.0F, 7.0F, 8.0F, com.astra.gui.lab.Lab.fade(d.accent, 0.35F), false);
+      com.astra.gui.lab.Lab.rect(cx - tw / 2.0F, cy - 10.0F, tw, 14.0F, 7.0F, d.accent);
+      com.astra.gui.LabUi.centered(com.astra.gui.lab.Lab.BOLD, 7.0F, "AFK", cx, cy - 3.0F, d.knobOn);
+      long away = (System.currentTimeMillis() - this.awaySince) / 1000L;
+      String awayText = "Away for " + (away >= 3600 ? away / 3600 + "h " : "") + (away / 60 % 60) + "m " + String.format("%02d", away % 60) + "s";
+      com.astra.gui.LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 8.0F, awayText, cx, cy + 13.0F, d.muted);
+      float cw = 0.0F;
+      float cardX = 0.0F;
+      float cardY = cy + 28.0F;
+      String name = "";
+      String where = "";
+      boolean you = mc != null && mc.player != null;
+      if (you) {
+         name = mc.getUser().getName();
+         where = mc.getCurrentServer() != null ? mc.getCurrentServer().ip : "Singleplayer";
+         cw = Math.max(com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.SEMIBOLD, 8.0F, name), com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.MEDIUM, 7.0F, where)) + 44.0F;
+         cardX = cx - cw / 2.0F;
+         com.astra.gui.LabUi.window(cardX, cardY, cw, 30.0F);
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 8.0F, name, cardX + 32.0F, cardY + 10.5F, d.text);
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.0F, where, cardX + 32.0F, cardY + 20.5F, d.muted);
+      }
+
+      float pulse = 0.55F + 0.45F * (float)(0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 700.0));
+      com.astra.gui.lab.Lab.alpha(f * pulse);
+      com.astra.gui.LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 7.5F, "Press any key or move the mouse to come back", cx, this.height - 24.0F, d.text);
+      com.astra.gui.lab.Lab.end();
+      if (you) {
+         PlayerFaceRenderer.draw(ctx, mc.player.getSkin(), Math.round(cardX) + 9, Math.round(cardY) + 7, 16);
+      }
    }
 
    /** Game test: open it right away. */

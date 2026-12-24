@@ -315,6 +315,6 @@ final class Auras {
     }
 
     private static void vertex(PoseStack.Pose e, VertexConsumer vc, float x, float y, float z, int color, int light, float nx, float ny, float nz) {
-        vc.addVertex(e, x, y, z).setColor(color).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
+        com.astra.FastVerts.vertex(vc, e.pose(), x, y, z, color, 0.5f, 0.5f, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
     }
 }

@@ -17,12 +17,10 @@ import net.minecraft.client.multiplayer.ServerData;
  * Discord Rich Presence without any library: talks to the Discord app over its local pipe
  * (\\.\pipe\discord-ipc-N on Windows, $XDG_RUNTIME_DIR/discord-ipc-N elsewhere). Shows menu /
  * singleplayer / server, the player name and the play time. Reconnects when Discord starts later.
- * Big picture = the application icon (Discord accepts https image URLs here).
+ * No picture is sent: Discord shows the application's own icon (set in the Developer Portal) by itself.
  */
 public final class DiscordRpc {
    public static final String APP_ID = "1504406399114018886";
-   /** The application icon from the Developer Portal (works without uploading Art Assets). */
-   private static final String ICON = "https://cdn.discordapp.com/app-icons/" + APP_ID + "/671aa2f5619fb6374efa3680d97684e4.png?size=512";
    private static final long START = System.currentTimeMillis() / 1000L;
    private static volatile boolean enabled = true;
    private static volatile boolean connected;
@@ -189,10 +187,6 @@ public final class DiscordRpc {
       JsonObject ts = new JsonObject();
       ts.addProperty("start", START);
       a.add("timestamps", ts);
-      JsonObject assets = new JsonObject();
-      assets.addProperty("large_image", ICON);
-      assets.addProperty("large_text", "Astra " + version());
-      a.add("assets", assets);
       JsonArray buttons = new JsonArray();
       // Friends who don't know Astra yet: one click to the download page.
       JsonObject site = new JsonObject();

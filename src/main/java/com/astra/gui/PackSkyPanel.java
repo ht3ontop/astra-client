@@ -10,6 +10,10 @@ import net.minecraft.resources.Identifier;
 /** Pick a custom sky from your resource packs (OptiFine / MCPatcher / FabricSkyboxes skies). */
 final class PackSkyPanel extends PanelBase {
    private int scroll;
+   private final Glide glide = new Glide();
+   /** The list's scroll as drawn last frame (pixels), for the hover preview. */
+   private int drawnPx;
+
 
    PackSkyPanel(AstraScreen screen, Font font) {
       super(screen, font);
@@ -44,15 +48,19 @@ final class PackSkyPanel extends PanelBase {
 
       int visible = Math.max(1, (this.bottom - top - rowH) / rowH);
       this.scroll = Math.max(0, Math.min(this.scroll, skies.size() - visible));
-      for (int i = this.scroll; i < skies.size() && i < this.scroll + visible; i++) {
+      // Smooth scrolling: rows glide, cut off at the edges of the list.
+      int drawn = this.beginList(ctx, this.glide, this.scroll, rowH, top + rowH, top + rowH + visible * rowH);
+      this.drawnPx = drawn;
+      for (int i = drawn / rowH; i < skies.size() && i <= drawn / rowH + visible; i++) {
          PackSky.Sky s = skies.get(i);
-         int ry = top + rowH * (i - this.scroll + 1);
+         int ry = top + rowH + rowH * i - drawn;
          this.row(ctx, mx, my, ry, s.name(), s.format() + " · " + s.files().size() + " layer" + (s.files().size() == 1 ? "" : "s"), s.key().equals(sel) || sel == null && s.key().equals(act), () -> PackSky.select(s.key()));
       }
 
+      this.endList(ctx);
       if (skies.size() > visible) {
          int barH = Math.max(10, (this.bottom - top) * visible / skies.size());
-         int barY = top + (this.bottom - top - barH) * this.scroll / Math.max(1, skies.size() - visible);
+         int barY = top + (this.bottom - top - barH) * drawn / Math.max(1, (skies.size() - visible) * rowH);
          ctx.fill(this.x + this.w + 2, barY, this.x + this.w + 4, barY + barH, 0x80FFFFFF);
       }
    }
@@ -66,9 +74,9 @@ final class PackSkyPanel extends PanelBase {
          int rowH = 22;
          int first = this.listTop + rowH * 2;
          int visible = Math.max(1, (this.bottom - first + rowH) / rowH);
-         for (int i = this.scroll; i < skies.size() && i < this.scroll + visible; i++) {
-            int ry = first + rowH * (i - this.scroll);
-            if (over(mx, my, this.x, ry, this.w, 20)) {
+         for (int i = this.drawnPx / rowH; i < skies.size() && i <= this.drawnPx / rowH + visible; i++) {
+            int ry = first + rowH * i - this.drawnPx;
+            if (over(mx, my, this.x, ry, this.w, 20) && my >= first && my < first + visible * rowH) {
                show = skies.get(i);
             }
          }
@@ -82,7 +90,7 @@ final class PackSkyPanel extends PanelBase {
          }
       }
 
-      AstraScreen.round(ctx, this.x, top, this.w, h, MenuTheme.card());
+      roundBox(ctx, this.x, top, this.w, h, MenuTheme.card());
       Identifier tex = show == null ? null : PackSky.preview(show);
       if (tex != null) {
          ctx.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, tex, this.x + 2, top + 2, 0.0F, 0.0F, this.w - 4, h - 4, 192, 64, 192, 64);
@@ -98,7 +106,7 @@ final class PackSkyPanel extends PanelBase {
 
    private void row(GuiGraphics ctx, int mx, int my, int ry, String name, String info, boolean on, Runnable pick) {
       boolean hover = over(mx, my, this.x, ry, this.w, 20);
-      AstraScreen.round(ctx, this.x, ry, this.w, 20, on ? AstraScreen.withAlpha(MenuTheme.accent(), 100) : hover ? MenuTheme.cardHover() : MenuTheme.card());
+      roundBox(ctx, this.x, ry, this.w, 20, on ? AstraScreen.withAlpha(MenuTheme.accent(), 100) : hover ? MenuTheme.cardHover() : MenuTheme.card());
       this.text(ctx, this.fit(name, this.w / 2), this.x + 6, ry + 6, MenuTheme.text());
       this.text(ctx, this.fit(info, this.w / 2 - 80), this.x + this.w / 2, ry + 6, MenuTheme.subtext());
       if (on) {

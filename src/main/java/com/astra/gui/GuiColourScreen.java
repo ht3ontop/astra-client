@@ -301,6 +301,11 @@ public class GuiColourScreen extends AstraBaseScreen {
    @Override
    public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
       super.render(ctx, mouseX, mouseY, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         this.renderLab(ctx, mouseX, mouseY);
+         return;
+      }
+
       double time = Util.getMillis() / 1000.0;
       AstraScreen.round(ctx, 6, 6, this.width - 12, this.height - 12, com.astra.MenuTheme.panel());
       AstraScreen.outline(ctx, 6, 6, this.width - 12, this.height - 12, com.astra.MenuTheme.edge());
@@ -383,6 +388,93 @@ public class GuiColourScreen extends AstraBaseScreen {
          AstraScreen.round(ctx, sx, sy, 14, 13, PALETTE[i]);
          AstraScreen.outline(ctx, sx, sy, 14, 13, (PALETTE[i] & 16777215) == this.colours[this.editing] ? -1 : com.astra.MenuTheme.cardHover());
       }
+   }
+
+   private final long openedAt = System.currentTimeMillis();
+
+   /** Glass / Graphite: one window, pill buttons, round swatches and knobs; the preview and the colour fields are unchanged. */
+   private void renderLab(GuiGraphics ctx, int mouseX, int mouseY) {
+      LabUi.frame();
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      float k = LabUi.ease((System.currentTimeMillis() - this.openedAt) / 300.0F);
+      if (this.dirty) {
+         this.updatePreview();
+      }
+
+      com.astra.gui.lab.Lab.begin(ctx);
+      com.astra.gui.lab.Lab.alpha(k);
+      LabUi.window(6.0F, 6.0F, this.width - 12.0F, this.height - 12.0F);
+      LabUi.well(com.astra.gui.lab.Icon.PALETTE, 12.0F, 11.0F, 20.0F, false);
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.BOLD, 10.0F, "GUI colours", 38.0F, 17.0F, d.text);
+      float tw = com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.BOLD, 10.0F, "GUI colours");
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.5F, this.gradient ? "a gradient of two colours" : "one colour for the whole GUI", 44.0F + tw, 17.5F, d.muted);
+      int areaW = this.panelX - 24;
+      int areaH = this.height - 44 - 30;
+      float pr = Math.min(d.panelRadius * 0.5F, 12.0F);
+      com.astra.gui.lab.Lab.rect(12.0F, 34.0F, areaW, areaH, pr, d.panel, d.panelLow);
+      com.astra.gui.lab.Lab.border(12.0F, 34.0F, areaW, areaH, pr, 1.0F, d.panelLine, d.panelLineLow);
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.0F, "Colours every inventory, chest, button and the hotbar", 12.0F, this.height - 20.0F, d.muted);
+      for (GuiColourScreen.Btn b : this.buttons) {
+         boolean main = b.label().startsWith("\u2714");
+         String label = b.label().replaceFirst("^[^A-Za-z0-9]+", "").trim();
+         if (b.selected() && !main) {
+            com.astra.gui.lab.Lab.rect(b.x(), b.y(), b.w(), b.h(), Math.min(d.rowRadius, b.h() / 2.0F), d.selected, d.selectedLow);
+            com.astra.gui.lab.Lab.border(b.x(), b.y(), b.w(), b.h(), Math.min(d.rowRadius, b.h() / 2.0F), 1.2F, d.accent, com.astra.gui.lab.Lab.fade(d.accent, 0.5F));
+            LabUi.centered(com.astra.gui.lab.Lab.SEMIBOLD, 7.5F, label, b.x() + b.w() / 2.0F, b.y() + b.h() / 2.0F, d.selectedText);
+         } else {
+            LabUi.button("guicolour:" + b.label(), label, main ? com.astra.gui.lab.Icon.CHECK : null, b.x(), b.y(), b.w(), b.h(), mouseX, mouseY, main);
+         }
+      }
+
+      int c = 0xFF000000 | this.colours[this.editing];
+      com.astra.gui.lab.Lab.rect(this.svX, this.svY - 12.0F, 10.0F, 10.0F, 5.0F, c);
+      com.astra.gui.lab.Lab.border(this.svX, this.svY - 12.0F, 10.0F, 10.0F, 5.0F, 1.0F, d.text, d.text);
+      String label = (this.gradient ? "Colour " + (this.editing + 1) : "Colour") + String.format("  #%06X", this.colours[this.editing]);
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 7.0F, label, this.svX + 14.0F, this.svY - 7.0F, d.muted);
+      for (int i = 0; i < PALETTE.length; i++) {
+         float sx = this.svX + i % 12 * 16 + 7.0F;
+         float sy = this.palY + i / 12 * 15 + 6.5F;
+         boolean on = (PALETTE[i] & 16777215) == this.colours[this.editing];
+         if (on) {
+            com.astra.gui.lab.Lab.border(sx - 7.5F, sy - 7.5F, 15.0F, 15.0F, 7.5F, 1.5F, d.text, d.text);
+         }
+
+         com.astra.gui.lab.Lab.rect(sx - 5.5F, sy - 5.5F, 11.0F, 11.0F, 5.5F, PALETTE[i]);
+      }
+
+      com.astra.gui.lab.Lab.end();
+      if (this.preview != null) {
+         float s = Math.min((float)(areaW - 8) / this.bw, (float)(areaH - 8) / this.bh);
+         if (s > 1.0F) {
+            s = (float)Math.floor(s);
+         }
+
+         int dw = Math.round(this.bw * s);
+         int dh = Math.round(this.bh * s);
+         Gui.texture(ctx, PREVIEW_ID, 12 + (areaW - dw) / 2, 34 + (areaH - dh) / 2, dw, dh, this.bw, this.bh, -1);
+      }
+
+      if (this.gradient) {
+         int gx = this.svX + 120;
+         int gw = this.svW - 120;
+         for (int i = 0; i < gw; i++) {
+            ctx.fill(gx + i, this.svY - 11, gx + i + 1, this.svY - 3, 0xFF000000 | GuiThemes.mix(this.colours[0], this.colours[1], (float)i / (gw - 1)));
+         }
+      }
+
+      for (int i = 0; i < this.svW; i++) {
+         ctx.fillGradient(this.svX + i, this.svY, this.svX + i + 1, this.svY + this.svH, 0xFF000000 | Mth.hsvToRgb(this.hue, (float)i / (this.svW - 1), 1.0F), -16777216);
+         ctx.fill(this.svX + i, this.hueY, this.svX + i + 1, this.hueY + 6, 0xFF000000 | Mth.hsvToRgb((float)i / (this.svW - 1), 1.0F, 1.0F));
+      }
+
+      com.astra.gui.lab.Lab.begin(ctx);
+      int kx = this.svX + Math.round(this.sat * (this.svW - 1));
+      int ky = this.svY + Math.round((1.0F - this.val) * (this.svH - 1));
+      com.astra.gui.lab.Lab.border(kx - 3.5F, ky - 3.5F, 7.0F, 7.0F, 3.5F, 1.5F, 0xFFFFFFFF, 0xFFFFFFFF);
+      int hx = this.svX + Math.round(this.hue * (this.svW - 1));
+      com.astra.gui.lab.Lab.rect(hx - 4.0F, this.hueY - 1.0F, 8.0F, 8.0F, 4.0F, 0xFFFFFFFF);
+      com.astra.gui.lab.Lab.rect(hx - 2.5F, this.hueY + 0.5F, 5.0F, 5.0F, 2.5F, 0xFF000000 | Mth.hsvToRgb(this.hue, 1.0F, 1.0F));
+      com.astra.gui.lab.Lab.end();
    }
 
    @Override

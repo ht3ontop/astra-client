@@ -33,7 +33,7 @@ public final class EmotesExtra {
 
       return switch (id) {
          case "golem", "minime", "melt", "noodle", "helicopter", "zen", "chicken", "airguitar", "chill" -> true;
-         case "jellylegs", "tpanic", "balloon", "pancake", "owlhead", "windmill", "stilts", "dabspam", "sneeze", "crabrave" -> true;
+         case "jellylegs", "tpanic", "balloon", "owlhead", "windmill", "stilts", "dabspam", "sneeze" -> true;
          default -> false;
       };
    }
@@ -53,13 +53,11 @@ public final class EmotesExtra {
          case "jellylegs" -> jellyLegs(m, t, w);
          case "tpanic" -> tPanic(m, t, w);
          case "balloon" -> balloon(m, t, w);
-         case "pancake" -> pancake(m, t, w);
          case "owlhead" -> owlHead(m, t, w);
          case "windmill" -> windmill(m, t, w);
          case "stilts" -> stilts(m, t, w);
          case "dabspam" -> dabSpam(m, t, w);
          case "sneeze" -> sneeze(m, t, w);
-         case "crabrave" -> crab(m, t, w);
          default -> {
          }
       }
@@ -121,32 +119,52 @@ public final class EmotesExtra {
       scaleAbout(m, s, s, s);
    }
 
-   /** Melt: you sink into a puddle, wobble a bit and pop back up. */
-   private static void melt(PlayerModel m, float t, float w) {
-      float sy;
-      float sx;
-      if (t < 2.4F) {
-         float k = ease(t / 2.4F);
-         sy = 1.0F - 0.92F * k;
-         sx = 1.0F + 0.75F * k;
-         rot(m.rightArm, 1.0F, 0, 0, 0.9F * k);
-         rot(m.leftArm, 1.0F, 0, 0, -0.9F * k);
-         rot(m.head, 1.0F, 0.4F * k, 0, 0);
-      } else if (t < 4.2F) {
-         float wob = (float)Math.sin((t - 2.4F) * 9.0F) * 0.06F;
-         sy = 0.08F;
-         sx = 1.75F + wob;
-         rot(m.rightArm, 1.0F, 0, 0, 1.3F);
-         rot(m.leftArm, 1.0F, 0, 0, -1.3F);
+   /** How far Melt has gone at t seconds: 0 = standing, 1 = a puddle (the first-person camera sinks with it). */
+   public static float meltLevel(float t) {
+      if (t < 0.55F) {
+         return 0.0F;
+      } else if (t < 2.9F) {
+         return ease((t - 0.55F) / 2.35F);
+      } else if (t < 4.1F) {
+         return 1.0F;
       } else {
-         // Spring back: overshoot, then settle.
-         float k = Math.min(1.0F, (t - 4.2F) / 0.9F);
-         float spring = 1.0F - (float)(Math.cos(k * Math.PI * 2.5) * Math.exp(-k * 4.0));
-         sy = 0.08F + 0.92F * spring;
-         sx = 1.75F - 0.75F * spring;
-         rot(m.rightArm, 1.0F, 0, 0, -2.4F * (1.0F - k));
-         rot(m.leftArm, 1.0F, 0, 0, 2.4F * (1.0F - k));
+         return 1.0F - ease((t - 4.1F) / 1.05F);
       }
+   }
+
+   /**
+    * Melt: a shiver, then the knees buckle, the back and head slump, the arms droop at the elbows and the whole
+    * body sinks into a wobbling puddle on the spot (feet never leave the ground); then it pulls itself back up,
+    * stretches a bit too tall and settles into a normal stance before the emote ends.
+    */
+   private static void melt(PlayerModel m, float t, float w) {
+      float k = meltLevel(t);
+      // the joints give way first, the body squashes after them
+      float buckle = ease(Math.min(1.0F, k * 1.7F));
+      float squash = ease(Math.max(0.0F, (k - 0.15F) / 0.85F));
+      float shiver = t < 0.9F ? (float)Math.sin(t * 46.0F) * 0.035F * ease(t / 0.25F) * (1.0F - ease((t - 0.45F) / 0.4F)) : 0.0F;
+      float wob = (float)Math.sin(t * 5.3F) * 0.05F * squash + (float)Math.sin(t * 8.9F + 1.0F) * 0.025F * squash;
+      // reforming: a stretch upwards (5.0-5.5 s) and a small settle after it
+      float stretch = t > 4.75F && t < 5.65F ? (float)Math.sin(Math.PI * (t - 4.75F) / 0.9F) : 0.0F;
+      // knees forward and bent, so the feet stay put while the hips drop
+      float knee = 1.35F * buckle;
+      rot(m.rightLeg, w, -knee * 0.5F, 0.08F * buckle, 0.06F * buckle);
+      rot(m.leftLeg, w, -knee * 0.5F, -0.08F * buckle, -0.06F * buckle);
+      bends(m, -0.75F * buckle * w, -0.85F * buckle * w, knee * w, knee * w, 0.0F);
+      rot(m.body, w, 0.32F * buckle + shiver, 0.0F, wob * 0.6F);
+      rot(m.head, w, 0.55F * buckle - 0.25F * stretch, (float)Math.sin(t * 1.7F) * 0.12F * squash, -wob);
+      // arms hang loose and slide outwards as the body spreads
+      rot(m.rightArm, w, -0.25F * buckle, 0.0F, 0.18F + 0.55F * squash + shiver * 2.0F);
+      rot(m.leftArm, w, -0.25F * buckle, 0.0F, -0.18F - 0.55F * squash - shiver * 2.0F);
+      // the shoulders and head go forward with the slumping back
+      float lean = 2.2F * buckle;
+      m.head.z -= lean * w;
+      m.rightArm.z -= lean * 0.8F * w;
+      m.leftArm.z -= lean * 0.8F * w;
+      float drop = 12.0F * (1.0F - (float)Math.cos(knee * 0.5F));
+      lift(m, drop * w);
+      float sy = 1.0F - 0.82F * squash + 0.09F * stretch;
+      float sx = 1.0F + 0.85F * squash + wob - 0.05F * stretch;
       scaleAbout(m, 1.0F + (sx - 1.0F) * w, 1.0F + (sy - 1.0F) * w, 1.0F + (sx - 1.0F) * w);
    }
 
@@ -298,8 +316,8 @@ public final class EmotesExtra {
       Bend.set(m.rightPants, (0.6F + 0.5F * a) * w);
       Bend.set(m.leftLeg, (0.6F - 0.5F * a) * w);
       Bend.set(m.leftPants, (0.6F - 0.5F * a) * w);
-      rot(m.rightArm, w, -2.2F + 0.6F * b, 0, 0.5F + 0.4F * a);
-      rot(m.leftArm, w, -2.2F - 0.6F * a, 0, -0.5F - 0.4F * b);
+      rot(m.rightArm, w, -0.9F + 0.5F * b, 0, 1.15F + 0.35F * a);
+      rot(m.leftArm, w, -0.9F - 0.5F * a, 0, -1.15F - 0.35F * b);
       rot(m.body, w, 0.1F, 0, 0.12F * (float)Math.sin(t * 3.5));
       rot(m.head, w, 0, 0.25F * (float)Math.sin(t * 2.0), 0.2F * (float)Math.sin(t * 3.5 + 1));
       lift(m, (2.0F + 1.2F * Math.abs(a)) * w);
@@ -336,28 +354,6 @@ public final class EmotesExtra {
       rot(m.leftLeg, w, -0.25F * dangle, 0, -0.08F);
       rot(m.rightArm, w, 0.1F, 0, 0.35F + 0.1F * dangle);
       rot(m.leftArm, w, 0.1F, 0, -0.35F - 0.1F * dangle);
-   }
-
-   /** Pancake: squashed flat into the ground, then BOING back up (and again). */
-   private static void pancake(PlayerModel m, float t, float w) {
-      float c = t % 3.0F;
-      float flat;
-      if (c < 0.5F) {
-         flat = ease(c / 0.5F);
-      } else if (c < 1.6F) {
-         flat = 1.0F;
-      } else if (c < 2.4F) {
-         float k = (c - 1.6F) / 0.8F;
-         // Pops back with a wobble.
-         flat = (float)(Math.cos(k * Math.PI * 3.0) * Math.exp(-k * 4.0)) * (1.0F - k) * 0.6F;
-      } else {
-         flat = 0.0F;
-      }
-
-      float f = flat * w;
-      scaleAbout(m, 1.0F + 0.7F * f, Math.max(0.12F, 1.0F - 0.85F * f), 1.0F + 0.7F * f);
-      rot(m.rightArm, w, 0, 0, 0.2F + 1.2F * Math.max(0.0F, flat));
-      rot(m.leftArm, w, 0, 0, -0.2F - 1.2F * Math.max(0.0F, flat));
    }
 
    /** Owl Head: the body stays perfectly still, the head turns all the way round. */
@@ -436,31 +432,6 @@ public final class EmotesExtra {
       for (ModelPart p : new ModelPart[]{m.head, m.body, m.rightArm, m.leftArm}) {
          p.z -= 2.0F * choo * w;
       }
-   }
-
-   /** Crab Rave: claws up and snapping, legs wide, scuttling from side to side. */
-   private static void crab(PlayerModel m, float t, float w) {
-      float side = (float)Math.sin(t * 2.4);
-      float snap = (float)Math.abs(Math.sin(t * 9.0));
-      rot(m.rightArm, w, -2.6F, 0, 0.75F);
-      rot(m.leftArm, w, -2.6F, 0, -0.75F);
-      Bend.set(m.rightArm, (-1.0F - 0.8F * snap) * w);
-      Bend.set(m.rightSleeve, (-1.0F - 0.8F * snap) * w);
-      Bend.set(m.leftArm, (-1.0F - 0.8F * snap) * w);
-      Bend.set(m.leftSleeve, (-1.0F - 0.8F * snap) * w);
-      rot(m.rightLeg, w, 0, 0, 0.45F);
-      rot(m.leftLeg, w, 0, 0, -0.45F);
-      Bend.set(m.rightLeg, 0.6F * w);
-      Bend.set(m.leftLeg, 0.6F * w);
-      Bend.set(m.rightPants, 0.6F * w);
-      Bend.set(m.leftPants, 0.6F * w);
-      rot(m.body, w, 0.1F, 0, side * 0.12F);
-      rot(m.head, w, 0, side * 0.3F, 0);
-      for (ModelPart p : new ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) {
-         p.x += side * 3.0F * w;
-      }
-
-      lift(m, (2.5F + snap * 0.6F) * w);
    }
 
    // --- helpers -----------------------------------------------------------------------------------

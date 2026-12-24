@@ -167,6 +167,9 @@ public final class KillEffect {
             return;
         }
         Long hit = HITS.get(entity.getId());
+        if (hit != null && System.currentTimeMillis() - hit <= 5000L) {
+            com.astra.CombatTracker.externalKill(entity.getName().getString(), KillEffect.beforeDeath(entity.getName().getString(), entity.position()), entity.getBbHeight());
+        }
         com.astra.PvpFx.load();
         boolean streakOn = com.astra.PvpFx.streakStyle != 0;
         if (!KillEffect.valid(StyleFx.killEffect) && !StyleFx.killSound && !com.astra.PvpFx.deathOn() && !streakOn) {
@@ -323,6 +326,24 @@ public final class KillEffect {
             if (lower.contains("pop") || lower.contains("totem")) {
                 return;
             }
+            // Duel / practice servers (DuelPrac...): their own kill lines, also with a server prefix and in German.
+            com.astra.KillChat.Result kc = com.astra.KillChat.read(plain, me);
+            if (kc != null) {
+                if (kc.lost()) {
+                    streak = 0;
+                    return;
+                }
+                String who = kc.victim().isEmpty() || !TRAIL.containsKey(kc.victim()) ? KillEffect.lastHitName(kc.victim()) : kc.victim();
+                if (who == null || who.isEmpty()) {
+                    return;
+                }
+                if (HIT_NAMES.size() > 128) {
+                    HIT_NAMES.clear();
+                }
+                HIT_NAMES.put(who, System.currentTimeMillis());
+                KillEffect.chatKill(mc, who);
+                return;
+            }
             Matcher m = Pattern.compile("^(\\w{1,16}) (?:was|got|has been) .* by (\\w{1,16})").matcher(plain);
             if (!m.find()) {
                 return;
@@ -366,6 +387,34 @@ public final class KillEffect {
         }
     }
 
+    /** The player you hit last (within 10 s), or fallback when nobody. */
+    private static String lastHitName(String fallback) {
+        long now = System.currentTimeMillis();
+        String best = null;
+        long when = now - 10000L;
+        for (Map.Entry<String, Long> e : HIT_NAMES.entrySet()) {
+            if (e.getValue() > when) {
+                when = e.getValue();
+                best = e.getKey();
+            }
+        }
+        return best != null ? best : fallback;
+    }
+
+    /** A kill read from a server's own chat line: the player if they're still here, else where they were last seen. */
+    private static void chatKill(Minecraft mc, String victim) {
+        for (Player player : mc.level.players()) {
+            if (!player.getName().getString().equals(victim) || player == mc.player) continue;
+            HITS.put(player.getId(), System.currentTimeMillis());
+            KillEffect.onDeath((Entity)player);
+            return;
+        }
+        Vec3 at = KillEffect.beforeDeath(victim, null);
+        if (at != null) {
+            KillEffect.playOnce(-victim.hashCode(), at, victim, true);
+        }
+    }
+
     private static String argText(Object arg) {
         String string;
         if (arg instanceof Component) {
@@ -378,6 +427,9 @@ public final class KillEffect {
     }
 
     private static void playOnce(int id, Vec3 at, String name, boolean mine) {
+        if (mine) {
+            com.astra.CombatTracker.externalKill(name, at, 1.8F);
+        }
         StyleFx.load();
         if (!mine && com.astra.PvpFx.deathOn()) {
             long t0 = System.currentTimeMillis();
@@ -509,18 +561,8 @@ public final class KillEffect {
     }
 
     private static void spawn(ClientLevel world, ParticleOptions effect, double x, double y, double z, double vx, double vy, double vz) {
-        Minecraft mc = Minecraft.getInstance();
-        try {
-            Particle particle = ((com.astra.mixin.StyleParticleInvoker)mc.particleEngine).astraStyles$create(effect, x, y, z, vx, vy, vz);
-            if (particle != null) {
-                mc.particleEngine.add(particle);
-                return;
-            }
-        }
-        catch (RuntimeException runtimeException) {
-            // empty catch block
-        }
-        world.addParticle(effect, true, true, x, y, z, vx, vy, vz);
+        // Shows on every particle setting (Minimal too), see FxParticles.
+        com.astra.FxParticles.spawn(effect, x, y, z, vx, vy, vz);
     }
 
     private static void lightningWave(double x, double y, double z, int n) {

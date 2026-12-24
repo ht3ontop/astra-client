@@ -31,6 +31,10 @@ public class ItemScaleScreen extends AstraBaseScreen {
    private int top;
    private int rows;
    private int scroll;
+   private final Glide glide = new Glide();
+   /** The list's scroll as drawn this frame, in pixels. */
+   private int drawn;
+
    /** The slider being dragged: an item, or the "all items" slider (GLOBAL). */
    private Object dragging;
    private static final Object GLOBAL = new Object();
@@ -65,6 +69,13 @@ public class ItemScaleScreen extends AstraBaseScreen {
       this.x = (this.width - this.w) / 2;
       this.search = new EditBox(this.font, this.x + 1, 63, this.w - 92, 14, Component.literal("Search"));
       this.search.setMaxLength(40);
+      if (com.astra.gui.lab.Lab.on()) {
+         this.search.setBordered(false);
+         LabFields.mark(this.search);
+         this.search.setX(this.x + 5);
+         this.search.setY(66);
+      }
+
       this.search.setValue(this.query);
       this.search.setHint(Component.literal("Search an item… (e.g. totem, pearl)").withStyle(ChatFormatting.DARK_GRAY));
       this.search.setResponder(s -> {
@@ -126,16 +137,19 @@ public class ItemScaleScreen extends AstraBaseScreen {
          if (click.y() >= 62 && click.y() < 78 && click.x() >= this.x + this.w - 86 && click.x() < this.x + this.w) {
             this.onlyChanged = !this.onlyChanged;
             this.scroll = 0;
+            this.glide.jump(0);
+
             this.filter();
             return true;
          }
 
-         int r = (int)((click.y() - this.top) / ROW);
-         if (click.y() >= this.top && r < this.rows) {
-            int i = this.scroll + r;
+         // The same place the rows were drawn last frame (they glide when scrolled).
+         int r = (int)((click.y() - this.top + this.drawn) / ROW);
+         if (click.y() >= this.top && click.y() < this.top + this.rows * ROW) {
+            int i = r;
             if (i < this.list.size()) {
                Item item = this.list.get(i);
-               int y = this.top + r * ROW;
+               int y = this.top + r * ROW - this.drawn;
                // reset (the ↺ at the right end)
                if (click.x() >= this.x + this.w - 18 && click.x() < this.x + this.w && click.y() >= y && click.y() < y + ROW) {
                   ItemScale.set(item, 1.0F);
@@ -186,7 +200,7 @@ public class ItemScaleScreen extends AstraBaseScreen {
 
    @Override
    public boolean mouseScrolled(double mx, double my, double h, double v) {
-      this.scroll = Math.max(0, Math.min(this.scroll - (int)Math.signum(v) * 3, this.list.size() - this.rows));
+      this.scroll = Math.max(0, Math.min(this.scroll - (int)Math.signum(v) * 2, this.list.size() - this.rows));
       return true;
    }
 
@@ -201,6 +215,13 @@ public class ItemScaleScreen extends AstraBaseScreen {
    @Override
    public void render(GuiGraphics ctx, int mx, int my, float delta) {
       super.render(ctx, mx, my, delta);
+      // Smooth scrolling: the rows glide; clicks use the same drawn place.
+      this.drawn = this.glide.follow(this.scroll * ROW);
+      if (com.astra.gui.lab.Lab.on()) {
+         this.renderLab(ctx, mx, my, delta);
+         return;
+      }
+
       AstraScreen.round(ctx, this.x - 10, 8, this.w + 20, this.height - 16, MenuTheme.panel());
       AstraScreen.outline(ctx, this.x - 10, 8, this.w + 20, this.height - 16, MenuTheme.edge());
       ctx.drawCenteredString(this.font, Component.literal("Item Scale").withStyle(ChatFormatting.BOLD), this.width / 2, 18, 0xFFFFFFFF);
@@ -218,14 +239,14 @@ public class ItemScaleScreen extends AstraBaseScreen {
       ctx.drawCenteredString(this.font, this.onlyChanged ? "Changed ✔" : "Only changed", this.x + this.w - 43, 66, this.onlyChanged ? MenuTheme.accent() | 0xFF000000 : 0xFFE6E3EF);
       // the list
       ctx.enableScissor(this.x - 4, this.top, this.x + this.w + 4, this.top + this.rows * ROW);
-      for (int r = 0; r < this.rows; r++) {
-         int i = this.scroll + r;
+      for (int r = 0; r <= this.rows; r++) {
+         int i = this.drawn / ROW + r;
          if (i >= this.list.size()) {
             break;
          }
 
          Item item = this.list.get(i);
-         int y = this.top + r * ROW;
+         int y = this.top + i * ROW - this.drawn;
          boolean hover = mx >= this.x && mx < this.x + this.w && my >= y && my < y + ROW;
          if (hover) {
             AstraScreen.round(ctx, this.x - 2, y, this.w + 4, ROW - 1, 0x22FFFFFF);
@@ -247,7 +268,7 @@ public class ItemScaleScreen extends AstraBaseScreen {
       if (this.list.size() > this.rows) {
          int trackH = this.rows * ROW;
          int barH = Math.max(12, trackH * this.rows / this.list.size());
-         int barY = this.top + (trackH - barH) * this.scroll / Math.max(1, this.list.size() - this.rows);
+         int barY = this.top + (trackH - barH) * this.drawn / Math.max(1, (this.list.size() - this.rows) * ROW);
          ctx.fill(this.x + this.w + 6, barY, this.x + this.w + 8, barY + barH, 0x80FFFFFF);
       }
 
@@ -258,6 +279,84 @@ public class ItemScaleScreen extends AstraBaseScreen {
       boolean back = my >= this.height - 28 && my < this.height - 10 && Math.abs(mx - this.width / 2.0) < 45.0;
       MenuTheme.drawGlass(ctx, this.width / 2 - 45, this.height - 28, 90, 18, back, true, false);
       ctx.drawCenteredString(this.font, "Done", this.width / 2, this.height - 23, 0xFFFFFFFF);
+   }
+
+   private final long openedAt = System.currentTimeMillis();
+
+   private void labSlider(int sx, int y, float v, boolean hot) {
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      int k = knob(v, sx);
+      com.astra.gui.lab.Lab.rect(sx, y + 8.5F, SLIDER_W, 3.0F, 1.5F, d.trackOff);
+      com.astra.gui.lab.Lab.rect(sx, y + 8.5F, Math.max(3, k - sx), 3.0F, 1.5F, d.accent);
+      int one = knob(1.0F, sx);
+      com.astra.gui.lab.Lab.rect(one - 0.5F, y + 6.0F, 1.0F, 8.0F, 0.5F, com.astra.gui.lab.Lab.fade(d.text, 0.45F));
+      float r = hot ? 5.0F : 4.0F;
+      com.astra.gui.lab.Lab.rect(k - r, y + 10.0F - r, 2.0F * r, 2.0F * r, r, d.knobOn);
+      String text = String.format(Locale.ROOT, "%.2fx", v);
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 7.0F, text, sx + SLIDER_W + 8, y + 10.0F, Math.abs(v - 1.0F) < 0.001F ? d.muted : d.text);
+   }
+
+   /** Glass / Graphite: one window, rounded rows and round sliders. */
+   private void renderLab(GuiGraphics ctx, int mx, int my, float delta) {
+      LabUi.frame();
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      float k = LabUi.ease((System.currentTimeMillis() - this.openedAt) / 300.0F);
+      int sx = this.sliderX();
+      com.astra.gui.lab.Lab.begin(ctx);
+      com.astra.gui.lab.Lab.alpha(k);
+      LabUi.window(this.x - 10.0F, 8.0F, this.w + 20.0F, this.height - 16.0F);
+      LabUi.heading(this.width / 2.0F, 22.0F, "Item Scale", "How big dropped items are in the world");
+      LabUi.card(this.x - 2.0F, 39.0F, this.w + 4.0F, 20.0F, 0.0F);
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 7.5F, "All items", this.x + 4.0F, 49.0F, d.text);
+      this.labSlider(sx, 39, Effects.itemScaleGlobal, this.dragging == GLOBAL);
+      LabUi.field(this.x, 61.0F, this.w - 90.0F, 18.0F, this.search.isFocused());
+      LabUi.button("itemscale-only", this.onlyChanged ? "Changed" : "Only changed", this.onlyChanged ? com.astra.gui.lab.Icon.CHECK : null, this.x + this.w - 86.0F, 61.0F, 86.0F, 18.0F, mx, my, this.onlyChanged);
+      com.astra.gui.lab.Lab.clip(this.x - 4, this.top, this.w + 8, this.rows * ROW);
+      for (int r = 0; r <= this.rows; r++) {
+         int i = this.drawn / ROW + r;
+         if (i >= this.list.size()) {
+            break;
+         }
+
+         Item item = this.list.get(i);
+         int y = this.top + i * ROW - this.drawn;
+         boolean hover = mx >= this.x && mx < this.x + this.w && my >= y && my < y + ROW;
+         float hv = LabUi.hover("iscale" + i, hover);
+         com.astra.gui.lab.Lab.rect(this.x - 2.0F, y + 0.5F, this.w + 4.0F, ROW - 1.0F, Math.min(d.rowRadius, (ROW - 1) / 2.0F), com.astra.gui.lab.Lab.fade(d.cardHover, 0.35F + 0.65F * hv));
+         ItemStack stack = new ItemStack(item);
+         String name = com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.MEDIUM, 7.5F, stack.getHoverName().getString(), sx - this.x - 34.0F);
+         boolean changed = ItemScale.SIZES.containsKey(ItemScale.id(item));
+         com.astra.gui.lab.Lab.text(changed ? com.astra.gui.lab.Lab.SEMIBOLD : com.astra.gui.lab.Lab.MEDIUM, 7.5F, name, this.x + 24.0F, y + ROW / 2.0F, changed ? d.text : d.muted);
+         this.labSlider(sx, y + 1, ItemScale.of(item), this.dragging == item);
+         if (changed) {
+            boolean rh = hover && mx >= this.x + this.w - 18;
+            com.astra.gui.lab.Lab.icon(com.astra.gui.lab.Icon.REFRESH, this.x + this.w - 9.0F, y + ROW / 2.0F, 7.0F, d.iconStroke, rh ? d.text : d.muted);
+         }
+      }
+
+      com.astra.gui.lab.Lab.unclip();
+      if (this.list.size() > this.rows) {
+         LabUi.scrollbar(this.x + this.w + 5.0F, this.top, this.rows * ROW, this.drawn / (float)ROW, this.list.size() - this.rows, this.rows);
+      }
+
+      if (this.list.isEmpty()) {
+         LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 7.5F, this.onlyChanged ? "No item has its own size yet" : "Nothing found", this.width / 2.0F, this.top + 24.0F, d.muted);
+      }
+
+      LabUi.button("itemscale-done", "Done", null, this.width / 2.0F - 45.0F, this.height - 29.0F, 90.0F, 18.0F, mx, my, false);
+      com.astra.gui.lab.Lab.end();
+      this.search.render(ctx, mx, my, delta);
+      ctx.enableScissor(this.x - 4, this.top, this.x + this.w + 4, this.top + this.rows * ROW);
+      for (int r = 0; r <= this.rows; r++) {
+         int i = this.drawn / ROW + r;
+         if (i >= this.list.size()) {
+            break;
+         }
+
+         ctx.renderItem(new ItemStack(this.list.get(i)), this.x + 2, this.top + i * ROW - this.drawn + 3);
+      }
+
+      ctx.disableScissor();
    }
 
    @Override

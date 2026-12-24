@@ -335,7 +335,16 @@ public final class Social {
       }
 
       HttpRequest req = HttpRequest.newBuilder(URI.create(Backend.URL + "/api/social/shot/" + id)).timeout(Duration.ofSeconds(30L)).build();
-      Stats.HTTP.sendAsync(req, BodyHandlers.ofByteArray()).thenAccept(r -> {
+      Stats.HTTP.sendAsync(req, BodyHandlers.ofByteArray()).whenComplete((r, e) -> {
+         if (e != null) {
+            // a network hiccup: asked again in 15 s (it stayed blank until a restart)
+            CompletableFuture.delayedExecutor(15L, java.util.concurrent.TimeUnit.SECONDS).execute(() -> LOADING.remove(id));
+         }
+      }).thenAccept(r -> {
+         if (r.statusCode() != 200) {
+            return;
+         }
+
          try {
             BufferedImage img = ImageIO.read(new java.io.ByteArrayInputStream(r.body()));
             if (img == null) {
@@ -478,7 +487,9 @@ public final class Social {
             String why = reason(e);
             problem = why.contains("not registered") ? "Signing in to astra... (play on any server or world once if this stays)" : why;
             ready = false;
-            if (why.contains("not registered") && System.currentTimeMillis() - lastSignIn > 30000L) {
+            // (not when a registration was just sent, e.g. the one at start that is still on its way: no second one)
+            if (why.contains("not registered") && System.currentTimeMillis() - lastSignIn > 30000L
+               && System.currentTimeMillis() - Badges.lastRegisterAt() > 15000L) {
                lastSignIn = System.currentTimeMillis();
                Badges.registerNow();
             }
@@ -559,6 +570,11 @@ public final class Social {
 
    public static void toast(String title, String text) {
       Minecraft c = Minecraft.getInstance();
+      if (com.astra.gui.lab.Lab.on()) {
+         c.execute(() -> com.astra.gui.AstraToast.show(null, title, text));
+         return;
+      }
+
       c.execute(() -> SystemToast.add(
          c.getToastManager(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION, Component.literal("Astra · " + title), Component.literal(text)
       ));
@@ -567,6 +583,11 @@ public final class Social {
    /** Like toast, but a newer one with the same id replaces the shown one instead of piling up. */
    public static void toastOnce(SystemToast.SystemToastId id, String title, String text) {
       Minecraft c = Minecraft.getInstance();
+      if (com.astra.gui.lab.Lab.on()) {
+         c.execute(() -> com.astra.gui.AstraToast.show(id, title, text));
+         return;
+      }
+
       c.execute(() -> SystemToast.addOrUpdate(c.getToastManager(), id, Component.literal("Astra · " + title), Component.literal(text)));
    }
 
@@ -681,11 +702,17 @@ public final class Social {
       }
 
       Thread t = new Thread(() -> {
+         Socket up = null;
          try {
-            Socket up = tunnel("/relay/accept/" + conn);
+            up = tunnel("/relay/accept/" + conn);
             Socket world = new Socket(InetAddress.getLoopbackAddress(), lanPort);
             pipe(world, up);
          } catch (Exception e) {
+            // the world is gone (closed, LAN stopped): let go of the relay too, or the friend waits forever
+            if (up != null) {
+               closeQuietly(up);
+            }
+
             AstraClient.LOGGER.info("Couldn't let {} in: {}", who, e.getMessage());
          }
       }, "Astra host tunnel");

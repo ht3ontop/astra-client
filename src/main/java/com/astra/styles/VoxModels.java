@@ -84,9 +84,14 @@ public final class VoxModels {
     }
 
     public static void quads(PoseStack.Pose e, VertexConsumer vc, float[][] quads, float scale, int color, int light) {
+        org.joml.Matrix4f m = e.pose();
+        org.joml.Vector3f n = com.astra.FastVerts.nrm();
         for (float[] q : quads) {
+            // the normal once per quad and no new vectors per vertex (same maths as addVertex(e, ...) / setNormal(e, ...))
+            com.astra.FastVerts.normal(e, q[12], q[13], q[14], n);
+            float nx = n.x, ny = n.y, nz = n.z;
             for (int i = 0; i < 4; ++i) {
-                vc.addVertex(e, q[i * 3] * scale, q[i * 3 + 1] * scale, q[i * 3 + 2] * scale).setColor(color).setUv(i == 0 || i == 3 ? q[15] : q[17], i < 2 ? q[16] : q[18]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(e, q[12], q[13], q[14]);
+                com.astra.FastVerts.vertex(vc, m, q[i * 3] * scale, q[i * 3 + 1] * scale, q[i * 3 + 2] * scale, color, i == 0 || i == 3 ? q[15] : q[17], i < 2 ? q[16] : q[18], OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
             }
         }
     }
@@ -94,7 +99,7 @@ public final class VoxModels {
     public static void glow(PoseStack.Pose e, VertexConsumer vc, float[][] quads, float scale, int color) {
         for (float[] q : quads) {
             for (int i = 0; i < 4; ++i) {
-                vc.addVertex(e, q[i * 3] * scale, q[i * 3 + 1] * scale, q[i * 3 + 2] * scale).setColor(color).setUv(i == 0 || i == 3 ? q[15] : q[17], i < 2 ? q[16] : q[18]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0.0f, 1.0f, 0.0f);
+                com.astra.FastVerts.vertex(vc, e.pose(), q[i * 3] * scale, q[i * 3 + 1] * scale, q[i * 3 + 2] * scale, color, i == 0 || i == 3 ? q[15] : q[17], i < 2 ? q[16] : q[18], OverlayTexture.NO_OVERLAY, 0xF000F0, 0.0f, 1.0f, 0.0f);
             }
         }
     }
@@ -114,12 +119,12 @@ public final class VoxModels {
                 float s0 = (float)Math.sin(a0);
                 float c1 = (float)Math.cos(a1);
                 float s1 = (float)Math.sin(a1);
-                vc.addVertex(e, c0 * in, s0 * in, 0.0f).setColor(inner);
-                vc.addVertex(e, c0 * out, s0 * out, 0.0f).setColor(outer);
-                vc.addVertex(e, c1 * out, s1 * out, 0.0f).setColor(outer);
-                vc.addVertex(e, c0 * in, s0 * in, 0.0f).setColor(inner);
-                vc.addVertex(e, c1 * out, s1 * out, 0.0f).setColor(outer);
-                vc.addVertex(e, c1 * in, s1 * in, 0.0f).setColor(inner);
+                com.astra.FastVerts.pos(vc, e.pose(), c0 * in, s0 * in, 0.0f).setColor(inner);
+                com.astra.FastVerts.pos(vc, e.pose(), c0 * out, s0 * out, 0.0f).setColor(outer);
+                com.astra.FastVerts.pos(vc, e.pose(), c1 * out, s1 * out, 0.0f).setColor(outer);
+                com.astra.FastVerts.pos(vc, e.pose(), c0 * in, s0 * in, 0.0f).setColor(inner);
+                com.astra.FastVerts.pos(vc, e.pose(), c1 * out, s1 * out, 0.0f).setColor(outer);
+                com.astra.FastVerts.pos(vc, e.pose(), c1 * in, s1 * in, 0.0f).setColor(inner);
             }
         }
     }

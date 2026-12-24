@@ -105,6 +105,17 @@ public final class EmoteScreen extends Screen {
          this.hoverSince = now;
       }
 
+      if (com.astra.gui.lab.Lab.on()) {
+         this.renderLab(ctx, wheel, in, now, u, cx, cy);
+         boolean down = this.key > 0 && com.astra.compat.Keys.down(this.key);
+         if (this.keyWasDown && !down && this.key > 0) {
+            this.pick();
+         }
+
+         this.keyWasDown = down;
+         return;
+      }
+
       int accent = MenuTheme.accent();
       float w = 86.0F * u;
       float h = 104.0F * u;
@@ -161,6 +172,92 @@ public final class EmoteScreen extends Screen {
       }
 
       this.keyWasDown = down;
+   }
+
+   /** Glass / Graphite: rounded cards that grow smoothly under the mouse, a round middle with the name and page. */
+   private void renderLab(GuiGraphics ctx, Emotes.Emote[] wheel, float in, long now, float u, int cx, int cy) {
+      LabUi.frame();
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      float w = 86.0F * u;
+      float h = 104.0F * u;
+      float nameH = 17.0F * u;
+      float[][] rects = new float[Emotes.SLOTS][];
+      com.astra.gui.lab.Lab.begin(ctx);
+      com.astra.gui.lab.Lab.rect(0.0F, 0.0F, this.width, this.height, 0.0F, com.astra.gui.lab.Lab.fade(0x57000000, in));
+      com.astra.gui.lab.Lab.alpha(in);
+      for (int i = 0; i < Emotes.SLOTS; i++) {
+         float[] c = this.center(i, 0.9F + 0.1F * in);
+         boolean on = i == this.hovered;
+         float hv = com.astra.gui.lab.Lab.anim("emotewheel:" + i, on ? 1.0F : 0.0F, 16.0F);
+         float grow = 1.0F + 0.07F * hv;
+         float cw = w * grow;
+         float ch = h * grow;
+         float x1 = c[0] - cw / 2.0F;
+         float y1 = c[1] - ch / 2.0F;
+         rects[i] = new float[]{x1, y1, cw, ch, hv};
+         float r = Math.min(d.cardRadius * 0.5F, cw / 4.0F);
+         if (wheel[i] == null) {
+            com.astra.gui.lab.Lab.rect(x1, y1, cw, ch, r, com.astra.gui.lab.Lab.fade(d.card, 0.45F));
+            com.astra.gui.lab.Lab.border(x1, y1, cw, ch, r, 1.0F, com.astra.gui.lab.Lab.fade(d.cardLine, 0.4F), com.astra.gui.lab.Lab.fade(d.cardLineLow, 0.4F));
+            continue;
+         }
+
+         com.astra.gui.lab.Lab.shadow(x1, y1 + 2.0F, cw, ch, r, 10.0F, hv > 0.01F ? com.astra.gui.lab.Lab.mix(d.shadow, com.astra.gui.lab.Lab.fade(d.accent, 0.45F), hv) : d.shadow, false);
+         com.astra.gui.lab.Lab.rect(x1, y1, cw, ch, r, d.seeThrough ? com.astra.gui.lab.Lab.mix(0xB00C1220, 0xC8182233, hv) : com.astra.gui.lab.Lab.mix(d.panel, d.cardHover, hv), d.seeThrough ? 0xC0080C18 : d.panelLow);
+         com.astra.gui.lab.Lab.border(x1, y1, cw, ch, r, 1.0F + hv * 0.5F, com.astra.gui.lab.Lab.mix(d.windowLine, d.accent, hv), com.astra.gui.lab.Lab.mix(d.windowLineLow, d.accent, hv * 0.5F));
+      }
+
+      com.astra.gui.lab.Lab.end();
+      if (in > 0.6F) {
+         for (int i = 0; i < Emotes.SLOTS; i++) {
+            if (wheel[i] == null) {
+               continue;
+            }
+
+            float[] r = rects[i];
+            float playing = i == this.hovered ? (now - this.hoverSince) / 1000.0F : -1.0F;
+            EmoteThumbs.draw(ctx, wheel[i], Math.round(r[0]) + 3, Math.round(r[1]) + 3, Math.round(r[2]) - 6, Math.round(r[3] - nameH) - 3, playing);
+         }
+      }
+
+      com.astra.gui.lab.Lab.begin(ctx);
+      com.astra.gui.lab.Lab.alpha(in);
+      float ts = Math.max(6.0F, Math.min(8.0F, 8.0F * u));
+      for (int i = 0; i < Emotes.SLOTS; i++) {
+         if (wheel[i] == null) {
+            continue;
+         }
+
+         float[] r = rects[i];
+         String name = com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.SEMIBOLD, ts, wheel[i].name(), r[2] - 10.0F);
+         LabUi.centered(com.astra.gui.lab.Lab.SEMIBOLD, ts, name, r[0] + r[2] / 2.0F, r[1] + r[3] - nameH / 2.0F - 1.0F, com.astra.gui.lab.Lab.mix(d.muted, d.text, 0.5F + 0.5F * r[4]));
+      }
+
+      // the middle: a round disc with the emote's name (or "Emotes") and the page
+      String title = this.hovered >= 0 ? wheel[this.hovered].name() : "Emotes";
+      int pages = Emotes.usedPages();
+      float disc = 62.0F * Math.max(0.8F, u);
+      float big = Math.min(11.0F, 11.0F * Math.max(0.8F, u));
+      com.astra.gui.lab.Lab.shadow(cx - disc / 2.0F, cy - disc / 2.0F + 2.0F, disc, disc, disc / 2.0F, 14.0F, d.shadow, false);
+      com.astra.gui.lab.Lab.rect(cx - disc / 2.0F, cy - disc / 2.0F, disc, disc, disc / 2.0F, d.seeThrough ? 0xD00C1220 : d.window, d.seeThrough ? 0xE0080C18 : d.windowLow);
+      com.astra.gui.lab.Lab.border(cx - disc / 2.0F, cy - disc / 2.0F, disc, disc, disc / 2.0F, 1.0F, d.windowLine, d.windowLineLow);
+      String shown = com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.BOLD, big, title, Math.max(disc - 8.0F, 90.0F * u));
+      float tw = com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.BOLD, big, shown);
+      if (tw > disc - 8.0F) {
+         // a long name gets its own pill over the disc
+         com.astra.gui.lab.Lab.rect(cx - tw / 2.0F - 8.0F, cy - 9.0F - (pages > 1 ? 4.0F : 0.0F), tw + 16.0F, 18.0F, 9.0F, d.seeThrough ? 0xE00C1220 : d.window);
+      }
+
+      LabUi.centered(com.astra.gui.lab.Lab.BOLD, big, shown, cx, cy - (pages > 1 ? 4.0F : 0.0F), d.text);
+      if (pages > 1) {
+         LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 7.0F, (page + 1) + " / " + pages, cx, cy + 10.0F, d.muted);
+      }
+
+      String edit = pages > 1 ? "Scroll or arrow keys for more pages  -  change them in Astra > Wardrobe > Emotes" : "Change them in Astra > Wardrobe > Emotes";
+      float ew = com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.MEDIUM, 6.5F, edit) + 16.0F;
+      com.astra.gui.lab.Lab.rect(cx - ew / 2.0F, this.height - 19.0F, ew, 13.0F, 6.5F, d.seeThrough ? 0x900C1220 : com.astra.gui.lab.Lab.fade(d.window, 0.9F));
+      LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 6.5F, edit, cx, this.height - 12.5F, d.muted);
+      com.astra.gui.lab.Lab.end();
    }
 
    /** The page the wheel shows (kept for the next time it opens). */

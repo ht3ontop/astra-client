@@ -22,6 +22,8 @@ final class SoundsPanel extends PanelBase {
    private static String filter = "";
    private EditBox search;
    private int scroll;
+   private final Glide glide = new Glide();
+
    private String dragging;
    private int sliderX;
    private int sliderW;
@@ -37,6 +39,7 @@ final class SoundsPanel extends PanelBase {
       this.search.setResponder(s -> {
          query = s;
          this.scroll = 0;
+         this.glide.jump(0);
       });
    }
 
@@ -73,6 +76,7 @@ final class SoundsPanel extends PanelBase {
          this.button(ctx, fx, this.y + 20, bw, 16, f[0], mx, my, filter.equals(value), () -> {
             filter = value;
             this.scroll = 0;
+            this.glide.jump(0);
          });
          fx += bw + 3;
       }
@@ -94,10 +98,12 @@ final class SoundsPanel extends PanelBase {
       this.text(ctx, this.shown.size() + " sounds  ·  " + SoundVolumes.changedCount() + " changed  ·  drag a bar, right side = louder", this.x, this.bottom + 4, MenuTheme.subtext());
       this.sliderW = Math.min(160, this.w / 3);
       this.sliderX = this.x + this.w - this.sliderW - 56;
-      for (int i = 0; i < rows && this.scroll + i < this.shown.size(); i++) {
-         String id = this.shown.get(this.scroll + i);
-         int ry = top + i * ROW;
-         if (over(mx, my, this.x, ry, this.w, ROW)) {
+      // Smooth scrolling: rows glide, cut off at the edges of the list.
+      int drawn = this.beginList(ctx, this.glide, this.scroll, ROW, top, top + rows * ROW);
+      for (int i = drawn / ROW; i <= drawn / ROW + rows && i < this.shown.size(); i++) {
+         String id = this.shown.get(i);
+         int ry = top + i * ROW - drawn;
+         if (over(mx, my, this.x, ry, this.w, ROW) && this.inList(my)) {
             ctx.fill(this.x, ry, this.x + this.w, ry + ROW, 0x18FFFFFF);
          }
 
@@ -106,9 +112,9 @@ final class SoundsPanel extends PanelBase {
          this.text(ctx, this.fit(pretty(id), this.sliderX - this.x - 10), this.x + 2, ry + 4, nameColor);
          // Slider: 0 % at the left, 100 % at the middle mark, 200 % at the right.
          int sy = ry + 7;
-         AstraScreen.round(ctx, this.sliderX, sy, this.sliderW, 4, 0x50000000);
+         roundBox(ctx, this.sliderX, sy, this.sliderW, 4, 0x50000000);
          int fill = (int)(this.sliderW * v / 2.0F);
-         AstraScreen.round(ctx, this.sliderX, sy, Math.max(2, fill), 4, AstraScreen.withAlpha(MenuTheme.accent(), 220));
+         roundBox(ctx, this.sliderX, sy, Math.max(2, fill), 4, AstraScreen.withAlpha(MenuTheme.accent(), 220));
          ctx.fill(this.sliderX + this.sliderW / 2, sy - 2, this.sliderX + this.sliderW / 2 + 1, sy + 6, 0x90FFFFFF);
          ctx.fill(this.sliderX + fill - 2, sy - 3, this.sliderX + fill + 2, sy + 7, 0xFFFFFFFF);
          String pct = Math.round(v * 100.0F) + "%";
@@ -120,9 +126,10 @@ final class SoundsPanel extends PanelBase {
          this.button(ctx, this.x + this.w - 18, ry + 1, 16, ROW - 2, "▶", mx, my, false, () -> play(id));
       }
 
+      this.endList(ctx);
       if (this.shown.size() > rows) {
          int barH = Math.max(12, (this.bottom - top) * rows / this.shown.size());
-         int barY = top + (this.bottom - top - barH) * this.scroll / Math.max(1, this.shown.size() - rows);
+         int barY = top + (this.bottom - top - barH) * drawn / Math.max(1, (this.shown.size() - rows) * ROW);
          ctx.fill(this.x + this.w + 3, barY, this.x + this.w + 5, barY + barH, 0x80FFFFFF);
       }
    }
@@ -165,7 +172,7 @@ final class SoundsPanel extends PanelBase {
 
    @Override
    boolean scroll(double mx, double my, double amount) {
-      this.scroll = Math.max(0, this.scroll - (int)Math.signum(amount) * 3);
+      this.scroll = Math.max(0, this.scroll - (int)Math.signum(amount) * 2);
       return true;
    }
 }

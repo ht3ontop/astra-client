@@ -70,6 +70,35 @@ public final class AstraLaunch {
 
    /** One picture. t = seconds, progress 0..1 (the loading), fade 1 = fully there, 0 = gone (the fade out). */
    public static void render(GuiGraphics ctx, int w, int h, double t, float progress, float fade) {
+      render(ctx, w, h, t, progress, fade, progress >= 0.999F);
+   }
+
+   /** The start-up screen; done = loading finished. In the new menu look, else the older plain one. */
+   public static void render(GuiGraphics ctx, int w, int h, double t, float progress, float fade, boolean done) {
+      if (LaunchLook.ready()) {
+         LaunchLook.draw(ctx, w, h, t, progress, fade, done, false);
+         return;
+      }
+
+      renderPlain(ctx, w, h, t, progress, fade);
+   }
+
+   /** The resource pack reload screen in the new menu look (else the older one). */
+   public static void renderReload(GuiGraphics ctx, int w, int h, double t, float progress, float fade, boolean done) {
+      if (LaunchLook.ready()) {
+         LaunchLook.draw(ctx, w, h, t, progress, fade, done, true);
+         return;
+      }
+
+      renderReload(ctx, w, h, t, progress, fade);
+   }
+
+   /** What Minecraft paints its own loading screen with under ours: the same dark, so fading never shows its red. */
+   public static int backdropColor() {
+      return LaunchLook.ready() ? LaunchLook.backdrop() : 0xFF0B0820;
+   }
+
+   private static void renderPlain(GuiGraphics ctx, int w, int h, double t, float progress, float fade) {
       if (fade <= 0.001F) {
          return;
       }
@@ -154,7 +183,7 @@ public final class AstraLaunch {
     * Resource pack reloads (not the start-up): the night sky, the logo floating gently letter by letter, two lights
     * circling it, a smooth bar with a shine running over it and what is loading. t = seconds since this reload began.
     */
-   public static void renderReload(GuiGraphics ctx, int w, int h, double t, float progress, float fade) {
+   private static void renderReload(GuiGraphics ctx, int w, int h, double t, float progress, float fade) {
       if (fade <= 0.001F) {
          return;
       }

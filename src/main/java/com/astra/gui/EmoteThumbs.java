@@ -41,7 +41,6 @@ final class EmoteThumbs {
          case "golem" -> 1.1F;
          case "minime" -> 0.5F;
          case "shout" -> 2.3F;
-         case "trueheart" -> 1.5F;
          default -> Math.min(1.4F, e.seconds() * 0.4F);
       };
    }

@@ -472,6 +472,7 @@ public final class Profiles {
                }
             } catch (Exception e) {
                AstraClient.LOGGER.warn("Could not read saved configs", e);
+               AtomicIo.keepBroken(f);
             }
          }
       }

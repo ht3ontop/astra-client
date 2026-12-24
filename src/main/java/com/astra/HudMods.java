@@ -107,6 +107,9 @@ public final class HudMods {
       k("1", 416, 88, 321), k("2", 438, 88, 322), k("3", 460, 88, 323), new Key("Ent", 482, 88, 20, 42, 335),
       k("0", 416, 110, 42, 320), k(".", 460, 110, 330)
    };
+   /** The full keyboard (main block + numpad), joined once instead of every frame. */
+   private static final Key[] FULL = concat(MAIN, NUMPAD);
+
    private static final Key[] HOTBAR = {
       k("1", 0, 0, 49), k("2", 22, 0, 50), k("3", 44, 0, 51), k("4", 66, 0, 52), k("5", 88, 0, 53), k("6", 110, 0, 54), k("7", 132, 0, 55), k("8", 154, 0, 56), k("9", 176, 0, 57)
    };
@@ -121,7 +124,7 @@ public final class HudMods {
          case 1 -> MAIN;
          case 2 -> HOTBAR;
          case 3 -> TRYHARD;
-         default -> concat(MAIN, NUMPAD);
+         default -> FULL;
       };
    }
 
@@ -176,7 +179,25 @@ public final class HudMods {
 
    private static void key(GuiGraphics g, Font font, String label, boolean pressed, int x, int y, int w, int h) {
       int text = theme(g, pressed, x, y, w, h);
-      g.drawString(font, label, x + (w - font.width(label)) / 2, y + (h - 8) / 2, text, false);
+      net.minecraft.util.FormattedCharSequence seq = label(label);
+      g.drawString(font, seq, x + (w - font.width(seq)) / 2, y + (h - 8) / 2, text, false);
+   }
+
+   /**
+    * The key labels in display order, made once (drawString(String) runs the bidi reordering for every label every
+    * frame; with the full keyboard that was ~100 times a frame). Same result: it is what drawString(String) draws.
+    */
+   private static final java.util.Map<String, net.minecraft.util.FormattedCharSequence> LABELS = new java.util.HashMap<>();
+   private static net.minecraft.locale.Language labelsLang;
+
+   private static net.minecraft.util.FormattedCharSequence label(String s) {
+      net.minecraft.locale.Language lang = net.minecraft.locale.Language.getInstance();
+      if (lang != labelsLang) {
+         LABELS.clear();
+         labelsLang = lang;
+      }
+
+      return LABELS.computeIfAbsent(s, k -> lang.getVisualOrder(net.minecraft.network.chat.FormattedText.of(k)));
    }
 
    private static void keys(GuiGraphics ctx, Minecraft mc) {

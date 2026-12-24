@@ -19,13 +19,15 @@ import net.minecraft.client.gui.GuiGraphics;
 final class EffectGalleryPanel extends PanelBase {
    private static final String[] KILL_CATS = {"All", "Drawn", "Particles", "Winter", "Animations"};
    private static final String[] MACE_CATS = {"All", "Effects", "Animations"};
-   private static final String[] MACE_ICONS = {"ring", "freeze", "lightning", "blackhole", "meteor", "crater", "anime", "gravity", "shatter", "meteor", "damage"};
+   private static final String[] MACE_ICONS = {"ring", "freeze", "lightning", "blackhole", "meteor", "crater", "anime", "gravity", "shatter", "meteor", "damage", "moon"};
    private final boolean kill;
    private final TrailsPanel icons;
    private int cat;
    private String search = "";
    private net.minecraft.client.gui.components.EditBox box;
    private float scrollPx;
+   private final Glide glide = new Glide();
+
    private ColourPopup popup;
    private Slider drag;
 
@@ -147,6 +149,7 @@ final class EffectGalleryPanel extends PanelBase {
          case ANVIL -> "anvil";
          case TORNADO -> "tornado";
          case ICE_STATUE, FROST -> "freeze";
+         case OBSIDIAN_CUT -> "glasscut";
          case FIREWORK -> "p:burst:multi";
          case EXPLOSION -> "p:flash:FF8A2A";
          case BLOOD -> "p:fall:C81E2B";
@@ -405,10 +408,10 @@ final class EffectGalleryPanel extends PanelBase {
    }
 
    private void slider(GuiGraphics ctx, int x, int cy, int w, double min, double max, double snap, double value, DoubleConsumer set) {
-      AstraScreen.round(ctx, x, cy - 2, w, 4, 0x40FFFFFF);
+      roundBox(ctx, x, cy - 2, w, 4, 0x40FFFFFF);
       float f = (float)Math.max(0.0, Math.min(1.0, (value - min) / (max - min)));
-      AstraScreen.round(ctx, x, cy - 2, Math.max(4, Math.round(w * f)), 4, AstraScreen.withAlpha(MenuTheme.accent(), 230));
-      AstraScreen.round(ctx, x + Math.round(w * f) - 4, cy - 4, 8, 8, 0xFFFFFFFF);
+      roundBox(ctx, x, cy - 2, Math.max(4, Math.round(w * f)), 4, AstraScreen.withAlpha(MenuTheme.accent(), 230));
+      roundBox(ctx, x + Math.round(w * f) - 4, cy - 4, 8, 8, 0xFFFFFFFF);
       Slider s = new Slider(x, w, min, max, snap, set);
       this.hit(x - 4, cy - 7, w + 8, 14, () -> {
          this.drag = s;
@@ -444,6 +447,7 @@ final class EffectGalleryPanel extends PanelBase {
          if (!now.equals(this.search)) {
             this.search = now;
             this.scrollPx = 0.0F;
+            this.glide.jump(0);
          }
       }
 
@@ -459,12 +463,14 @@ final class EffectGalleryPanel extends PanelBase {
 
             boolean sel = this.cat == i;
             boolean hov = over(mx, my, cx, top, cw, 16);
-            AstraScreen.round(ctx, cx, top, cw, 16, sel ? AstraScreen.withAlpha(MenuTheme.accent(), 90) : hov ? 0x26FFFFFF : card());
+            roundBox(ctx, cx, top, cw, 16, sel ? AstraScreen.withAlpha(MenuTheme.accent(), 90) : hov ? 0x26FFFFFF : card());
             this.text(ctx, cats[i], cx + 6, top + 4, sel || hov ? MenuTheme.text() : MenuTheme.subtext());
             int idx = i;
             this.hit(cx, top, cw, 16, () -> {
                this.cat = idx;
                this.scrollPx = 0.0F;
+               this.glide.jump(0);
+
             });
             cx += cw + 3;
          }
@@ -481,11 +487,13 @@ final class EffectGalleryPanel extends PanelBase {
       int rows = (tiles.size() + cols - 1) / cols;
       int content = rows * rowH;
       this.scrollPx = Math.max(0.0F, Math.min(this.scrollPx, Math.max(0, content - gh)));
+      // Smooth scrolling: the tiles glide to the new place.
+      int drawnPx = this.glide.follow(Math.round(this.scrollPx));
       ctx.enableScissor(this.x - 2, gy, this.x + gw + 2, gy + gh);
       for (int i = 0; i < tiles.size(); i++) {
          Tile tile = tiles.get(i);
          int tx = this.x + (i % cols) * (ts + gap);
-         int ty = gy + (i / cols) * rowH - Math.round(this.scrollPx);
+         int ty = gy + (i / cols) * rowH - drawnPx;
          if (ty + rowH < gy || ty > gy + gh) {
             continue;
          }
@@ -495,16 +503,16 @@ final class EffectGalleryPanel extends PanelBase {
             hover = tile;
          }
 
-         AstraScreen.round(ctx, tx, ty, ts, ts, tile.selected ? AstraScreen.withAlpha(MenuTheme.accent(), 80) : hov ? 0x26FFFFFF : card());
+         roundBox(ctx, tx, ty, ts, ts, tile.selected ? AstraScreen.withAlpha(MenuTheme.accent(), 80) : hov ? 0x26FFFFFF : card());
          if (tile.selected) {
-            AstraScreen.outline(ctx, tx, ty, ts, ts, AstraScreen.withAlpha(MenuTheme.accent(), 230));
+            outlineBox(ctx, tx, ty, ts, ts, AstraScreen.withAlpha(MenuTheme.accent(), 230));
          }
 
          ctx.enableScissor(tx + 1, Math.max(ty + 1, gy), tx + ts - 1, Math.min(ty + ts - 1, gy + gh));
          this.tileIcon(ctx, tile, tx, ty, ts, t, rgb, hov || tile.selected);
          ctx.disableScissor();
          String label = this.fit(tile.name, ts + 2);
-         this.text(ctx, label, tx + (ts - this.font.width(label)) / 2, ty + ts + 2, tile.selected || hov ? MenuTheme.text() : MenuTheme.subtext());
+         this.textCentered(ctx, label, tx + (ts - this.font.width(label)) / 2, tx + (ts) / 2.0F, ty + ts + 2, tile.selected || hov ? MenuTheme.text() : MenuTheme.subtext());
          if (hov) {
             this.hit(tx, Math.max(ty, gy), ts, Math.min(ts, gy + gh - Math.max(ty, gy)), () -> tile.pick.run());
          }
@@ -517,8 +525,8 @@ final class EffectGalleryPanel extends PanelBase {
 
       if (content > gh) {
          int barH = Math.max(14, gh * gh / content);
-         int barY = gy + (gh - barH) * Math.round(this.scrollPx) / Math.max(1, content - gh);
-         AstraScreen.round(ctx, this.x + gw + 1, barY, 2, barH, AstraScreen.withAlpha(MenuTheme.accent(), 160));
+         int barY = gy + (gh - barH) * drawnPx / Math.max(1, content - gh);
+         roundBox(ctx, this.x + gw + 1, barY, 2, barH, AstraScreen.withAlpha(MenuTheme.accent(), 160));
       }
 
       this.text(ctx, "Only you see effects", this.x, this.bottom - 8, MenuTheme.subtext());
@@ -539,7 +547,7 @@ final class EffectGalleryPanel extends PanelBase {
 
    private void tileIcon(GuiGraphics ctx, Tile tile, int tx, int ty, int ts, float t, int rgb, boolean lively) {
       if (tile.name.equals("None")) {
-         AstraScreen.round(ctx, tx + ts / 2 - 2, ty + ts / 2 - 2, 4, 4, 0x80808090);
+         roundBox(ctx, tx + ts / 2 - 2, ty + ts / 2 - 2, 4, 4, 0x80808090);
          return;
       }
 
@@ -587,8 +595,8 @@ final class EffectGalleryPanel extends PanelBase {
             boolean only = com.astra.styles.StyleFx.killOnlyMine;
             this.text(ctx, "Only my kills", px, y + 3, MenuTheme.text());
             int tx = px + pw - 22;
-            AstraScreen.round(ctx, tx, y + 1, 22, 11, only ? AstraScreen.withAlpha(MenuTheme.accent(), 230) : 0x40FFFFFF);
-            AstraScreen.round(ctx, only ? tx + 12 : tx + 1, y + 2, 9, 9, only ? 0xFFFFFFFF : 0xFFB0B4C0);
+            roundBox(ctx, tx, y + 1, 22, 11, only ? AstraScreen.withAlpha(MenuTheme.accent(), 230) : 0x40FFFFFF);
+            roundBox(ctx, only ? tx + 12 : tx + 1, y + 2, 9, 9, only ? 0xFFFFFFFF : 0xFFB0B4C0);
             this.hit(tx - 2, y - 1, 26, 15, () -> {
                com.astra.styles.StyleFx.killOnlyMine = !com.astra.styles.StyleFx.killOnlyMine;
                com.astra.styles.StyleFx.save();
@@ -606,8 +614,8 @@ final class EffectGalleryPanel extends PanelBase {
          y += 20;
          this.text(ctx, "Heavy smash boom", px, y + 3, MenuTheme.text());
          int tx = px + pw - 22;
-         AstraScreen.round(ctx, tx, y + 1, 22, 11, Effects.maceBoom ? AstraScreen.withAlpha(MenuTheme.accent(), 230) : 0x40FFFFFF);
-         AstraScreen.round(ctx, Effects.maceBoom ? tx + 12 : tx + 1, y + 2, 9, 9, Effects.maceBoom ? 0xFFFFFFFF : 0xFFB0B4C0);
+         roundBox(ctx, tx, y + 1, 22, 11, Effects.maceBoom ? AstraScreen.withAlpha(MenuTheme.accent(), 230) : 0x40FFFFFF);
+         roundBox(ctx, Effects.maceBoom ? tx + 12 : tx + 1, y + 2, 9, 9, Effects.maceBoom ? 0xFFFFFFFF : 0xFFB0B4C0);
          this.hit(tx - 2, y - 1, 26, 15, () -> this.act(() -> Effects.maceBoom = !Effects.maceBoom));
       }
    }
@@ -631,11 +639,11 @@ final class EffectGalleryPanel extends PanelBase {
          int col = custom ? cur : Trails.paletteRgb(i);
          boolean on = custom ? sel < 0 : i == sel;
          if (on || over(mx, my, sx - 3, y - 3, sw + 6, sw + 6)) {
-            AstraScreen.round(ctx, sx - 2, y + 1, sw + 4, sw + 4, on ? 0xFFFFFFFF : 0x60FFFFFF);
-            AstraScreen.round(ctx, sx - 1, y + 2, sw + 2, sw + 2, 0xFF101018);
+            roundBox(ctx, sx - 2, y + 1, sw + 4, sw + 4, on ? 0xFFFFFFFF : 0x60FFFFFF);
+            roundBox(ctx, sx - 1, y + 2, sw + 2, sw + 2, 0xFF101018);
          }
 
-         AstraScreen.round(ctx, sx, y + 3, sw, sw, 0xFF000000 | col);
+         roundBox(ctx, sx, y + 3, sw, sw, 0xFF000000 | col);
          int idx = i;
          this.hit(sx - 3, y, sw + 6, sw + 8, () -> {
             if (idx < 6) {
@@ -652,13 +660,14 @@ final class EffectGalleryPanel extends PanelBase {
 
    /** The preview: drawn by Astra (no stand-in in your world), the hovered or picked effect. */
    private void preview(GuiGraphics ctx, int x0, int y0, int x1, int y1, Tile hover, float t, int rgb) {
-      AstraScreen.round(ctx, x0, y0, x1 - x0, y1 - y0, 0x50000000);
+      roundBox(ctx, x0, y0, x1 - x0, y1 - y0, 0x50000000);
       String name = hover != null ? hover.name : this.pickedName();
-      AstraScreen.outline(ctx, x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2, MenuTheme.edgeSoft());
+      outlineBox(ctx, x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2, MenuTheme.edgeSoft());
       String kind = this.kill ? "kill" : this.heavyPreview ? "heavy" : "mace";
-      GenPreview.draw(ctx, this.font, kind, name, rgb & 0xFFFFFF, x0, y0, x1, y1, (x0 + x1) / 2, (y0 + y1) / 2);
-      ctx.fill(x0, y1 - 12, x1, y1, 0xA0000000);
-      ctx.drawString(this.font, this.fit("Preview · " + name, x1 - x0 - 8), x0 + 4, y1 - 10, 0xFFE6E6F0, false);
+      // Off (and not hovering another tile): still plays what you would get, dimmed, with an "Off" chip.
+      boolean off = hover == null && !this.kill && !(Effects.maceRing || com.astra.styles.MaceEffect.valid(com.astra.styles.StyleFx.maceEffect));
+      GenPreview.draw(ctx, this.font, kind, name, rgb & 0xFFFFFF, x0, y0, x1, y1, (x0 + x1) / 2, (y0 + y1) / 2, off);
+      this.previewCaption(ctx, "Preview · " + name, x0, x1, y1);
       if (!this.kill) {
          this.chip(ctx, x1 - 46, y0 + 3, "Heavy", this.heavyPreview, () -> this.heavyPreview = !this.heavyPreview);
       }
@@ -666,7 +675,7 @@ final class EffectGalleryPanel extends PanelBase {
 
    private void chip(GuiGraphics ctx, int x, int y, String label, boolean on, Runnable run) {
       int w = this.font.width(label) + 14;
-      AstraScreen.round(ctx, x, y, w, 12, on ? AstraScreen.withAlpha(MenuTheme.accent(), 190) : 0xA0000000);
+      roundBox(ctx, x, y, w, 12, on ? AstraScreen.withAlpha(MenuTheme.accent(), 190) : 0xA0000000);
       this.text(ctx, label, x + 7, y + 2, on ? 0xFFFFFFFF : 0xFFB8BCC8);
       this.hit(x, y, w, 12, run);
    }

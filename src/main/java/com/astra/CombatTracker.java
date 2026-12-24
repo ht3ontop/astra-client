@@ -81,7 +81,7 @@ public final class CombatTracker {
             POPS.merge(p.getUUID(), 1, Integer::sum);
          } else if (status == 3 && e instanceof Player p) {
             POPS.remove(p.getUUID());
-            if (p != mc.player && mc.level != null && killedByYou(p, mc.level.getGameTime())) {
+            if (p != mc.player && mc.level != null && killedByYou(p, mc.level.getGameTime()) && once(p.getName().getString())) {
                killEffect(p);
                AutoText.onKill();
             }
@@ -124,11 +124,58 @@ public final class CombatTracker {
       }
    }
 
+   /** Victim name -> when their kill effect last played (a kill can be seen twice: death event and chat line). */
+   private static final Map<String, Long> DONE = new HashMap<>();
+
+   private static boolean once(String name) {
+      long now = System.currentTimeMillis();
+      DONE.values().removeIf(t -> now - t > 2500L);
+      return DONE.putIfAbsent(name, now) == null;
+   }
+
+   /**
+    * Your kill seen another way than a death event (health 0, or a server's own kill line in chat - duel servers like
+    * DuelPrac don't let players really die): the kill effect / sound play there once. at = where they were.
+    */
+   public static void externalKill(String name, Vec3 at, float height) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level == null || at == null || name == null || !once(name)) {
+         return;
+      }
+
+      Effects.KillEffect k = Effects.killEffect;
+      KillSounds.onKill();
+      AutoText.onKill();
+      if (k != Effects.KillEffect.OFF) {
+         if (k == Effects.KillEffect.LIGHTNING || k == Effects.KillEffect.BOTH) {
+            Game.cosmeticLightning(mc.level, at);
+         }
+
+         if (k == Effects.KillEffect.FIREWORK || k == Effects.KillEffect.BOTH) {
+            FireworkExplosion burst = new FireworkExplosion(Shape.LARGE_BALL, IntList.of(Effects.killColor), IntList.of(16777215), true, true);
+            mc.level.createFireworks(at.x, at.y + 1.5, at.z, 0.0, 0.0, 0.0, List.of(burst));
+         }
+
+         KillEffects.play(mc.level, k, at, height, 0.0F);
+      }
+
+      try {
+         com.astra.studio.fun.Killstreak.onExternalKill(name, at, height);
+      } catch (RuntimeException e) {
+         AstraClient.LOGGER.warn("Kill effect (studio): {}", e.toString());
+      }
+   }
+
    /** The chosen kill effect on that player (also used by the preview). */
    static void killEffect(Player p) {
       Effects.KillEffect k = Effects.killEffect;
       Minecraft mc = Minecraft.getInstance();
       KillSounds.onKill();
+      if (p.getId() != -424242) {
+         // Silver Moment: only on a real kill of yours, never on the effect preview's stand-in.
+         SilverMoment.trigger(p.position());
+      }
+
       if (k != Effects.KillEffect.OFF && mc.level != null) {
          Vec3 pos = new Vec3(p.getX(), p.getY(), p.getZ());
          if (k == Effects.KillEffect.LIGHTNING || k == Effects.KillEffect.BOTH) {
@@ -166,7 +213,7 @@ public final class CombatTracker {
          } else {
             // The other styles: height 1 = heavy smash.
             String kind = "mace_" + Effects.MACE_STYLES[Effects.maceStyle].toLowerCase(java.util.Locale.ROOT);
-            WorldFx.add(kind, at, (heavy ? 1.3F : 1.0F) * (Effects.maceStyle == 3 ? 1.2F : 1.0F), Effects.maceColor, heavy ? 1.0F : 0.0F, heavy ? 38 + (int)(Math.random() * 24) : 9 + (int)(Math.random() * 16));
+            WorldFx.add(kind, at, Effects.maceStyle == 11 ? 2.0F : (heavy ? 1.3F : 1.0F) * (Effects.maceStyle == 3 ? 1.2F : 1.0F), Effects.maceColor, heavy ? 1.0F : 0.0F, heavy ? 38 + (int)(Math.random() * 24) : 9 + (int)(Math.random() * 16));
             if (mc.level != null) {
                switch (Effects.maceStyle) {
                   case 1 -> {
@@ -189,6 +236,10 @@ public final class CombatTracker {
                   case 8 -> Game.playSound(mc.level, x, y, z, SoundEvents.GLASS_BREAK, 0.9F, 1.0F);
                   case 9 -> Game.playSound(mc.level, x, y, z, SoundEvents.FIRECHARGE_USE, 1.0F, 0.6F);
                   case 10 -> Game.playSound(mc.level, x, y, z, SoundEvents.PLAYER_ATTACK_STRONG, 0.8F, 1.2F);
+                  case 11 -> {
+                     Game.playSound(mc.level, x, y, z, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 0.5F);
+                     Game.playSound(mc.level, x, y, z, SoundEvents.BELL_RESONATE, 0.35F, 1.6F);
+                  }
                   default -> {
                   }
                }

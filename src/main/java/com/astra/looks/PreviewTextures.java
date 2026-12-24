@@ -361,6 +361,7 @@ public final class PreviewTextures {
             return cached;
         }
         CACHE.put(key, Lookup.LOADING);
+        com.astra.PreviewStats.asked("looks", key);
         LOADER.execute(() -> PreviewTextures.load(key, loader));
         return Lookup.LOADING;
     }
@@ -386,6 +387,7 @@ public final class PreviewTextures {
         }
         if (image == null) {
             CACHE.put(key, Lookup.MISSING);
+            com.astra.PreviewStats.missing("looks", key);
             return;
         }
         NativeImage finished = image;
@@ -396,6 +398,7 @@ public final class PreviewTextures {
             PIXELS.addAndGet((long)finished.getWidth() * (long)finished.getHeight());
             USED.put(key, System.currentTimeMillis());
             CACHE.put(key, new Lookup(State.READY, new Tex(id, finished.getWidth(), finished.getHeight())));
+            com.astra.PreviewStats.ready("looks", key);
         });
     }
 
@@ -482,11 +485,6 @@ public final class PreviewTextures {
             return false;
         }
         Object[] entry = PACKS.get(pack);
-        if (entry != null && entry[1] instanceof com.astra.styles.StyleCloud.CloudVariant cv && !com.astra.styles.StyleCloud.previewReady(cv.style)) {
-            // asked on the render thread: never wait for the network here, ask again once the file is in memory
-            com.astra.styles.StyleCloud.prefetchPreview(cv.style);
-            return false;
-        }
         return HAS.computeIfAbsent(pack + "|" + path, k -> {
             try (InputStream in = PreviewTextures.open(pack, path)) {
                 return in != null;
@@ -531,11 +529,6 @@ public final class PreviewTextures {
         }
         com.astra.Category cat = (com.astra.Category)e[0];
         com.astra.Variant v = (com.astra.Variant)e[1];
-        if (v instanceof com.astra.styles.StyleCloud.CloudVariant cv) {
-            // A cloud style that isn't downloaded: its file is read into memory for the live card preview.
-            byte[] b = com.astra.styles.StyleCloud.previewFile(cv.style, path);
-            return b == null ? null : new ByteArrayInputStream(b);
-        }
         if (v instanceof com.astra.Variant.PackVariant pv) {
             byte[] b = pv.pack.readFile(path);
             if (b != null) {
@@ -547,10 +540,17 @@ public final class PreviewTextures {
         if (path.startsWith(prefix) && !(v instanceof com.astra.Variant.PackVariant)) {
             String tex = path.substring(prefix.length());
             for (com.astra.Category.Target t : cat.targets) {
-                if (t.region() == null && t.allPaths().contains(tex)) {
+                if (t.allPaths().contains(tex)) {
                     NativeImage img = v.loadImage(t);
                     if (img == null) {
                         return null;
+                    }
+                    // A piece of a shared sheet (helmet, chestplate, boots on the humanoid armour sheet): recoloured
+                    // styles give the whole sheet, which the armour preview can use. Before, these were skipped and
+                    // every helmet / chestplate / boots style card showed "?". Only a picture shaped like the sheet.
+                    if (t.region() != null && img.getWidth() != img.getHeight() * 2) {
+                        img.close();
+                        continue;
                     }
                     try {
                         java.nio.file.Path tmp = java.nio.file.Files.createTempFile("astra-look", ".png");

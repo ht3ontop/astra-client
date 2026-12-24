@@ -25,6 +25,18 @@ public final class WorldFx {
 
    private static final List<Fx> ACTIVE = new CopyOnWriteArrayList<>();
 
+   /** Game tests: every effect shows this moment (seconds since it started); below 0 = real time. */
+   public static double testSeconds = -1.0;
+
+   static float secs(Fx f, long now) {
+      return testSeconds >= 0.0 ? (float)Math.min(testSeconds, f.seconds * 0.999) : (float)((now - f.start) / 1.0E9);
+   }
+
+   /** The running effects (WorldFx5 hides the body under an Obsidian Cut). */
+   static List<Fx> running() {
+      return ACTIVE;
+   }
+
    private WorldFx() {
    }
 
@@ -67,14 +79,19 @@ public final class WorldFx {
       }
 
       long now = System.nanoTime();
-      ACTIVE.removeIf(f -> (now - f.start) / 1.0E9 > f.seconds);
+      ACTIVE.removeIf(f -> secs(f, now) > f.seconds);
       Vec3 cam = ctx.worldState().cameraRenderState.pos;
       PoseStack ms = ctx.matrices();
       for (Fx f : ACTIVE) {
-         float secs = (float)((now - f.start) / 1.0E9);
+         float secs = secs(f, now);
          float t = Math.min(1.0F, secs / f.seconds);
          ms.pushPose();
          ms.translate(f.x - cam.x, f.y - cam.y, f.z - cam.z);
+         if (WorldFx5.drawFx(ctx, ms, f, t, secs)) {
+            ms.popPose();
+            continue;
+         }
+
          boolean blocky = KILLS.contains(f.kind);
          ctx.commandQueue().submitCustomGeometry(ms, RenderTypes.entityTranslucent(blocky ? VOXEL : SongPanel.white()), (e, vc) -> {
             Companions.BLOCKY = blocky;

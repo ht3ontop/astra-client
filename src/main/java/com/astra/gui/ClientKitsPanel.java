@@ -23,6 +23,7 @@ public final class ClientKitsPanel extends PanelBase {
    private String message;
    private int messageColor;
    private int scroll;
+   private final Glide glide = new Glide();
    private String confirm;
    private long confirmAt;
 
@@ -85,8 +86,10 @@ public final class ClientKitsPanel extends PanelBase {
          this.text(ctx, this.fit("No kits yet: put your items in place, name it and press Save inventory (or /ck save <name>).", this.w), this.x, top + 4, MenuTheme.subtext());
       }
 
-      for (int i = this.scroll; i < total && i < this.scroll + visible; i++) {
-         int ry = top + (i - this.scroll) * rowH;
+      // Smooth scrolling: rows glide, cut off at the edges of the list.
+      int drawn = this.beginList(ctx, this.glide, this.scroll, rowH, top, top + visible * rowH);
+      for (int i = drawn / rowH; i < total && i <= drawn / rowH + visible; i++) {
+         int ry = top + i * rowH - drawn;
          if (i < rows.size()) {
             this.kitRow(ctx, mx, my, rows.get(i), ry);
          } else if (i == rows.size()) {
@@ -95,6 +98,8 @@ public final class ClientKitsPanel extends PanelBase {
             this.enderRow(ctx, mx, my, ender.get(i - rows.size() - 1), ry);
          }
       }
+
+      this.endList(ctx);
 
       if (preview) {
          this.preview(ctx, mx, my, this.selected, listBottom + 6);
@@ -111,7 +116,7 @@ public final class ClientKitsPanel extends PanelBase {
       int cw = narrow ? 32 : 42;
       int dw = narrow ? 30 : 48;
       int buttons = lw + kw + cw + dw + 6;
-      AstraScreen.round(ctx, this.x, ry, this.w, 16, picked ? AstraScreen.withAlpha(MenuTheme.accent(), 80) : MenuTheme.card());
+      roundBox(ctx, this.x, ry, this.w, 16, picked ? AstraScreen.withAlpha(MenuTheme.accent(), 80) : MenuTheme.card());
       this.hit(this.x, ry, this.w - buttons, 16, () -> this.selected = n);
       String count = String.valueOf(kit == null ? 0 : kit.count());
       int nameW = this.w - buttons - this.font.width(count) - 14;
@@ -137,7 +142,7 @@ public final class ClientKitsPanel extends PanelBase {
 
    private void enderRow(GuiGraphics ctx, int mx, int my, String n, int ry) {
       ClientKits.Kit kit = ClientKits.get(ClientKits.Kind.ENDER, n);
-      AstraScreen.round(ctx, this.x, ry, this.w, 16, MenuTheme.card());
+      roundBox(ctx, this.x, ry, this.w, 16, MenuTheme.card());
       this.text(ctx, this.fit(n + "  ·  " + (kit == null ? 0 : kit.count()) + " items", this.w - 110), this.x + 5, ry + 4, MenuTheme.text());
       int bx = this.x + this.w - 92;
       this.button(ctx, bx, ry, 42, 16, "Copy", mx, my, false, () -> {

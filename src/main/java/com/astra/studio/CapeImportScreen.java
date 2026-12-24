@@ -40,6 +40,8 @@ public class CapeImportScreen extends ScaledScreen {
    private int by1;
    private int by2;
    private float scroll;
+   private final com.astra.gui.Glide glide = new com.astra.gui.Glide();
+
 
    public CapeImportScreen(Screen parent) {
       super(Component.literal("Astra - Capes"));
@@ -229,10 +231,12 @@ public class CapeImportScreen extends ScaledScreen {
       } else {
          String worn = Cosmetics.selectedId(Cosmetics.Slot.BACK);
          ctx.enableScissor(this.rx1, y1, this.rx2, this.by2);
+         // Smooth scrolling: the rows glide (the click areas are made from the same drawn place).
+         int drawn = this.glide.follow(Math.round(this.scroll));
 
          for (int i = 0; i < mine.size(); i++) {
             Cosmetics.Def d = mine.get(i);
-            int y = y1 + i * 23 - Math.round(this.scroll);
+            int y = y1 + i * 23 - drawn;
             if (y + 20 >= y1 && y <= this.by2) {
                boolean on = d.id().equals(worn);
                boolean hover = inside(mx, my, this.rx1, Math.max(y, y1), this.rx2, Math.min(y + 20, this.by2));

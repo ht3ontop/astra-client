@@ -18,6 +18,8 @@ public final class KeyLookupScreen extends Screen {
    private final List<String[]> found = new ArrayList<>();
    private long pickedAt;
    private int scroll;
+   private final Glide glide = new Glide();
+
 
    public KeyLookupScreen(Screen parent) {
       super(Component.literal("Key Lookup"));
@@ -37,6 +39,8 @@ public final class KeyLookupScreen extends Screen {
       this.key = k;
       this.pickedAt = System.currentTimeMillis();
       this.scroll = 0;
+      this.glide.jump(0);
+
       this.found.clear();
       for (KeyMapping m : Minecraft.getInstance().options.keyMappings) {
          if (m.isUnbound() || !m.saveString().equals(k.getName())) {
@@ -91,6 +95,11 @@ public final class KeyLookupScreen extends Screen {
 
    @Override
    public void render(GuiGraphics ctx, int mx, int my, float delta) {
+      if (com.astra.gui.lab.Lab.on()) {
+         this.renderLab(ctx, mx, my);
+         return;
+      }
+
       int accent = 0xFF000000 | com.astra.MenuTheme.accent();
       ctx.fillGradient(0, 0, this.width, this.height, 0xE00B0D14, 0xF0141824);
       int w = Math.min(360, this.width - 40);
@@ -120,9 +129,12 @@ public final class KeyLookupScreen extends Screen {
          ly += 14;
          int rowH = 24;
          int rows = Math.max(1, (this.height - 50 - ly) / rowH);
-         for (int i = this.scroll; i < this.found.size() && i < this.scroll + rows; i++) {
+         // Smooth scrolling: the rows glide, cut off at the list's edges.
+         int drawn = this.glide.follow(this.scroll * rowH);
+         ctx.enableScissor(0, ly, this.width, ly + rows * rowH);
+         for (int i = drawn / rowH; i < this.found.size() && i <= drawn / rowH + rows; i++) {
             String[] f = this.found.get(i);
-            int ry = ly + (i - this.scroll) * rowH;
+            int ry = ly + i * rowH - drawn;
             float in = Math.min(1.0F, (System.currentTimeMillis() - this.pickedAt - i * 40L) / 160.0F);
             if (in <= 0.0F) {
                continue;
@@ -136,6 +148,7 @@ public final class KeyLookupScreen extends Screen {
             ctx.drawString(this.font, cat, x + ox + w - 6 - this.font.width(cat), ry + 6, 0xFF8A91A6, false);
          }
 
+         ctx.disableScissor();
          if (this.found.size() > rows) {
             ctx.drawCenteredString(this.font, "scroll for more", this.width / 2, this.height - 46, 0xFF6C7386);
          }
@@ -147,6 +160,91 @@ public final class KeyLookupScreen extends Screen {
       AstraScreen.round(ctx, bx, by, 80, 20, over ? accent : 0xFF2A2F3C);
       ctx.drawCenteredString(this.font, "Done", this.width / 2, by + 6, 0xFFFFFFFF);
       ctx.drawCenteredString(this.font, "Esc closes", this.width / 2, by + 24, 0xFF5C6376);
+   }
+
+   private final long openedAt = System.currentTimeMillis();
+
+   /** Glass / Graphite: one window with a big key cap and the controls on it as cards. */
+   private void renderLab(GuiGraphics ctx, int mx, int my) {
+      LabUi.frame();
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      long now = System.currentTimeMillis();
+      float open = LabUi.ease((now - this.openedAt) / 300.0F);
+      float w = Math.min(380.0F, this.width - 30.0F);
+      float x = (this.width - w) / 2.0F;
+      float y = 10.0F + (1.0F - open) * 8.0F;
+      float h = this.height - 16.0F;
+      com.astra.gui.lab.Lab.begin(ctx);
+      LabUi.backdrop(this.width, this.height, open * 0.8F);
+      com.astra.gui.lab.Lab.alpha(open);
+      LabUi.window(x, y, w, h);
+      float hy = y + 23.0F;
+      LabUi.well(com.astra.gui.lab.Icon.KEYBOARD, x + 12.0F, hy - 12.0F, 24.0F, false);
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.BOLD, 12.0F, "Key Lookup", x + 44.0F, hy - 5.0F, d.text);
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.0F, "Press any key or mouse button to see what it does", x + 44.0F, hy + 7.0F, d.muted);
+      // the key cap: pops a little when a key is picked
+      String label = this.key == null ? "?" : this.key.getDisplayName().getString();
+      float pop = this.key == null ? 0.0F : 1.0F - LabUi.ease((now - this.pickedAt) / 260.0F);
+      float capW = Math.max(46.0F, com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.BOLD, 11.0F, label) + 28.0F) + pop * 6.0F;
+      float capH = 30.0F + pop * 2.0F;
+      float capX = (this.width - capW) / 2.0F;
+      float capY = y + 46.0F - pop;
+      float cr = Math.min(d.cardRadius * 0.5F, capH / 2.0F);
+      com.astra.gui.lab.Lab.shadow(capX, capY + 2.0F, capW, capH, cr, 8.0F, this.key == null ? d.softShadow : com.astra.gui.lab.Lab.fade(d.accent, 0.35F), false);
+      if (this.key == null) {
+         com.astra.gui.lab.Lab.rect(capX, capY, capW, capH, cr, d.card, d.cardLow);
+         com.astra.gui.lab.Lab.border(capX, capY, capW, capH, cr, 1.0F, d.cardLine, d.cardLineLow);
+      } else {
+         com.astra.gui.lab.Lab.rect(capX, capY, capW, capH, cr, d.accent, com.astra.gui.lab.Lab.mix(d.accent, 0xFF000000, 0.18F));
+         com.astra.gui.lab.Lab.border(capX, capY, capW, capH, cr, 1.0F, 0x60FFFFFF, 0x10FFFFFF);
+      }
+
+      LabUi.centered(com.astra.gui.lab.Lab.BOLD, 11.0F, label, this.width / 2.0F, capY + capH / 2.0F, this.key == null ? d.muted : d.knobOn);
+      float ly = capY + capH + 16.0F;
+      float lx = x + 14.0F;
+      float lw = w - 28.0F;
+      float bottomY = this.height - 40.0F;
+      if (this.key != null) {
+         String head = this.found.isEmpty() ? "Nothing is bound to this key" : this.found.size() == 1 ? "1 control uses this key" : this.found.size() + " controls use this key";
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 8.0F, head, lx, ly, this.found.size() > 1 ? 0xFFFFC857 : d.text);
+         if (this.found.size() > 1) {
+            String s = "they all react at once";
+            com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.0F, s, lx + lw - com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.MEDIUM, 7.0F, s), ly, d.muted);
+         }
+
+         ly += 10.0F;
+         float rowH = 24.0F;
+         int rows = Math.max(1, (int)((bottomY - ly) / rowH));
+         // Smooth scrolling: the rows glide, cut off at the list's edges.
+         int drawn = this.glide.follow(this.scroll * 24);
+         com.astra.gui.lab.Lab.clip(0.0F, ly, this.width, rows * rowH);
+         for (int i = drawn / 24; i < this.found.size() && i <= drawn / 24 + rows; i++) {
+            String[] f = this.found.get(i);
+            float ry = ly + i * rowH - drawn;
+            float in = LabUi.ease((now - this.pickedAt - i * 40L) / 220.0F);
+            if (in <= 0.0F) {
+               continue;
+            }
+
+            com.astra.gui.lab.Lab.alpha(open * in);
+            float ox = (1.0F - in) * 12.0F;
+            LabUi.card(lx + ox, ry, lw, rowH - 4.0F, 0.0F);
+            com.astra.gui.lab.Lab.rect(lx + ox + 7.0F, ry + 7.0F, 6.0F, 6.0F, 3.0F, d.accent);
+            String cat = com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.MEDIUM, 7.0F, f[1], 110.0F);
+            float cw = com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.MEDIUM, 7.0F, cat);
+            com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 8.0F, com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.MEDIUM, 8.0F, f[0], lw - cw - 34.0F), lx + ox + 19.0F, ry + 10.0F, d.text);
+            com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.0F, cat, lx + ox + lw - 9.0F - cw, ry + 10.0F, d.muted);
+         }
+
+         com.astra.gui.lab.Lab.unclip();
+         com.astra.gui.lab.Lab.alpha(open);
+         if (this.found.size() > rows) {
+            LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 6.8F, "Scroll for more", this.width / 2.0F, bottomY + 1.0F, d.muted);
+         }
+      }
+
+      LabUi.button("keylookup-done", "Done", null, this.width / 2.0F - 40.0F, this.height - 34.0F, 80.0F, 20.0F, mx, my, false);
+      com.astra.gui.lab.Lab.end();
    }
 
    @Override

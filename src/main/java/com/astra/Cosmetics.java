@@ -238,12 +238,17 @@ public final class Cosmetics {
                      if (hasImage(c) || isModelHat(c)) {
                         Path png = hasImage(c) ? capeFile(c) : hatTexture(c);
                         if (!Files.isRegularFile(png)) {
-                           HttpRequest ir = HttpRequest.newBuilder(URI.create((com.astra.Backend.URL + "/api/cosmetics/img/") + c.id))
-                              .timeout(Duration.ofSeconds(20L))
-                              .build();
-                           HttpResponse<byte[]> img = Stats.HTTP.send(ir, BodyHandlers.ofByteArray());
-                           if (img.statusCode() == 200) {
-                              com.astra.AtomicIo.write(png, img.body());
+                           // One picture that times out must not stop the whole list (new cosmetics, index.json).
+                           try {
+                              HttpRequest ir = HttpRequest.newBuilder(URI.create((com.astra.Backend.URL + "/api/cosmetics/img/") + c.id))
+                                 .timeout(Duration.ofSeconds(20L))
+                                 .build();
+                              HttpResponse<byte[]> img = Stats.HTTP.send(ir, BodyHandlers.ofByteArray());
+                              if (img.statusCode() == 200) {
+                                 com.astra.AtomicIo.write(png, img.body());
+                              }
+                           } catch (java.io.IOException e) {
+                              AstraClient.LOGGER.info("Couldn't get the picture of {}: {}", c.name, e.toString());
                            }
                         }
                      }
@@ -403,11 +408,12 @@ public final class Cosmetics {
       var parts = com.astra.mixin.AvatarCustomisationAccessor.astra$customisation();
       p.getEntityData().set(parts, (byte)(mc.player.getEntityData().get(parts) | net.minecraft.world.entity.player.PlayerModelPart.CAPE.getMask()));
 
-      // Your armour, like on you.
+      // No armour: a card shows only its cosmetic (your armour or elytra drew a body around it).
       for (net.minecraft.world.entity.EquipmentSlot slot : new net.minecraft.world.entity.EquipmentSlot[]{
          net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
-         net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET}) {
-         p.setItemSlot(slot, mc.player.getItemBySlot(slot));
+         net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET,
+         net.minecraft.world.entity.EquipmentSlot.MAINHAND, net.minecraft.world.entity.EquipmentSlot.OFFHAND}) {
+         p.setItemSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
       }
 
       return p;
@@ -557,7 +563,11 @@ public final class Cosmetics {
       }
 
       if (com.astra.styles.AnimCapes.is(c)) {
-         return com.astra.styles.AnimCapes.texture(c);
+         Identifier anim = com.astra.styles.AnimCapes.texture(c);
+         if (anim != null) {
+            return anim;
+         }
+         // still downloading (or no server): its still picture from the jar until the frames are there
       }
 
       Identifier have = CAPES.get(c.id);
@@ -584,10 +594,15 @@ public final class Cosmetics {
 
          try {
             NativeImage pre = PREDECODED.remove(c.id);
+            long t0 = System.nanoTime();
             NativeImage img = pre != null ? pre : NativeImage.read(Files.readAllBytes(png));
-         if (c.kind.equals("cape")) {
-            withElytra(img);
-         }
+            if (pre == null) {
+               PreviewStats.sync(System.nanoTime() - t0);
+            }
+            // a prefetched picture already got its elytra part in the background
+            if (pre == null && c.kind.equals("cape")) {
+               withElytra(img);
+            }
             Identifier id = Identifier.fromNamespaceAndPath("astra", "cosmetics/" + c.kind + "_" + c.id + "_" + c.updated);
             var dyn = Gui.dynamicTexture("cape " + c.name, img);
             Minecraft.getInstance().getTextureManager().register(id, dyn);
@@ -606,7 +621,8 @@ public final class Cosmetics {
       }
    }
 
-   private static final Map<Integer, Long> MISSING = new HashMap<>();
+   /** Concurrent: the background prefetch takes entries out while the render thread reads and adds them. */
+   private static final Map<Integer, Long> MISSING = new ConcurrentHashMap<>();
    /** Pictures read and decoded in the background (prefetch), waiting to become textures on the render thread. */
    private static final Map<Integer, NativeImage> PREDECODED = new ConcurrentHashMap<>();
    private static final java.util.Set<Integer> PREFETCHING = ConcurrentHashMap.newKeySet();
@@ -618,7 +634,7 @@ public final class Cosmetics {
    public static void prefetch(java.util.Collection<Cosmetics.Cosmetic> list) {
       for (Cosmetics.Cosmetic c0 : list) {
          Cosmetics.Cosmetic c = PhotoCapes.resolve(c0);
-         if (c == null || CAPES.containsKey(c.id) || PREDECODED.containsKey(c.id) || com.astra.styles.AnimCapes.is(c) || !hasImage(c)) {
+         if (c == null || CAPES.containsKey(c.id) || PREDECODED.containsKey(c.id) || !hasImage(c)) {
             continue;
          }
 
@@ -629,7 +645,11 @@ public final class Cosmetics {
 
          net.minecraft.util.Util.backgroundExecutor().execute(() -> {
             try {
-               PREDECODED.put(c.id, NativeImage.read(Files.readAllBytes(png)));
+               NativeImage img = NativeImage.read(Files.readAllBytes(png));
+               if (c.kind.equals("cape")) {
+                  withElytra(img);
+               }
+               PREDECODED.put(c.id, img);
                MISSING.remove(c.id);
             } catch (Exception e) {
                // the render thread tries again the normal way
@@ -687,6 +707,10 @@ public final class Cosmetics {
          return null;
       }
 
+      if (com.astra.styles.AnimCapes.is(c)) {
+         return capeTexture(c);  // animated capes keep their own colours (the still picture is only a stand-in)
+      }
+
       String key = c.id + "|" + Integer.toHexString(tint);
       if (TINTED.containsKey(key)) {
          CapeAnimator.used(key);
@@ -741,8 +765,8 @@ public final class Cosmetics {
          return 0;
       }
 
-      if (com.astra.styles.AnimCapes.is(c)) {
-         return com.astra.styles.AnimCapes.texture(c) == null ? 0 : com.astra.styles.AnimCapes.SHEET;
+      if (com.astra.styles.AnimCapes.is(c) && com.astra.styles.AnimCapes.texture(c) != null) {
+         return com.astra.styles.AnimCapes.SHEET;
       }
 
       Integer have = CAPE_WIDTH.get(c.id);

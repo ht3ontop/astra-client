@@ -10,6 +10,9 @@ public final class FrameProbe {
    public static volatile double sumMs;
    /** Counts every frame (for per-frame caches). */
    public static long frameNo;
+   /** Benchmarks: every frame time (ms) is written here while set (null = off). */
+   public static volatile float[] rec;
+   public static volatile int recN;
 
    private FrameProbe() {
    }
@@ -31,6 +34,11 @@ public final class FrameProbe {
 
          if (dt > 50.0F) {
             over50++;
+         }
+
+         float[] r = rec;
+         if (r != null && recN < r.length) {
+            r[recN++] = dt;
          }
       }
 

@@ -42,6 +42,8 @@ final class CustomLooksPanel extends PanelBase {
    private EditBox search;
    private String query = "";
    private int scroll;
+   private final Glide pickGlide = new Glide();
+   private final Glide lookGlide = new Glide();
    private List<Item> allItems;
 
    CustomLooksPanel(AstraScreen screen, Font font) {
@@ -55,6 +57,7 @@ final class CustomLooksPanel extends PanelBase {
          this.search.setResponder(s -> {
             this.query = s;
             this.scroll = 0;
+            this.pickGlide.jump(0);
          });
       } else {
          this.search = null;
@@ -101,15 +104,16 @@ final class CustomLooksPanel extends PanelBase {
       this.scroll = Math.max(0, Math.min(this.scroll, maxScroll));
       Item hovered = null;
       List<String> added = CustomLooks.items();
-      for (int i = this.scroll * cols; i < list.size() && i < (this.scroll + rows) * cols; i++) {
+      // Smooth scrolling: item rows glide, cut off at the edges of the grid.
+      int drawn = this.beginList(ctx, this.pickGlide, this.scroll, 20, top, top + rows * 20);
+      for (int i = drawn / 20 * cols; i < list.size() && i < (drawn / 20 + rows + 1) * cols; i++) {
          Item it = list.get(i);
-         int k = i - this.scroll * cols;
-         int ix = this.x + k % cols * 20;
-         int iy = top + k / cols * 20;
+         int ix = this.x + i % cols * 20;
+         int iy = top + i / cols * 20 - drawn;
          String id = BuiltInRegistries.ITEM.getKey(it).toString();
-         boolean hover = over(mx, my, ix, iy, 19, 19);
+         boolean hover = over(mx, my, ix, iy, 19, 19) && this.inList(my);
          boolean have = added.contains(id);
-         AstraScreen.round(ctx, ix, iy, 19, 19, have ? AstraScreen.withAlpha(MenuTheme.accent(), 110) : hover ? MenuTheme.cardHover() : MenuTheme.card());
+         roundBox(ctx, ix, iy, 19, 19, have ? AstraScreen.withAlpha(MenuTheme.accent(), 110) : hover ? MenuTheme.cardHover() : MenuTheme.card());
          ctx.renderItem(new ItemStack(it), ix + 2, iy + 2);
          if (hover) {
             hovered = it;
@@ -119,6 +123,7 @@ final class CustomLooksPanel extends PanelBase {
          this.hit(ix, iy, 19, 19, () -> this.add(id));
       }
 
+      this.endList(ctx);
       if (list.isEmpty()) {
          this.text(ctx, "No item matches", this.x, top + 4, MenuTheme.subtext());
       }
@@ -164,16 +169,18 @@ final class CustomLooksPanel extends PanelBase {
       String picked = CustomLooks.picked(id);
       int visible = Math.max(1, (this.bottom - top) / rowH);
       this.scroll = Math.max(0, Math.min(this.scroll, variants.size() - visible));
-      for (int i = this.scroll; i < variants.size() && i < this.scroll + visible; i++) {
+      // Smooth scrolling: rows glide, cut off at the edges of the list.
+      int drawn = this.beginList(ctx, this.lookGlide, this.scroll, rowH, top, top + visible * rowH);
+      for (int i = drawn / rowH; i < variants.size() && i <= drawn / rowH + visible; i++) {
          Variant v = variants.get(i);
-         int ry = top + (i - this.scroll) * rowH;
+         int ry = top + i * rowH - drawn;
          boolean on = v.id.equals(picked) || v.isVanilla() && Variant.VANILLA_ID.equals(picked);
-         boolean hover = over(mx, my, this.x, ry, this.w, 20);
+         boolean hover = over(mx, my, this.x, ry, this.w, 20) && this.inList(my);
          if (hover) {
             HoverSound.hover("look:" + id + ":" + v.id);
          }
 
-         AstraScreen.round(ctx, this.x, ry, this.w, 20, on ? AstraScreen.withAlpha(MenuTheme.accent(), 100) : hover ? MenuTheme.cardHover() : MenuTheme.card());
+         roundBox(ctx, this.x, ry, this.w, 20, on ? AstraScreen.withAlpha(MenuTheme.accent(), 100) : hover ? MenuTheme.cardHover() : MenuTheme.card());
          Identifier pic = this.picture(id, v);
          if (pic != null) {
             int[] s = SIZES.get(id + "|" + v.id);
@@ -195,6 +202,8 @@ final class CustomLooksPanel extends PanelBase {
             });
          }
       }
+
+      this.endList(ctx);
    }
 
    /** A small picture of the look's texture (loaded in the background; null until ready). */

@@ -520,7 +520,7 @@ public final class ClientKits {
          }
 
          boolean down = com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow(), key);
-         if (down && HELD.add(key)) {
+         if (down && HELD.add(key) && com.astra.KeyCombo.isClean(key)) {
             String err = loadKit(e.getKey());
             if (err != null) {
                toast(err);

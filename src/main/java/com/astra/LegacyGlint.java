@@ -120,10 +120,7 @@ public final class LegacyGlint {
 
    private static void download() {
       try {
-         byte[] b = fetchEntry(
-            "https://piston-data.mojang.com/v1/objects/055b30d860ead928cba3849ba920c88b6950b654/client.jar",
-            "assets/minecraft/textures/misc/enchanted_item_glint.png"
-         );
+         byte[] b = fetchEntry(CLIENT_JAR, ENTRY);
          if (b == null || b.length < 8 || b[1] != 80 || b[2] != 78 || b[3] != 71) {
             throw new IOException("not a png");
          }

@@ -151,6 +151,8 @@ public class ModelPreviewRenderer extends PictureInPictureRenderer<ModelPreviewS
             org.joml.Vector3f top = matrices.last().pose().transformPosition(new org.joml.Vector3f(0.0F, -0.5F, 0.0F));
             org.joml.Vector3f bottom = matrices.last().pose().transformPosition(new org.joml.Vector3f(0.0F, 0.0F, 0.0F));
             this.headSize = top.distance(bottom);
+            // the head's middle sits a bit under the card's middle: lift the close-up's middle onto it
+            target.add(new org.joml.Vector3f(top).sub(bottom).mul(0.42F));
             matrices.popPose();
          }
 
@@ -172,7 +174,10 @@ public class ModelPreviewRenderer extends PictureInPictureRenderer<ModelPreviewS
                            geo.accept(m.last(), this.bufferSource.getBuffer(type));
                         });
                      } else {
-                        Cosmetics.Baked baked = Cosmetics.baked(def, true);
+                        Cosmetics.Baked baked = Cosmetics.bakedPreviewSoon(def);
+                        if (baked == null) {
+                           continue; // baked in a later frame (bake budget per frame)
+                        }
                         Cosmetics.animate(def, baked, state.time() * 20.0F, 0.0F);
                         matrices.pushPose();
                         if (def.anchor() == Cosmetics.Anchor.HEAD) {
@@ -409,9 +414,12 @@ public class ModelPreviewRenderer extends PictureInPictureRenderer<ModelPreviewS
          return;
       }
 
-      float size = Math.max(b[3] - b[0], b[4] - b[1]);
-      float room = headSize * 1.3F;
-      float k = size > room ? room / size : 1.0F;
+      // Fill the card (CardPreview): as tall as the card allows (a cape ~38 of the 44 px), and as wide; the width
+      // is taken over x and z together so the size doesn't pulse while the card sways. Small items grow too.
+      float tall = Math.max(1.0E-4F, b[4] - b[1]);
+      float wide = Math.max(1.0E-4F, (float)Math.hypot(b[3] - b[0], b[5] - b[2]));
+      // 2.2 head sizes tall (was 2.5: tall items like the top hat and the kitten lost their tops on the card)
+      float k = Math.min(Math.min(headSize * 2.2F / tall, headSize * 3.4F / wide), 3.0F);
       org.joml.Matrix4f m = matrices.last().pose();
       m.translateLocal(-(b[0] + b[3]) / 2.0F, -(b[1] + b[4]) / 2.0F, -(b[2] + b[5]) / 2.0F);
       m.scaleLocal(k);

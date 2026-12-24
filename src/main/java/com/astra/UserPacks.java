@@ -37,6 +37,17 @@ public final class UserPacks {
       String name = source.getFileName().toString();
       Files.createDirectories(dir());
       Path dest = dir().resolve(name);
+      Path src = source.toAbsolutePath().normalize();
+      Path dst = dest.toAbsolutePath().normalize();
+      if (src.equals(dst)) {
+         // already in My Packs: copying it onto itself first deleted the pack
+         return name;
+      }
+
+      if (dst.startsWith(src) || src.startsWith(dst)) {
+         throw new IOException("'" + name + "' can't be added from inside Astra's own packs folder");
+      }
+
       if (Files.isDirectory(source)) {
          if (!Files.isRegularFile(source.resolve("pack.mcmeta"))) {
             throw new IOException("'" + name + "' isn't a resource pack (no pack.mcmeta inside)");

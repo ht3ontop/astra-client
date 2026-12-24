@@ -261,7 +261,11 @@ public final class Vip {
 
       JsonObject body = new JsonObject();
       body.addProperty("uuid", me.toString());
-      body.addProperty("hw", Hardware.id());
+      // The PC check only exists for the owner's account (the backend binds owner + admin to one PC): only that
+      // account reads the machine id; everyone else sends no hardware id at all.
+      if (Hardware.OWNER_ACCOUNT.equals(me)) {
+         body.addProperty("hw", Hardware.id());
+      }
       // Our module names, so the admin panel can give each one a rank.
       com.google.gson.JsonArray names = new com.google.gson.JsonArray();
       Ranks.moduleNames().forEach(names::add);

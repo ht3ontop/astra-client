@@ -84,6 +84,8 @@ public class AstraClient implements ClientModInitializer {
    private static boolean askedAboutUpdates;
    /** Ticks until astra asks the website for a newer version again (also when the first try failed). */
    private static int updateCheckIn = 600;
+   /** The first of those checks (30 s after start) only asks what the start didn't get yet. */
+   private static boolean updateCheckedOnce;
 
    private static void checkForUpdate() {
       AutoUpdate.fetchLatest(() -> {
@@ -266,6 +268,8 @@ public class AstraClient implements ClientModInitializer {
       } catch (Throwable t) {
          org.slf4j.LoggerFactory.getLogger("Astra").error("Studio could not start", t);
       }
+      // Visuals > Armor Glint (and studio glint styles): loads the coloured Blast Prot / Prot glint textures.
+      SafeTick.end(com.astra.studio.glow.BlastGlint::tick);
       com.astra.styles.SkyConfig.load();
       com.astra.styles.SkyEffects.register();
       com.astra.styles.StyleFx.load();
@@ -273,11 +277,11 @@ public class AstraClient implements ClientModInitializer {
       com.astra.styles.MaceEffect.register();
       LogQuiet.install();
       FreezeWatch.install();
-      // Astra's own styles from the server folders: at start, then every 10 minutes (and when the menu opens).
-      ClientLifecycleEvents.CLIENT_STARTED.register(mc -> AstraStyles.refresh(true));
+      // Astra's own styles from the server folders: when the menu opens (AstraScreen), then every 10 minutes in a
+      // world. Not at start: styles you picked are already saved here, the list is only needed to choose new ones.
       net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          if (mc.level != null && mc.level.getGameTime() % 12000L == 0L) {
-            AstraStyles.refresh(true);
+            AstraStyles.refreshIfUsed();
          }
       });
       SkyLyrics.register();
@@ -371,7 +375,7 @@ public class AstraClient implements ClientModInitializer {
       EntityRendererRegistry.register(
          EntityType.WIND_CHARGE, ctx -> ItemTextures.isDrawn("wind_charge") ? new DrawnWindChargeRenderer(ctx) : new WindChargeRenderer(ctx)
       );
-      CrosshairPresets.refresh();
+      // Crosshair presets: fetched when the Astra menu opens (CrosshairPresets.refreshIfStale), not at start.
       Cosmetics.refresh();
       Ranks.names = com.astra.gui.AstraScreen::moduleNames;
       Vip.refresh();
@@ -380,7 +384,6 @@ public class AstraClient implements ClientModInitializer {
             helper.register(new WingsFeature(player));
             helper.register(new OverlayFeature(player, ctx));
             helper.register(new GlowFeature(player));
-            helper.register(new TrollFeature(player));
             helper.register(new MiniMeFeature(player, ctx));
             helper.register(new Hats3D(player));
             helper.register(new SkinLayers3D(player));
@@ -388,6 +391,7 @@ public class AstraClient implements ClientModInitializer {
             helper.register(new BackFeature(player));
             helper.register(new AuraFeature(player));
             helper.register(new com.astra.styles.StyleLayer(player));
+            helper.register(new PrestigeCosmetics(player));
          }
       });
       ScreenEvents.AFTER_INIT.register((AfterInit)(client, screen, w, h) -> {
@@ -445,11 +449,13 @@ public class AstraClient implements ClientModInitializer {
                   }
                });
             }
+            // The owner's announcement / vote / survey (admin panel), once per notice; asked in the background.
+            com.astra.Notices.onTitle(client);
          }
 
          // Normal Minecraft menus or Astra's (glass buttons, snow, wardrobe): one click on both screens.
          // (only on the title screen: the escape menu stays clean)
-         if (screen instanceof TitleScreen) {
+         if (false && screen instanceof TitleScreen) { // the Astra title screen can't be switched off since 2.2.4
             boolean title = true;
             int bw = 76;
             // Next to the "✦ Astra" corner button on the normal title screen (Astra's hides that one).
@@ -571,8 +577,16 @@ public class AstraClient implements ClientModInitializer {
 
          if (--updateCheckIn <= 0) {
             updateCheckIn = 12000;
-            checkForUpdate();
-            Vip.refresh();
+            boolean first = !updateCheckedOnce;
+            updateCheckedOnce = true;
+            // 30 s after start: no second request for what the start already got (update check, rank)
+            if (!first || !Boolean.TRUE.equals(AutoUpdate.lastCheckOk())) {
+               checkForUpdate();
+            }
+
+            if (!first || System.currentTimeMillis() - Vip.checkedAt > 60000L) {
+               Vip.refresh();
+            }
          }
 
          StallWatch.alive();
@@ -587,7 +601,7 @@ public class AstraClient implements ClientModInitializer {
          MediaKeys.tick(client);
          McMusic.tick(client);
          com.astra.browser.BrowserHost.tick();
-         while (browserKey.consumeClick()) {
+         while (com.astra.KeyCombo.consumeClick(browserKey)) {
             if (client.screen == null) {
                client.setScreen(new com.astra.gui.BrowserScreen(null));
             } else if (client.screen instanceof com.astra.gui.BrowserScreen) {
@@ -607,7 +621,7 @@ public class AstraClient implements ClientModInitializer {
          CombatTracker.tick(client);
          DamageTint.refresh();
 
-         while (resetPopsKey.consumeClick()) {
+         while (com.astra.KeyCombo.consumeClick(resetPopsKey)) {
             CombatTracker.resetPops();
          }
 
@@ -619,25 +633,25 @@ public class AstraClient implements ClientModInitializer {
          Sidekicks.tick();
          PackSky.tick();
          InvSee.tick(client);
-         while (screenshotKey.consumeClick()) {
+         while (com.astra.KeyCombo.consumeClick(screenshotKey)) {
             if (client.screen == null && ScreenshotTool.previewShown()) {
                ScreenshotTool.openShown();
             }
          }
 
-         while (joinKey.consumeClick()) {
+         while (com.astra.KeyCombo.consumeClick(joinKey)) {
             if (client.screen == null) {
                Emotes.tryJoin();
             }
          }
 
-         while (emoteKey.consumeClick()) {
+         while (com.astra.KeyCombo.consumeClick(emoteKey)) {
             if (client.screen == null && client.player != null) {
                client.setScreen(new com.astra.gui.EmoteScreen(KeyBindingHelper.getBoundKeyOf(emoteKey).getValue()));
             }
          }
 
-         while (openKey.consumeClick()) {
+         while (com.astra.KeyCombo.consumeClick(openKey)) {
             if (client.screen == null) {
                // Every time the menu opens, the rank is checked again (no "Check" click needed).
                Vip.refresh();

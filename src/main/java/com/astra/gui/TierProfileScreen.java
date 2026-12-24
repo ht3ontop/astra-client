@@ -149,11 +149,46 @@ public class TierProfileScreen extends Screen {
       };
    }
 
+   private final long openedAt = System.currentTimeMillis();
+
+   @Override
+   public void renderBackground(GuiGraphics ctx, int mx, int my, float delta) {
+      super.renderBackground(ctx, mx, my, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         int left = this.width / 2 - 170;
+         int top = this.height / 2 - 90;
+         float y0 = Math.max(2.0F, top - 36.0F);
+         LabUi.sheet(ctx, left - 12.0F, y0, 364.0F, Math.min(this.height - 4.0F, top + 206.0F) - y0, this.openedAt);
+         com.astra.gui.lab.Lab.begin(ctx);
+         com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+         float r = Math.min(d.panelRadius * 0.5F, 12.0F);
+         com.astra.gui.lab.Lab.rect(left, top, 130.0F, 180.0F, r, d.panel, d.panelLow);
+         com.astra.gui.lab.Lab.border(left, top, 130.0F, 180.0F, r, 1.0F, d.panelLine, d.panelLineLow);
+         com.astra.gui.lab.Lab.end();
+      }
+   }
+
    @Override
    public void render(GuiGraphics ctx, int mx, int my, float delta) {
       super.render(ctx, mx, my, delta);
       int left = this.width / 2 - 170;
       int top = this.height / 2 - 90;
+      if (com.astra.gui.lab.Lab.on()) {
+         com.astra.gui.lab.Lab.begin(ctx);
+         LabUi.centered(com.astra.gui.lab.Lab.BOLD, 11.0F, this.name, this.width / 2.0F, Math.max(12.0F, top - 18.0F), com.astra.gui.lab.Lab.d().text);
+         LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 6.8F, this.source == TierLists.PVPTIERS ? "PvPTiers" : "MCTiers", this.width / 2.0F, Math.min(this.height - 12.0F, top + 194.0F), com.astra.gui.lab.Lab.d().muted);
+         com.astra.gui.lab.Lab.end();
+         this.model(ctx, left, top, left + 130, top + 180, mx, my);
+         int x = left + 150;
+         int y = top + 10;
+         for (Component line : this.lines()) {
+            ctx.drawString(this.font, line, x, y, 0xFFFFFFFF, true);
+            y += line.getString().isEmpty() ? 8 : 13;
+         }
+
+         return;
+      }
+
       ctx.drawCenteredString(this.font, Component.literal(this.name).withStyle(net.minecraft.ChatFormatting.BOLD), this.width / 2, Math.max(8, top - 22), 0xFFFFFFFF);
       this.model(ctx, left, top, left + 130, top + 180, mx, my);
       int x = left + 150;

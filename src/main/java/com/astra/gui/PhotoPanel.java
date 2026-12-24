@@ -47,8 +47,8 @@ final class PhotoPanel extends PanelBase {
       String[] titles = {"Photo cape", "Photo sky", "Photo items & blocks"};
       for (int i = 0; i < 3; i++) {
          int cx = this.x + i * (cw + 8);
-         AstraScreen.round(ctx, cx, this.y, cw, ch, MenuTheme.card());
-         AstraScreen.outline(ctx, cx, this.y, cw, ch, MenuTheme.edgeSoft());
+         roundBox(ctx, cx, this.y, cw, ch, MenuTheme.card());
+         outlineBox(ctx, cx, this.y, cw, ch, MenuTheme.edgeSoft());
          this.text(ctx, titles[i], cx + 8, this.y + 8, MenuTheme.text());
       }
 
@@ -111,7 +111,7 @@ final class PhotoPanel extends PanelBase {
    }
 
    private void hint(GuiGraphics ctx, int x, int y, int w, int h, String s) {
-      AstraScreen.round(ctx, x, y, w, h, 0x30000000);
+      roundBox(ctx, x, y, w, h, 0x30000000);
       List<String> lines = this.wrap(s, w - 12);
       int fits = Math.max(1, (h - 8) / 10);
       if (lines.size() > fits) {
@@ -121,7 +121,7 @@ final class PhotoPanel extends PanelBase {
 
       int ty = y + Math.max(4, (h - lines.size() * 10) / 2);
       for (String line : lines) {
-         this.text(ctx, line, x + (w - this.font.width(line)) / 2, ty, MenuTheme.subtext());
+         this.textCentered(ctx, line, x + (w - this.font.width(line)) / 2, x + (w) / 2.0F, ty, MenuTheme.subtext());
          ty += 10;
       }
    }

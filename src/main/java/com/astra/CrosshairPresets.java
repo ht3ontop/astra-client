@@ -62,6 +62,20 @@ public final class CrosshairPresets {
       return dir().resolve(id + ".png");
    }
 
+   private static volatile long refreshedAt;
+
+   /**
+    * The preset list from the server, at most every 10 minutes: called when the Astra menu opens (not at game
+    * start; a preset you picked is drawn from its saved copy, so nothing needs the server before that).
+    */
+   public static void refreshIfStale() {
+      long now = System.currentTimeMillis();
+      if (now - refreshedAt > 600_000L) {
+         refreshedAt = now;
+         refresh();
+      }
+   }
+
    public static void refresh() {
       if (!com.astra.Backend.URL.isEmpty() && !refreshing) {
          refreshing = true;

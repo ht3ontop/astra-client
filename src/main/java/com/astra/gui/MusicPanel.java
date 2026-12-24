@@ -20,24 +20,27 @@ final class MusicPanel extends PanelBase {
 
    /** The page is taller than small windows: scrolled with the mouse wheel. */
    private int scroll;
+   private final Glide glide = new Glide();
+
    private static final int CONTENT = 266;
 
    @Override
    boolean scroll(double mx, double my, double amount) {
-      this.scroll = Math.max(0, Math.min(this.scroll - (int)Math.signum(amount) * 14, Math.max(0, CONTENT - (this.bottom - this.y))));
+      this.scroll = Math.max(0, Math.min(this.scroll - (int)Math.signum(amount) * 24, Math.max(0, CONTENT - (this.bottom - this.y))));
       return true;
    }
 
    @Override
    protected void draw(GuiGraphics ctx, int mx, int my) {
       int baseY = this.y;
-      ctx.enableScissor(this.x - 4, baseY, this.x + this.w + 4, this.bottom);
-      this.y = baseY - this.scroll;
+      // Smooth scrolling: the page glides; drawing and clicks are cut at the page's edges.
+      int drawn = this.beginListPx(ctx, this.glide, this.scroll, baseY, this.bottom);
+      this.y = baseY - drawn;
       try {
          this.drawAll(ctx, mx, my);
       } finally {
          this.y = baseY;
-         ctx.disableScissor();
+         this.endList(ctx);
       }
    }
 
@@ -51,7 +54,7 @@ final class MusicPanel extends PanelBase {
       this.text(ctx, this.fit("Controls the music playing on your PC (Spotify, a browser...) like your keyboard's media keys", this.w), this.x, this.y, MenuTheme.subtext());
       SpotifyWatcher.Track t = SpotifyWatcher.track();
       String now = t == null ? "Nothing playing (or not Spotify)" : t.title() + " — " + t.artist();
-      AstraScreen.round(ctx, this.x, this.y + 12, this.w, 22, MenuTheme.card());
+      roundBox(ctx, this.x, this.y + 12, this.w, 22, MenuTheme.card());
       this.text(ctx, "♫ " + this.fit(now, this.w - 20), this.x + 8, this.y + 19, MenuTheme.text());
       int bw = (this.w - 12) / 3;
       int by = this.y + 38;

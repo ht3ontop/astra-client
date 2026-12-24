@@ -650,6 +650,14 @@ public class DrawScreen extends AstraBaseScreen {
          this.nameField.setValue(this.name);
          this.nameField.setResponder(s -> this.name = s);
          this.nameField.setHint(Component.literal("Name your drawing...").withStyle(ChatFormatting.DARK_GRAY));
+         if (com.astra.gui.lab.Lab.on()) {
+            this.nameField.setBordered(false);
+            this.nameField.setX(this.panelX + 5);
+            this.nameField.setY(bottom - 37);
+            this.nameField.setWidth(pw - 10);
+            LabFields.mark(this.nameField);
+         }
+
          this.addWidget(this.nameField);
       }
 
@@ -1080,8 +1088,16 @@ public class DrawScreen extends AstraBaseScreen {
    public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
       super.render(ctx, mouseX, mouseY, delta);
       double time = Util.getMillis() / 1000.0;
-      AstraScreen.round(ctx, 6, 6, this.width - 12, this.height - 12, com.astra.MenuTheme.panel());
-      AstraScreen.outline(ctx, 6, 6, this.width - 12, this.height - 12, com.astra.MenuTheme.edge());
+      boolean lab = com.astra.gui.lab.Lab.on();
+      if (lab) {
+         com.astra.gui.lab.Lab.begin(ctx);
+         LabUi.window(6, 6, this.width - 12, this.height - 12);
+         com.astra.gui.lab.Lab.end();
+      } else {
+         AstraScreen.round(ctx, 6, 6, this.width - 12, this.height - 12, com.astra.MenuTheme.panel());
+         AstraScreen.outline(ctx, 6, 6, this.width - 12, this.height - 12, com.astra.MenuTheme.edge());
+      }
+
       String what = this.crystal
          ? "End Crystal · " + (this.onGlass ? "Glass" : "Cube")
          : (
@@ -1112,7 +1128,10 @@ public class DrawScreen extends AstraBaseScreen {
             Component.literal("— " + what + "  (" + this.w + "x" + this.h + ")")
                .setStyle(Style.EMPTY.withBold(false).withColor(13222364))
          );
-      ctx.drawString(this.font, title, 14, 14, -1, true);
+      if (!lab) {
+         ctx.drawString(this.font, title, 14, 14, -1, true);
+      }
+
       Component right = !this.status.getString().isEmpty()
          ? this.status
          : (
@@ -1120,7 +1139,9 @@ public class DrawScreen extends AstraBaseScreen {
                ? Component.literal("the armour unfolded: each block is one side of it").withStyle(ChatFormatting.DARK_GRAY)
                : Component.literal("left: draw • right: erase • Ctrl+Z: undo").withStyle(ChatFormatting.DARK_GRAY)
          );
-      if (14 + this.font.width(title) + 16 + this.font.width(right) <= this.width - 14) {
+      if (lab) {
+         this.labTitle(ctx, what, right.getString());
+      } else if (14 + this.font.width(title) + 16 + this.font.width(right) <= this.width - 14) {
          ctx.drawString(this.font, right, this.width - 14 - this.font.width(right), 14, -1, false);
       }
 
@@ -1162,7 +1183,11 @@ public class DrawScreen extends AstraBaseScreen {
 
       AstraScreen.outline(ctx, this.cx - 1, this.cy - 1, this.w * this.cell + 2, this.h * this.cell + 2, AstraScreen.accent(time * 0.1));
 
-      for (DrawScreen.Btn b : this.buttons) {
+      if (lab) {
+         this.labButtons(ctx, mouseX, mouseY);
+      }
+
+      for (DrawScreen.Btn b : lab ? List.<DrawScreen.Btn>of() : this.buttons) {
          boolean hov = b.contains(mouseX, mouseY);
          boolean save = b.label().startsWith("✔");
          if (save) {
@@ -1175,9 +1200,11 @@ public class DrawScreen extends AstraBaseScreen {
          ctx.drawCenteredString(this.font, b.label(), b.x() + b.w() / 2, b.y() + (b.h() - 8) / 2, -1);
       }
 
-      ctx.fill(this.svX, this.svY - 13, this.svX + 11, this.svY - 2, this.color);
-      AstraScreen.outline(ctx, this.svX, this.svY - 13, 11, 11, -1);
-      ctx.drawString(this.font, String.format("#%06X", this.color & 16777215), this.svX + 15, this.svY - 11, com.astra.MenuTheme.subtext(), false);
+      if (!lab) {
+         ctx.fill(this.svX, this.svY - 13, this.svX + 11, this.svY - 2, this.color);
+         AstraScreen.outline(ctx, this.svX, this.svY - 13, 11, 11, -1);
+         ctx.drawString(this.font, String.format("#%06X", this.color & 16777215), this.svX + 15, this.svY - 11, com.astra.MenuTheme.subtext(), false);
+      }
 
       for (int i = 0; i < this.svW; i++) {
          ctx.fillGradient(this.svX + i, this.svY, this.svX + i + 1, this.svY + this.svH, 0xFF000000 | hsv(this.hue, (float)i / (this.svW - 1), 1.0F), -16777216);
@@ -1190,7 +1217,7 @@ public class DrawScreen extends AstraBaseScreen {
       int hx = this.svX + Math.round(this.hue * (this.svW - 1));
       AstraScreen.round(ctx, hx - 2, this.hueY - 2, 5, 10, -1);
 
-      for (int i = 0; i < PALETTE.length; i++) {
+      for (int i = 0; i < (lab ? 0 : PALETTE.length); i++) {
          int sx = this.svX + i % 12 * 16;
          int sy = this.palY + i / 12 * 15;
          AstraScreen.round(ctx, sx, sy, 14, 13, PALETTE[i]);
@@ -1199,7 +1226,7 @@ public class DrawScreen extends AstraBaseScreen {
 
       int space = this.height - 52 - this.prevY;
       if (this.crystal && space >= 20) {
-         ctx.drawString(this.font, "Preview", this.svX, this.prevY, -7502429, false);
+         this.labelText(ctx, "Preview", this.svX, this.prevY, -7502429);
          int x = this.svX + 44;
 
          for (int k : new int[]{1, 2}) {
@@ -1231,7 +1258,7 @@ public class DrawScreen extends AstraBaseScreen {
             x += size + 8;
          }
       } else if (space >= 20 && !this.big()) {
-         ctx.drawString(this.font, "Preview", this.svX, this.prevY, -7502429, false);
+         this.labelText(ctx, "Preview", this.svX, this.prevY, -7502429);
          int x = this.svX + 44;
          int[] shown = this.frames.size() > 1 && this.animatable
             ? this.frames.get((int)(Util.getMillis() / (this.frameTime * 50L) % this.frames.size()))
@@ -1270,21 +1297,91 @@ public class DrawScreen extends AstraBaseScreen {
 
       if (this.item != null && this.blockPage == null) {
          if (this.palY + 50 <= this.height - 46) {
-            ctx.drawString(
-               this.font,
-               this.worn != null ? "Changes the item and the worn armour" : "Changes this item everywhere",
-               this.panelX,
-               this.height - 46,
-               -7502429,
-               false
-            );
+            this.labelText(ctx, this.worn != null ? "Changes the item and the worn armour" : "Changes this item everywhere", this.panelX, this.height - 46, -7502429);
          }
       } else {
-         AstraScreen.round(ctx, this.panelX - 1, this.nameField.getY() - 2, 196, 18, -16053999);
-         AstraScreen.outline(
-            ctx, this.panelX - 1, this.nameField.getY() - 2, 196, 18, this.nameField.isFocused() ? AstraScreen.accent(time * 0.2) : -13884103
-         );
+         if (lab) {
+            com.astra.gui.lab.Lab.begin(ctx);
+            LabUi.field(this.panelX - 1, this.nameField.getY() - 5, this.nameField.getWidth() + 10, 18, this.nameField.isFocused());
+            com.astra.gui.lab.Lab.end();
+         } else {
+            AstraScreen.round(ctx, this.panelX - 1, this.nameField.getY() - 2, 196, 18, -16053999);
+            AstraScreen.outline(
+               ctx, this.panelX - 1, this.nameField.getY() - 2, 196, 18, this.nameField.isFocused() ? AstraScreen.accent(time * 0.2) : -13884103
+            );
+         }
+
          this.nameField.render(ctx, mouseX, mouseY, delta);
+      }
+   }
+
+   /** A small label: the pixel font in the old look, the new font in Glass / Graphite. */
+   private void labelText(GuiGraphics ctx, String s, int x, int y, int color) {
+      if (!com.astra.gui.lab.Lab.on()) {
+         ctx.drawString(this.font, s, x, y, color, false);
+         return;
+      }
+
+      com.astra.gui.lab.Lab.begin(ctx);
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.5F, s, x, y + 4.0F, com.astra.gui.lab.Lab.d().muted);
+      com.astra.gui.lab.Lab.end();
+   }
+
+   /** Glass / Graphite: the title row in the new font. */
+   private void labTitle(GuiGraphics ctx, String what, String hint) {
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      com.astra.gui.lab.Lab.begin(ctx);
+      String head = "Draw your own";
+      float x = 16.0F;
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.BOLD, 10.0F, head, x, 18.0F, d.text);
+      x += com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.BOLD, 10.0F, head) + 8.0F;
+      String sub = what.replace("\u00b7", "-") + "  (" + this.w + "x" + this.h + ")";
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 8.0F, sub, x, 18.0F, d.muted);
+      x += com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.MEDIUM, 8.0F, sub) + 16.0F;
+      String h = PanelBase.labText(hint).replace("\u2022", "-");
+      float hw = com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.MEDIUM, 7.5F, h);
+      if (x + hw <= this.width - 16) {
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.5F, h, this.width - 16 - hw, 18.0F, this.status.getString().isEmpty() ? d.muted : d.text);
+      }
+
+      com.astra.gui.lab.Lab.end();
+   }
+
+   /** Glass / Graphite: the buttons, the colour chip and the palette as the new shapes. */
+   private void labButtons(GuiGraphics ctx, int mx, int my) {
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      com.astra.gui.lab.Lab.begin(ctx);
+      for (DrawScreen.Btn b : this.buttons) {
+         String label = b.label();
+         boolean save = label.startsWith("\u2714");
+         com.astra.gui.lab.Icon icon = save ? com.astra.gui.lab.Icon.CHECK : null;
+         String t = PanelBase.labText(label);
+         if (t.isEmpty() || t.equals(label.strip()) && t.length() <= 2 && t.charAt(0) > 0x2000) {
+            t = "";
+            icon = PanelBase.labGlyph(label.strip());
+         }
+
+         LabUi.button("draw:" + b.x() + ":" + b.y(), t, icon, b.x(), b.y(), b.w(), b.h(), mx, my, save || b.selected());
+      }
+
+      com.astra.gui.lab.Lab.rect(this.svX, this.svY - 14, 12, 12, 6.0F, 0xFF000000 | this.color);
+      com.astra.gui.lab.Lab.border(this.svX, this.svY - 14, 12, 12, 6.0F, 1.0F, d.cardLine, d.cardLine);
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.5F, String.format("#%06X", this.color & 16777215), this.svX + 17, this.svY - 8.0F, d.muted);
+      for (int i = 0; i < PALETTE.length; i++) {
+         int sx = this.svX + i % 12 * 16;
+         int sy = this.palY + i / 12 * 15;
+         com.astra.gui.lab.Lab.rect(sx + 0.5F, sy, 13, 13, 6.5F, PALETTE[i]);
+         boolean on = PALETTE[i] == this.color;
+         com.astra.gui.lab.Lab.border(sx + 0.5F, sy, 13, 13, 6.5F, on ? 2.0F : 1.0F, on ? d.text : d.cardLine, on ? d.text : d.cardLine);
+      }
+
+      com.astra.gui.lab.Lab.end();
+      // the lone symbols without an icon stay in the game's font on the new button
+      for (DrawScreen.Btn b : this.buttons) {
+         String l = b.label().strip();
+         if (!l.startsWith("\u2714") && PanelBase.labText(l).equals(l) && l.length() <= 2 && !l.isEmpty() && l.charAt(0) > 0x2000 && PanelBase.labGlyph(l) == null) {
+            ctx.drawCenteredString(this.font, l, b.x() + b.w() / 2, b.y() + (b.h() - 8) / 2, -1);
+         }
       }
    }
 

@@ -51,16 +51,16 @@ public final class Freelook {
       if (!Effects.freelook || mc.player == null || key == null) {
          want = false;
          toggled = false;
-         while (key != null && key.consumeClick()) {
+         while (key != null && com.astra.KeyCombo.consumeClick(key)) {
          }
       } else if (Effects.freelookToggle) {
-         while (key.consumeClick()) {
+         while (com.astra.KeyCombo.consumeClick(key)) {
             toggled = !toggled;
          }
 
          want = toggled;
       } else {
-         while (key.consumeClick()) {
+         while (com.astra.KeyCombo.consumeClick(key)) {
          }
 
          want = key.isDown();

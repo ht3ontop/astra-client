@@ -115,9 +115,14 @@ public class SkinLayers3D extends RenderLayer<AvatarRenderState, PlayerModel> {
       final List<float[]> quads = new ArrayList<>();
 
       void draw(PoseStack.Pose e, VertexConsumer vc, int light, int overlay) {
+         org.joml.Matrix4f m = e.pose();
+         org.joml.Vector3f n = FastVerts.nrm();
          for (float[] q : this.quads) {
+            // one normal per quad, no new vectors per vertex (same result as addVertex(e, ...) / setNormal(e, ...))
+            FastVerts.normal(e, q[12], q[13], q[14], n);
+            float nx = n.x, ny = n.y, nz = n.z;
             for (int i = 0; i < 4; i++) {
-               vc.addVertex(e, q[i * 3], q[i * 3 + 1], q[i * 3 + 2]).setColor(-1).setUv(q[15], q[16]).setOverlay(overlay).setLight(light).setNormal(e, q[12], q[13], q[14]);
+               FastVerts.vertex(vc, m, q[i * 3], q[i * 3 + 1], q[i * 3 + 2], -1, q[15], q[16], overlay, light, nx, ny, nz);
             }
          }
       }
@@ -227,23 +232,58 @@ public class SkinLayers3D extends RenderLayer<AvatarRenderState, PlayerModel> {
             boolean right = !solid(img, fx + i + 1, fy + j, fx, fy, fw, fh);
             boolean up = !solid(img, fx + i, fy + j - 1, fx, fy, fw, fh);
             boolean down = !solid(img, fx + i, fy + j + 1, fx, fy, fw, fh);
-            box(mesh, Math.min(lo[0], hi[0]), Math.min(lo[1], hi[1]), Math.min(lo[2], hi[2]), Math.max(lo[0], hi[0]), Math.max(lo[1], hi[1]), Math.max(lo[2], hi[2]), n, left || right || up || down, cu, cv);
+            boolean edge = left || right || up || down;
+            // Side walls of an edge pixel: a wall against a neighbouring block is inside the shape and never seen when both
+            // pixels are fully opaque, so only those are left out (fewer vertices every frame, same picture).
+            boolean[] open = {true, true, true, true, true, true};
+            if (edge && opaque(img, fx + i, fy + j)) {
+               int[][] nb = {{i - 1, j}, {i + 1, j}, {i, j - 1}, {i, j + 1}};
+               for (int[] q : nb) {
+                  int gx = fx + q[0];
+                  int gy = fy + q[1];
+                  if (solid(img, gx, gy, fx, fy, fw, fh) && opaque(img, gx, gy)) {
+                     float[] o = place.at(q[0], q[1]);
+                     int side = side(o[0] - p[0], o[1] - p[1], o[2] - p[2]);
+                     if (side >= 0) {
+                        open[side] = false;
+                     }
+                  }
+               }
+            }
+
+            box(mesh, Math.min(lo[0], hi[0]), Math.min(lo[1], hi[1]), Math.min(lo[2], hi[2]), Math.max(lo[0], hi[0]), Math.max(lo[1], hi[1]), Math.max(lo[2], hi[2]), n, edge, open, cu, cv);
          }
       }
    }
 
+   private static boolean opaque(NativeImage img, int x, int y) {
+      return (img.getPixel(x, y) >>> 24) == 255;
+   }
+
+   /** -x, +x, -y, +y, -z, +z as 0..5 for a step to a neighbouring pixel (-1 if it isn't one axis step). */
+   private static int side(float dx, float dy, float dz) {
+      if (dx != 0 && dy == 0 && dz == 0) {
+         return dx < 0 ? 0 : 1;
+      } else if (dy != 0 && dx == 0 && dz == 0) {
+         return dy < 0 ? 2 : 3;
+      } else if (dz != 0 && dx == 0 && dy == 0) {
+         return dz < 0 ? 4 : 5;
+      }
+
+      return -1;
+   }
+
    /** A cube in pixels: always the outer face; the sides only at the edge of a shape (inside ones are hidden). */
-   private static void box(Mesh mesh, float x0, float y0, float z0, float x1, float y1, float z1, float[] n, boolean edge, float cu, float cv) {
+   private static void box(Mesh mesh, float x0, float y0, float z0, float x1, float y1, float z1, float[] n, boolean edge, boolean[] open, float cu, float cv) {
       float s = 1.0F / 16.0F;
       x0 *= s; y0 *= s; z0 *= s; x1 *= s; y1 *= s; z1 *= s;
-      boolean all = true;
       // -x / +x
-      if (n[0] < 0 || all && edge) quad(mesh, x0, y0, z0, x0, y1, z0, x0, y1, z1, x0, y0, z1, -1, 0, 0, cu, cv, n[0] < 0 || n[0] == 0);
-      if (n[0] > 0 || all && edge) quad(mesh, x1, y0, z1, x1, y1, z1, x1, y1, z0, x1, y0, z0, 1, 0, 0, cu, cv, n[0] > 0 || n[0] == 0);
-      if (n[1] < 0 || all && edge) quad(mesh, x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0, 0, -1, 0, cu, cv, n[1] < 0 || n[1] == 0);
-      if (n[1] > 0 || all && edge) quad(mesh, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, 0, 1, 0, cu, cv, n[1] > 0 || n[1] == 0);
-      if (n[2] < 0 || all && edge) quad(mesh, x1, y0, z0, x1, y1, z0, x0, y1, z0, x0, y0, z0, 0, 0, -1, cu, cv, n[2] < 0 || n[2] == 0);
-      if (n[2] > 0 || all && edge) quad(mesh, x0, y0, z1, x0, y1, z1, x1, y1, z1, x1, y0, z1, 0, 0, 1, cu, cv, n[2] > 0 || n[2] == 0);
+      if (n[0] < 0 || edge && open[0]) quad(mesh, x0, y0, z0, x0, y1, z0, x0, y1, z1, x0, y0, z1, -1, 0, 0, cu, cv, n[0] < 0 || n[0] == 0);
+      if (n[0] > 0 || edge && open[1]) quad(mesh, x1, y0, z1, x1, y1, z1, x1, y1, z0, x1, y0, z0, 1, 0, 0, cu, cv, n[0] > 0 || n[0] == 0);
+      if (n[1] < 0 || edge && open[2]) quad(mesh, x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0, 0, -1, 0, cu, cv, n[1] < 0 || n[1] == 0);
+      if (n[1] > 0 || edge && open[3]) quad(mesh, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, 0, 1, 0, cu, cv, n[1] > 0 || n[1] == 0);
+      if (n[2] < 0 || edge && open[4]) quad(mesh, x1, y0, z0, x1, y1, z0, x0, y1, z0, x0, y0, z0, 0, 0, -1, cu, cv, n[2] < 0 || n[2] == 0);
+      if (n[2] > 0 || edge && open[5]) quad(mesh, x0, y0, z1, x0, y1, z1, x1, y1, z1, x1, y0, z1, 0, 0, 1, cu, cv, n[2] > 0 || n[2] == 0);
    }
 
    private static void quad(Mesh mesh, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz,

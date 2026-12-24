@@ -72,6 +72,18 @@ public final class Companions {
       matrices.popPose();
    }
 
+   /** On a Wardrobe card: the companion stays in the middle instead of flying around you. */
+   public static boolean onCard;
+
+   /** Where a companion flies (around you), or the middle of the card. */
+   private static void place(PoseStack m, float x, float y, float z) {
+      if (onCard) {
+         return;
+      }
+
+      m.translate(x, y, z);
+   }
+
    private static void sized(PoseStack m) {
       if (size != 1.0F) {
          m.scale(size, size, size);
@@ -88,7 +100,7 @@ public final class Companions {
       }
 
       double a = t * 0.6;
-      m.translate((float)Math.cos(a) * 0.85F, -0.9F + (float)Math.sin(t * 2.1) * 0.08F, (float)Math.sin(a) * 0.85F);
+      place(m, (float)Math.cos(a) * 0.85F, -0.9F + (float)Math.sin(t * 2.1) * 0.08F, (float)Math.sin(a) * 0.85F);
       sized(m);
       m.mulPose(new Quaternionf().rotateY((float)(-a + Math.PI / 2 + Math.sin(t * 0.7) * 0.6)).rotateZ((float)Math.sin(t * 1.3) * 0.12F).rotateX((float)Math.sin(t * 0.9) * 0.1F));
       q.submitCustomGeometry(m, RenderTypes.entityTranslucent(skin), (entry, vc) -> {
@@ -142,7 +154,7 @@ public final class Companions {
       float x = (float)Math.cos(a) * r;
       float z = (float)Math.sin(a) * r;
       float y = -1.25F + (float)Math.sin(t * 1.9) * 0.08F;
-      m.translate(x, y, z);
+      place(m, x, y, z);
       sized(m);
       // Leans into the direction it flies (tangent of the circle), wobbles a little.
       m.mulPose(new Quaternionf().rotateY((float)-a).rotateZ(0.22F + (float)Math.sin(t * 3.1) * 0.05F));
@@ -184,7 +196,7 @@ public final class Companions {
    private static void drone(PoseStack m, SubmitNodeCollector q, Identifier white, int light, double t) {
       // Hovers next to your shoulder and slowly swings around to the front and back.
       double a = Math.sin(t * 0.35) * 1.2;
-      m.translate((float)Math.cos(a) * 0.75F, -0.75F + (float)Math.sin(t * 2.3) * 0.05F, (float)Math.sin(a) * 0.75F);
+      place(m, (float)Math.cos(a) * 0.75F, -0.75F + (float)Math.sin(t * 2.3) * 0.05F, (float)Math.sin(a) * 0.75F);
       sized(m);
       m.mulPose(new Quaternionf().rotateY((float)-a + 1.57F).rotateX((float)Math.sin(t * 1.7) * 0.08F));
       float rot = (float)(t * 40.0);
@@ -224,7 +236,7 @@ public final class Companions {
    private static void orb(PoseStack m, SubmitNodeCollector q, Identifier white, double t) {
       // A fairy light dancing around you in a figure eight.
       double a = t * 0.9;
-      m.translate((float)Math.sin(a) * 0.8F, -0.55F + (float)Math.sin(a * 2.0) * 0.18F, (float)Math.sin(a * 2.0) * 0.45F);
+      place(m, (float)Math.sin(a) * 0.8F, -0.55F + (float)Math.sin(a * 2.0) * 0.18F, (float)Math.sin(a * 2.0) * 0.45F);
       sized(m);
       float pulse = 1.0F + 0.12F * (float)Math.sin(t * 5.0);
       int core = 0xFF000000 | hsv((t * 0.05) % 1.0);
@@ -252,7 +264,7 @@ public final class Companions {
 
    private static void planet(PoseStack m, SubmitNodeCollector q, Identifier white, int light, double t) {
       double a = t * 0.4;
-      m.translate((float)Math.cos(a) * 0.85F, -1.15F + (float)Math.sin(t) * 0.05F, (float)Math.sin(a) * 0.85F);
+      place(m, (float)Math.cos(a) * 0.85F, -1.15F + (float)Math.sin(t) * 0.05F, (float)Math.sin(a) * 0.85F);
       sized(m);
       m.mulPose(new Quaternionf().rotateZ(0.35F));
       boxes(m, q, white, (entry, vc) -> {
@@ -279,7 +291,7 @@ public final class Companions {
    /** A little ghost floating behind your shoulder: round top, wavy skirt, blinking eyes. */
    private static void ghost(PoseStack m, SubmitNodeCollector q, Identifier white, int light, double t) {
       double a = Math.sin(t * 0.45) * 0.9 + Math.PI * 0.5;
-      m.translate((float)Math.cos(a) * 0.8F, -0.85F + (float)Math.sin(t * 1.8) * 0.09F, (float)Math.sin(a) * 0.8F);
+      place(m, (float)Math.cos(a) * 0.8F, -0.85F + (float)Math.sin(t * 1.8) * 0.09F, (float)Math.sin(a) * 0.8F);
       sized(m);
       m.mulPose(new Quaternionf().rotateY((float)(-a + Math.PI / 2)).rotateZ((float)Math.sin(t * 1.2) * 0.1F));
       boolean blink = (t % 4.0) < 0.12;
@@ -310,7 +322,7 @@ public final class Companions {
    private static void jelly(PoseStack m, SubmitNodeCollector q, Identifier white, double t) {
       double a = t * 0.35;
       float pulse = (float)Math.max(0.0, Math.sin(t * 2.4));
-      m.translate((float)Math.cos(a) * 0.7F, -1.3F - pulse * 0.06F + (float)Math.sin(t * 0.7) * 0.05F, (float)Math.sin(a) * 0.7F);
+      place(m, (float)Math.cos(a) * 0.7F, -1.3F - pulse * 0.06F + (float)Math.sin(t * 0.7) * 0.05F, (float)Math.sin(a) * 0.7F);
       sized(m);
       int hue = 0xFF000000 | hsv((0.78 + 0.08 * Math.sin(t * 0.3)) % 1.0);
       boxes(m, q, white, (entry, vc) -> {
@@ -339,7 +351,7 @@ public final class Companions {
    /** A small lantern bobbing next to you with a flickering flame inside and a little handle. */
    private static void lantern(PoseStack m, SubmitNodeCollector q, Identifier white, int light, double t) {
       double a = Math.sin(t * 0.3) * 0.7 - 0.6;
-      m.translate((float)Math.cos(a) * 0.72F, -0.7F + (float)Math.sin(t * 1.6) * 0.06F, (float)Math.sin(a) * 0.72F);
+      place(m, (float)Math.cos(a) * 0.72F, -0.7F + (float)Math.sin(t * 1.6) * 0.06F, (float)Math.sin(a) * 0.72F);
       sized(m);
       m.mulPose(new Quaternionf().rotateZ((float)Math.sin(t * 1.9) * 0.12F).rotateX((float)Math.cos(t * 1.4) * 0.08F));
       float flick = 0.8F + 0.2F * (float)Math.sin(t * 17.0) * (float)Math.sin(t * 7.3);
@@ -374,14 +386,19 @@ public final class Companions {
    /** A comet circling you: a bright head with a fading tail of sparks behind it. */
    private static void comet(PoseStack m, SubmitNodeCollector q, Identifier white, double t) {
       int col = 0xFF000000 | hsv((t * 0.03) % 1.0);
+      // read now: the geometry callback runs later, when onCard is already false again
+      boolean card = onCard;
+      float sz = size;
       boxes(m, q, white, (entry, vc) -> {
          Matrix4f mt = entry.pose();
          for (int i = 0; i < 14; i++) {
             double a = t * 1.1 - i * 0.07;
-            float x = (float)Math.cos(a) * 0.95F;
-            float z = (float)Math.sin(a) * 0.95F;
-            float y = -1.0F + (float)Math.sin(a * 2.0) * 0.25F;
-            float s = (i == 0 ? 0.06F : 0.045F * (1.0F - i / 15.0F)) * size;
+            // On a Wardrobe card it circles the middle of the card (it ignored onCard and flew outside: empty card).
+            float r = card ? 0.2F : 0.95F;
+            float x = (float)Math.cos(a) * r;
+            float z = (float)Math.sin(a) * r;
+            float y = (card ? 0.0F : -1.0F) + (float)Math.sin(a * 2.0) * (card ? 0.06F : 0.25F);
+            float s = (i == 0 ? 0.06F : 0.045F * (1.0F - i / 15.0F)) * sz;
             int al = i == 0 ? 255 : 220 - i * 15;
             int c = i == 0 ? 0xFFFFFF : col & 0xFFFFFF;
             Quaternionf spin = new Quaternionf().rotateY((float)(t * 3 + i)).rotateX((float)(t * 2));
@@ -398,7 +415,7 @@ public final class Companions {
    /** A tiny robot cube that hops along next to you, with a screen face that blinks. */
    private static void cube(PoseStack m, SubmitNodeCollector q, Identifier white, int light, double t) {
       double hop = Math.abs(Math.sin(t * 2.6));
-      m.translate(0.62F, 0.62F - (float)hop * 0.22F, -0.05F);
+      place(m, 0.62F, 0.62F - (float)hop * 0.22F, -0.05F);
       sized(m);
       m.mulPose(new Quaternionf().rotateY(0.35F + (float)Math.sin(t * 0.5) * 0.3F));
       float squash = hop < 0.15 ? 0.85F : 1.0F;

@@ -129,6 +129,7 @@ enum Section {
       Group.MOD_DEATH_FX,
       Group.MOD_SMOOTH_HOTBAR,
       Group.MOD_TRIM_GLOW,
+      Group.MOD_CRYSTAL_3D,
       Group.MOD_ITEM_SHADOWS,
       Group.MOD_FAST_QUIT,
       Group.MOD_RANDOM_PAUSE,

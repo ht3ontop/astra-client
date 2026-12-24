@@ -61,24 +61,34 @@ public final class BlastGlint {
    private static final Map<RenderType, RenderType>[] COPIES;
    private static boolean failed;
    public static int submitting;
+   /** Set while an item's model is resolved / an armour piece is drawn: the kind of own glint it gets (compat mixins read it). */
+   public static int resolving;
+   public static int wearing;
    public static int drawing;
    private static final Set<int[]>[] MARKED;
    private static Field fixedField;
    private static boolean fixedFailed;
 
    public static boolean active() {
-      return (ready[1] || ready[2]) && AccessControl.isAllowed();
+      return ready[1] || ready[2];
    }
 
    private static String setting(int kind) {
+      // A glint style picked in the studio (Astra+) wins; else Visuals > Armor Glint: Minecraft's glint in your colour.
       ModConfig c = ModConfig.get();
-      String v = kind == 1 ? c.blastGlint : c.protGlint;
-      return v == null ? "" : v;
+      String v = AccessControl.isAllowed() ? (kind == 1 ? c.blastGlint : c.protGlint) : null;
+      if (v != null && !v.isEmpty()) {
+         return v;
+      }
+
+      boolean on = kind == 1 ? com.astra.Effects.armorGlintBlast : com.astra.Effects.armorGlintProt;
+      int rgb = (kind == 1 ? com.astra.Effects.armorGlintBlastColor : com.astra.Effects.armorGlintProtColor) & 0xFFFFFF;
+      return on ? "vanilla#" + String.format(java.util.Locale.ROOT, "%06x", rgb) : "";
    }
 
    public static void tick(Minecraft client) {
       for (int k = 1; k < 3; k++) {
-         load(client, k, AccessControl.isAllowed() ? setting(k) : "");
+         load(client, k, setting(k));
       }
    }
 
@@ -171,7 +181,7 @@ public final class BlastGlint {
    }
 
    public static int kind(ItemStack stack) {
-      if (stack == null || stack.isEmpty() || !AccessControl.isAllowed()) {
+      if (stack == null || stack.isEmpty()) {
          return 0;
       } else if (ready[1] && has(stack, Enchantments.BLAST_PROTECTION)) {
          return 1;
@@ -205,7 +215,7 @@ public final class BlastGlint {
 
    public static RenderType item(RenderType original) {
       int kind = drawing;
-      return kind != 0 && ready[kind] && AccessControl.isAllowed() ? swap(original, kind) : original;
+      return kind != 0 && ready[kind] ? swap(original, kind) : original;
    }
 
    public static RenderType itemBuffer(MultiBufferSource source, RenderType type) {
@@ -326,7 +336,9 @@ public final class BlastGlint {
          for (Entry<String, ?> e : textures.entrySet()) {
             Identifier location = (Identifier)valueOfType(e.getValue(), Identifier.class);
             Supplier<GpuSampler> sampler = (Supplier<GpuSampler>)valueOfType(e.getValue(), Supplier.class);
-            Identifier to = GLINT_ARMOR.equals(location) ? ARMOR[kind] : (GLINT_ITEM.equals(location) ? ITEM[kind] : location);
+            Identifier to = GLINT_ARMOR.equals(location)
+               ? ARMOR[kind]
+               : (GLINT_ITEM.equals(location) ? ITEM[kind] : (foreignGlint(location) ? (location.getPath().contains("armor") || location.getPath().contains("entity") ? ARMOR[kind] : ITEM[kind]) : location));
             swapped |= to != location;
             if (sampler == null) {
                builder.withTexture(e.getKey(), to);
@@ -354,6 +366,11 @@ public final class BlastGlint {
          failed = true;
          return original;
       }
+   }
+
+   /** A glint texture of another mod (OneClient / its animation mods use their own copies): swapped like the normal one. */
+   private static boolean foreignGlint(Identifier location) {
+      return location != null && location.getPath().contains("glint") && !location.getNamespace().equals("astrax");
    }
 
    private static Field fieldOfType(Class<?> owner, Class<?> type) throws NoSuchFieldException {

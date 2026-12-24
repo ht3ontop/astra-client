@@ -41,7 +41,7 @@ public final class Zoom {
       if (key != null) {
          ModConfig c = ModConfig.get();
 
-         while (key.consumeClick()) {
+         while (com.astra.KeyCombo.consumeClick(key)) {
             if (c.zoomToggle) {
                toggled = !toggled;
             }

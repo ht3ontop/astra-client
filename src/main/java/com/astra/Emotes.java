@@ -22,7 +22,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Emotes everyone with astra sees and hears: Griddy, Twerk, Shout, True Heart and Squad Kick. Each
+ * Emotes everyone with astra sees and hears: Griddy, Twerk, Shout and Squad Kick. Each
  * has its own beat (made from Minecraft's note block and other game sounds — no music from other
  * games) and particle effects, played by every client at the dancing player. Shout and Squad Kick
  * are group emotes: look at someone doing one and press G to join in (up to 5 together).
@@ -36,7 +36,6 @@ public final class Emotes {
    }
 
    public static final List<Emote> ALL = withFiles(List.of(
-      new Emote("trueheart", "True Heart", 4.5F, 96.0F, false, false),
       new Emote("squadkick", "Squad Kick", 20.0F, 132.0F, false, true),
       new Emote("pray", "Pray", 30.0F, 60.0F, false, false),
       new Emote("chill", "Chilling", 60.0F, 70.0F, false, false),
@@ -56,7 +55,6 @@ public final class Emotes {
       new Emote("tpose", "T-Pose", 10.0F, 60.0F, false, false),
       new Emote("robot", "Robot", 12.0F, 110.0F, false, false),
       // Troll emotes: you turn into something else for a moment.
-      new Emote("washer", "Washing Machine", 8.0F, 120.0F, false, false),
       new Emote("bighead", "Big Head", 8.0F, 120.0F, true, false),
       // Body-changing emotes (EmotesExtra): your skin, another build.
       new Emote("golem", "Iron Golem", 12.0F, 60.0F, false, false),
@@ -71,13 +69,11 @@ public final class Emotes {
       new Emote("jellylegs", "Jelly Legs", 10.0F, 120.0F, false, false),
       new Emote("tpanic", "T-Pose Panic", 8.0F, 160.0F, false, false),
       new Emote("balloon", "Balloon Head", 12.0F, 60.0F, false, false),
-      new Emote("pancake", "Pancake", 9.0F, 60.0F, false, false),
       new Emote("owlhead", "Owl Head", 10.0F, 60.0F, false, false),
       new Emote("windmill", "Windmill", 10.0F, 140.0F, false, true),
       new Emote("stilts", "Stilts", 12.0F, 80.0F, false, false),
       new Emote("dabspam", "Dab Spam", 8.0F, 150.0F, false, true),
-      new Emote("sneeze", "Sneeze", 9.6F, 60.0F, false, false),
-      new Emote("crabrave", "Crab Rave", 12.0F, 125.0F, false, true)
+      new Emote("sneeze", "Sneeze", 9.6F, 60.0F, false, false)
    ));
 
    /** The built-in emotes plus the ones made in Blockbench (assets/astra/emotes, see EmoteFiles). */
@@ -442,9 +438,25 @@ public final class Emotes {
       }
    }
 
+   /** Test hook (gametest "emotejoints"): when >= 0, every running emote is drawn this many seconds in and never ends. */
+   public static volatile float testTime = -1.0F;
+
+   /** Test hook: another player (a stand-in in the test world) plays e, like one received from the live feed. */
+   public static void playForTest(UUID who, Emote e) {
+      if (e == null) {
+         PLAYING.remove(who);
+      } else {
+         PLAYING.put(who, new Playing(e, System.currentTimeMillis(), 0L));
+      }
+   }
+
    public static void tick(Minecraft c) {
       long now = System.currentTimeMillis();
       PLAYING.values().removeIf(p -> {
+         if (testTime >= 0.0F) {
+            return false;
+         }
+
          boolean over = now - p.start > p.emote.seconds * 1000L;
          if (over && p.song != null) {
             c.getSoundManager().stop(p.song);
@@ -541,7 +553,6 @@ public final class Emotes {
             case "griddy" -> griddyBeat(p, b);
             case "twerk" -> twerkBeat(p, b);
             case "shout" -> shoutBeat(p, b, group);
-            case "trueheart" -> heartBeat(p, b);
             case "squadkick" -> kickBeat(p, b, group);
             case "mindblown" -> {
                // the boom when the hands fly open (eighth 2 at 60 bpm = 1.0 s)
@@ -553,11 +564,6 @@ public final class Emotes {
                   for (int i = 0; i < 10; i++) {
                      fx(ParticleTypes.CRIT, p, 0.0, 2.0, 0.0, (Math.random() - 0.5) * 0.6, Math.random() * 0.4, (Math.random() - 0.5) * 0.6);
                   }
-               }
-            }
-            case "ragequit" -> {
-               if (b % 3 == 0 && b < 10) {
-                  fx(ParticleTypes.ANGRY_VILLAGER, p, (Math.random() - 0.5) * 0.4, 2.2, (Math.random() - 0.5) * 0.4, 0.0, 0.0, 0.0);
                }
             }
             case "sleepy" -> {
@@ -653,39 +659,6 @@ public final class Emotes {
          sound(p, "block.note_block.basedrum", 0.9F, 1.0F);
          sound(p, "block.note_block.bit", 0.4F, note(12 + b % 4 * 2));
          fx(ParticleTypes.CRIT, p, yawX(p, 0.2, 0.0), 2.3, yawZ(p, 0.2, 0.0), 0.0, 0.15, 0.0);
-      }
-   }
-
-   private static final int[] HEART_MELODY = {12, 16, 19, 24, 19, 24, 28, 31};
-
-   private static void heartBeat(Player p, int b) {
-      // Eighths at 96 bpm (3.2 per second): hands come together, a growing heart, then it bursts.
-      if (b < 8) {
-         sound(p, "block.note_block.chime", 0.55F, note(HEART_MELODY[b]));
-         int n = 2 + b;
-         for (int i = 0; i < n; i++) {
-            double t = i * Math.PI * 2 / n;
-            double hx = 16 * Math.pow(Math.sin(t), 3) / 16.0 * (0.12 + b * 0.025);
-            double hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16.0 * (0.12 + b * 0.025);
-            fx(new DustParticleOptions(0xFF5C93, 0.8F), p, yawX(p, 0.55, hx), 1.45 + hy, yawZ(p, 0.55, hx), 0.0, 0.0, 0.0);
-         }
-      } else if (b == 8) {
-         sound(p, "block.amethyst_block.chime", 1.0F, 1.0F);
-         sound(p, "entity.player.levelup", 0.6F, 1.6F);
-         sound(p, "entity.firework_rocket.twinkle", 0.7F, 1.2F);
-         for (int i = 0; i < 40; i++) {
-            double t = i * Math.PI * 2 / 40;
-            double hx = 16 * Math.pow(Math.sin(t), 3) / 16.0;
-            double hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16.0;
-            fx(ParticleTypes.HEART, p, yawX(p, 0.6, hx * 0.9), 1.9 + hy * 0.9, yawZ(p, 0.6, hx * 0.9), 0.0, 0.0, 0.0);
-         }
-
-         for (int i = 0; i < 25; i++) {
-            fx(new DustParticleOptions(0xFFB3D1, 1.2F), p, 0.0, 1.6, 0.0, (Math.random() - 0.5) * 0.6, (Math.random() - 0.2) * 0.4, (Math.random() - 0.5) * 0.6);
-         }
-      } else if (b % 3 == 0 && b < 14) {
-         fx(ParticleTypes.HEART, p, (Math.random() - 0.5) * 1.2, 2.2 + Math.random() * 0.4, (Math.random() - 0.5) * 1.2, 0.0, 0.0, 0.0);
-         sound(p, "block.note_block.bell", 0.35F, note(HEART_MELODY[b % 8]));
       }
    }
 
@@ -803,15 +776,6 @@ public final class Emotes {
       f(6.5F, "ra", v(-2.9F, 0, 0.3F), "la", v(-2.9F, 0, -0.3F), "head", v(-0.4F, 0, 0), "y", 0.0F, "rab", -0.2F, "lab", -0.2F),
       f(7.5F, "ra", v(-2.6F, 0, 0.3F), "la", v(-2.6F, 0, -0.3F)),
       f(9.0F)
-   );
-   private static final List<Frame> TRUE_HEART = List.of(
-      f(0.0F),
-      f(1.0F, "ra", v(-0.6F, -0.35F, 0.15F), "la", v(-0.6F, 0.35F, -0.15F), "head", v(0.3F, 0, 0), "body", v(0.1F, 0, 0), "y", 0.5F, "rab", -1.6F, "lab", -1.6F, "bb", 0.1F),
-      f(2.2F, "ra", v(-1.5F, -0.3F, 0.2F), "la", v(-1.5F, 0.3F, -0.2F), "head", v(0.05F, 0, 0.06F), "body", v(0, 0, 0), "rab", -1.3F, "lab", -1.3F),
-      f(3.6F, "ra", v(-1.45F, -0.2F, 0.15F), "la", v(-1.45F, 0.2F, -0.15F), "head", v(0.0F, 0, -0.06F), "body", v(0.12F, 0, 0), "y", 0.6F, "rab", -0.6F, "lab", -0.6F, "rlb", 0.35F, "llb", 0.35F),
-      f(4.0F, "ra", v(-0.5F, 0, 1.35F), "la", v(-0.5F, 0, -1.35F), "head", v(-0.35F, 0, 0), "body", v(-0.1F, 0, 0), "y", -0.4F),
-      f(6.0F, "ra", v(-0.45F, 0, 1.3F), "la", v(-0.45F, 0, -1.3F), "head", v(-0.3F, 0, 0), "body", v(-0.08F, 0, 0)),
-      f(7.2F)
    );
    private static final List<Frame> SQUAD_KICK = List.of(
       f(0.0F, "rl", v(-1.6F, 0, 0), "ll", v(0.05F, 0, 0), "body", v(-0.16F, 0, 0), "head", v(-0.1F, 0.05F, 0), "y", 0.2F, "rlb", 0.0F, "llb", 0.35F, "bb", -0.1F),
@@ -1161,11 +1125,75 @@ public final class Emotes {
          return;
       }
 
-      poseAt(model, p.emote, p.seconds(System.currentTimeMillis()));
+      poseAt(model, p.emote, testTime >= 0.0F ? testTime : p.seconds(System.currentTimeMillis()));
    }
 
    /** Poses the model as the emote looks t seconds in (also used to export previews for the admin panel). */
    public static void poseAt(PlayerModel model, Emote emote, float t) {
+      driven = 0;
+      poseRaw(model, emote, t);
+      if (!NO_AUTO_JOINTS.contains(emote.id)) {
+         float lin = Math.min(1.0F, Math.min(t, emote.seconds - t) / 0.35F);
+         if (lin > 0.0F) {
+            autoJoints(model, lin * lin * (3.0F - 2.0F * lin));
+         }
+      }
+   }
+
+   /** Emotes whose straight limbs are the point (rotor arms, T-pose, stilts, noodles bend themselves). */
+   private static final java.util.Set<String> NO_AUTO_JOINTS = java.util.Set.of("helicopter", "bighead", "tpose", "stilts", "noodle", "golem");
+   /** Joints the emote itself moves (bits: 1 right elbow, 2 left elbow, 4 right knee, 8 left knee). */
+   private static int driven;
+
+   private static int bit(String track) {
+      return switch (track) {
+         case "rab" -> 1;
+         case "lab" -> 2;
+         case "rlb" -> 4;
+         case "llb" -> 8;
+         default -> 0;
+      };
+   }
+
+   /**
+    * The jointed body for every emote: an elbow or knee the emote doesn't move itself still follows the limb like
+    * a real one: arms are never locked straight (they bend more when raised in front or swung), a leg swung back
+    * lifts its heel and a leg lifted in front folds at the knee. Sleeves, trousers and armour bend with it.
+    */
+   private static void autoJoints(PlayerModel model, float w) {
+      ModelPart[][] arms = {{model.rightArm, model.rightSleeve}, {model.leftArm, model.leftSleeve}};
+      for (int i = 0; i < 2; i++) {
+         if ((driven & (1 << i)) != 0 || Bend.angle(arms[i][0]) != null) {
+            continue;
+         }
+
+         ModelPart a = arms[i][0];
+         float out = Math.min(1.0F, Math.abs(a.zRot) / 1.4F);
+         float forward = Math.max(0.0F, Math.min(1.0F, -a.xRot / 1.6F));
+         float back = Math.max(0.0F, Math.min(1.0F, a.xRot / 1.0F));
+         // relaxed arm: a slight bend; reaching forward / up: more; held straight out to the side: almost none
+         float bend = (0.16F + 0.42F * forward * (1.0F - forward * 0.5F) + 0.12F * back) * (1.0F - 0.75F * out);
+         Bend.set(arms[i][0], -bend * w);
+         Bend.set(arms[i][1], -bend * w);
+      }
+
+      ModelPart[][] legs = {{model.rightLeg, model.rightPants}, {model.leftLeg, model.leftPants}};
+      for (int i = 0; i < 2; i++) {
+         if ((driven & (4 << i)) != 0 || Bend.angle(legs[i][0]) != null) {
+            continue;
+         }
+
+         ModelPart l = legs[i][0];
+         // swung back: the heel comes up; lifted forward: the shin hangs down (bends back against the thigh)
+         float back = Math.max(0.0F, l.xRot);
+         float front = Math.max(0.0F, -l.xRot);
+         float bend = Math.min(1.2F, back * 0.55F) + Math.min(1.4F, front * 0.6F) * Math.min(1.0F, front / 0.6F);
+         Bend.set(legs[i][0], bend * w);
+         Bend.set(legs[i][1], bend * w);
+      }
+   }
+
+   private static void poseRaw(PlayerModel model, Emote emote, float t) {
       // Into and out of the emote: a soft S-curve over 0.35 s instead of a straight 0.2 s fade.
       float lin = Math.min(1.0F, Math.min(t, emote.seconds - t) / 0.35F);
       if (lin <= 0.0F) {
@@ -1181,14 +1209,6 @@ public final class Emotes {
 
       if (EmotesExtra.has(emote.id)) {
          EmotesExtra.pose(model, emote.id, t, w);
-         return;
-      }
-
-      if (emote.id.equals("washer")) {
-         for (ModelPart part : new ModelPart[]{model.head, model.body, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg}) {
-            part.visible = false;
-         }
-
          return;
       }
 
@@ -1213,10 +1233,6 @@ public final class Emotes {
          }
          case "shout" -> {
             frames = SHOUT;
-            loop = false;
-         }
-         case "trueheart" -> {
-            frames = TRUE_HEART;
             loop = false;
          }
          case "squadkick" -> {
@@ -1271,6 +1287,12 @@ public final class Emotes {
          // Blend into the "glasses" arms on every other bar (8 beats), smoothly over half a beat.
          float inBar = beat % 16.0F;
          glasses = inBar < 8.0F ? 0.0F : ease(Math.min(1.0F, Math.min(inBar - 8.0F, 16.0F - inBar) * 2.0F));
+      }
+
+      for (Frame fr : frames) {
+         for (String k : fr.parts.keySet()) {
+            driven |= bit(k);
+         }
       }
 
       float[] root = new float[6];
@@ -1409,8 +1431,10 @@ public final class Emotes {
       float[] root = new float[6];
       for (Map.Entry<String, List<Frame>> track : clip.tracks().entrySet()) {
          String name = track.getKey();
-         // head and arms follow the body a moment later (follow-through), like in hand-made animation
-         float[] val = sample(track.getValue(), name, t - LAG.getOrDefault(name, 0.0F) * 0.85F, clip.loop());
+         driven |= bit(name);
+         // head and arms follow the body a moment later (follow-through); legs never lag: feet planted on the ground must not slide
+         float lag = name.equals("rl") || name.equals("ll") || name.equals("rlb") || name.equals("llb") ? 0.0F : LAG.getOrDefault(name, 0.0F) * 0.85F;
+         float[] val = sample(track.getValue(), name, t - lag, clip.loop());
          int ri = ROOT_PARTS.indexOf(name);
          if (ri >= 0) {
             root[ri] = val[0] * w;

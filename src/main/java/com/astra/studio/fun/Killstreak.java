@@ -120,7 +120,7 @@ public final class Killstreak {
                   seen.add(e.getId());
                   if (!COUNTED.contains(e.getId())) {
                      COUNTED.add(e.getId());
-                     if (HITS.containsKey(e.getId()) || nearBlast(e.position())) {
+                     if ((HITS.containsKey(e.getId()) || nearBlast(e.position())) && (!(e instanceof Player) || once(e.getName().getString()))) {
                         if (e instanceof Player || KillEffects.mobs()) {
                            KillEffects.onKill(living);
                         }
@@ -149,6 +149,32 @@ public final class Killstreak {
          }
       } else {
          reset();
+      }
+   }
+
+   /** Victim name -> when it counted (a kill can be seen twice: health 0 and the server's chat line). */
+   private static final java.util.Map<String, Long> DONE = new java.util.HashMap<>();
+
+   private static boolean once(String name) {
+      long now = Util.getMillis();
+      DONE.values().removeIf(t -> now - t > 2500L);
+      return DONE.putIfAbsent(name, now) == null;
+   }
+
+   /** A kill of yours seen outside the entity scan (a duel server's chat line, see com.astra.KillChat). */
+   public static void onExternalKill(String name, Vec3 at, float height) {
+      if (!once(name)) {
+         return;
+      }
+
+      KillEffects.onKill(at, height);
+      KillSounds.onKill();
+      if (active()) {
+         addKill();
+      }
+
+      if (PetMood.active()) {
+         PetMood.onKill();
       }
    }
 

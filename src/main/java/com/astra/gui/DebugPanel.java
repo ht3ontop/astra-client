@@ -11,6 +11,7 @@ import net.minecraft.client.gui.GuiGraphics;
 final class DebugPanel extends PanelBase {
    private DebugKeys.Action waiting;
    private int scroll;
+   private final Glide glide = new Glide();
 
    DebugPanel(AstraScreen screen, Font font) {
       super(screen, font);
@@ -27,11 +28,13 @@ final class DebugPanel extends PanelBase {
       int keyW = 90;
       int tryW = inWorld ? 34 : 0;
       int holdW = 56;
-      for (int i = this.scroll; i < DebugKeys.ALL.size() && i < this.scroll + visible; i++) {
+      // Smooth scrolling: rows glide, cut off at the edges of the list.
+      int drawn = this.beginList(ctx, this.glide, this.scroll, rowH, top, top + visible * rowH);
+      for (int i = drawn / rowH; i < DebugKeys.ALL.size() && i <= drawn / rowH + visible; i++) {
          DebugKeys.Action a = DebugKeys.ALL.get(i);
-         int ry = top + (i - this.scroll) * rowH;
+         int ry = top + i * rowH - drawn;
          boolean hover = over(mx, my, this.x, ry, this.w, rowH - 2);
-         AstraScreen.round(ctx, this.x, ry, this.w, rowH - 2, hover ? MenuTheme.cardHover() : MenuTheme.card());
+         roundBox(ctx, this.x, ry, this.w, rowH - 2, hover ? MenuTheme.cardHover() : MenuTheme.card());
          this.text(ctx, a.name(), this.x + 6, ry + 5, MenuTheme.text());
 
          int key = DebugKeys.key(a);
@@ -54,9 +57,10 @@ final class DebugPanel extends PanelBase {
          }
       }
 
+      this.endList(ctx);
       if (DebugKeys.ALL.size() > visible) {
          int barH = Math.max(10, (this.bottom - top) * visible / DebugKeys.ALL.size());
-         int barY = top + (this.bottom - top - barH) * this.scroll / Math.max(1, DebugKeys.ALL.size() - visible);
+         int barY = top + (this.bottom - top - barH) * drawn / Math.max(1, (DebugKeys.ALL.size() - visible) * rowH);
          ctx.fill(this.x + this.w + 2, barY, this.x + this.w + 4, barY + barH, 0x80FFFFFF);
       }
    }

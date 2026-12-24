@@ -33,7 +33,12 @@ public abstract class ScaledScreen extends Screen {
       this.scale = menuScale(this.width, this.height);
       this.vw = (int)Math.ceil(this.width / this.scale);
       this.vh = (int)Math.ceil(this.height / this.scale);
-      this.initScaled();
+      StudioText.enter(this.scale);
+      try {
+         this.initScaled();
+      } finally {
+         StudioText.exit();
+      }
    }
 
    public static float menuScale(int width, int height) {
@@ -72,7 +77,15 @@ public abstract class ScaledScreen extends Screen {
    public final void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
       ctx.pose().pushMatrix();
       ctx.pose().scale(this.scale, this.scale);
-      this.renderScaled(ctx, (int)(mouseX / this.scale), (int)(mouseY / this.scale), mouseX, mouseY, delta);
+      Theme.pushLab();
+      StudioText.enter(this.scale);
+      try {
+         this.renderScaled(ctx, (int)(mouseX / this.scale), (int)(mouseY / this.scale), mouseX, mouseY, delta);
+      } finally {
+         StudioText.exit();
+         Theme.popLab();
+      }
+
       ctx.pose().popMatrix();
       if (this.decoAllowed()) {
          try {
@@ -102,7 +115,12 @@ public abstract class ScaledScreen extends Screen {
    }
 
    public final boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-      return this.mouseClickedScaled(this.scaled(click), doubled);
+      StudioText.enter(this.scale);
+      try {
+         return this.mouseClickedScaled(this.scaled(click), doubled);
+      } finally {
+         StudioText.exit();
+      }
    }
 
    protected boolean mouseClickedScaled(MouseButtonEvent click, boolean doubled) {
@@ -167,7 +185,12 @@ public abstract class ScaledScreen extends Screen {
          ModConfig.get().saveWindowOffsetsOnly();
          return true;
       } else {
-         return this.mouseReleasedScaled(this.scaled(click));
+         StudioText.enter(this.scale);
+         try {
+            return this.mouseReleasedScaled(this.scaled(click));
+         } finally {
+            StudioText.exit();
+         }
       }
    }
 
@@ -180,7 +203,12 @@ public abstract class ScaledScreen extends Screen {
          this.moveTo(click.x() / this.scale, click.y() / this.scale);
          return true;
       } else {
-         return this.mouseDraggedScaled(this.scaled(click), dx / this.scale, dy / this.scale);
+         StudioText.enter(this.scale);
+         try {
+            return this.mouseDraggedScaled(this.scaled(click), dx / this.scale, dy / this.scale);
+         } finally {
+            StudioText.exit();
+         }
       }
    }
 
@@ -189,7 +217,12 @@ public abstract class ScaledScreen extends Screen {
    }
 
    public final boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-      return this.mouseScrolledScaled(mouseX / this.scale, mouseY / this.scale, horizontal, vertical);
+      StudioText.enter(this.scale);
+      try {
+         return this.mouseScrolledScaled(mouseX / this.scale, mouseY / this.scale, horizontal, vertical);
+      } finally {
+         StudioText.exit();
+      }
    }
 
    protected boolean mouseScrolledScaled(double mouseX, double mouseY, double horizontal, double vertical) {

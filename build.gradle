@@ -103,13 +103,22 @@ loom {
 // Starts a normal (non-dev) client with the finished jar, like a player would: ./gradlew prodClient
 // It quits by itself after astra.prodtest.seconds (smoke test for mappings and mixins).
 tasks.register("prodClient", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-	mods.from(remapJar)
+	// ASTRA_PROD_JAR=<jar> ./gradlew prodClient: run that finished jar (e.g. a released one) instead of building.
+	if (System.getenv("ASTRA_PROD_JAR")) {
+		mods.from(files(System.getenv("ASTRA_PROD_JAR")))
+	} else {
+		mods.from(remapJar)
+	}
 	mods.from(configurations.modImplementation.filter { it.name.startsWith("fabric-api") })
 	// ASTRA_EXTRA_MODS=<folder> ./gradlew prodClient: with other mods next to Astra (compatibility test).
 	if (System.getenv("ASTRA_EXTRA_MODS")) {
 		mods.from(fileTree(dir: System.getenv("ASTRA_EXTRA_MODS"), include: "*.jar"))
 	}
 	jvmArgs.add("-Dastra.prodtest.seconds=" + (project.findProperty("practice") ? "75" : "45"))
+	// ASTRA_PROD_JVM="-Dx=y -Da=b": extra JVM options for the test game only (e.g. a JFR file-read recording).
+	if (System.getenv("ASTRA_PROD_JVM")) {
+		System.getenv("ASTRA_PROD_JVM").trim().split(/\s+/).each { jvmArgs.add(it) }
+	}
 	if (project.findProperty("practice")) {
 		// ./gradlew prodClient -Ppractice=true: also opens a practice world with bots.
 		jvmArgs.add("-Dastra.prodtest.practice=true")

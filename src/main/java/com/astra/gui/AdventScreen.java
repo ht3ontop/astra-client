@@ -136,6 +136,11 @@ public class AdventScreen extends Screen {
    @Override
    public void render(GuiGraphics ctx, int mx, int my, float delta) {
       super.render(ctx, mx, my, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         this.renderLab(ctx, mx, my);
+         return;
+      }
+
       long now = System.currentTimeMillis();
       float dt = Math.min(0.1F, (now - this.lastFrame) / 1000.0F);
       this.lastFrame = now;
@@ -436,6 +441,10 @@ public class AdventScreen extends Screen {
 
       double mx = click.x();
       double my = click.y();
+      if (com.astra.gui.lab.Lab.on()) {
+         return this.clickLab(mx, my) || super.mouseClicked(click, doubled);
+      }
+
       if (this.cardTitle != null) {
          if (System.currentTimeMillis() - this.cardAt > 250L) {
             this.cardTitle = null;
@@ -473,6 +482,372 @@ public class AdventScreen extends Screen {
       }
 
       return super.mouseClicked(click, doubled);
+   }
+
+   // ---------------------------------------------------------------------------------------------------------
+   // Glass / Graphite look: a clean window with 24 rounded tiles that flip open.
+   // ---------------------------------------------------------------------------------------------------------
+   private static final int GOLD = 0xFFFFD36B;
+   private static final int GREEN = 0xFF8FE3A8;
+
+   /** Window: x, y, w, h. */
+   private float[] labWin() {
+      float w = Math.min(this.width - 20.0F, 480.0F);
+      float h = Math.min(this.height - 16.0F, 316.0F);
+      return new float[]{(this.width - w) / 2.0F, (this.height - h) / 2.0F, w, h};
+   }
+
+   /** The panel with the doors: x, y, w, h. */
+   private float[] labGrid() {
+      float[] wn = this.labWin();
+      float head = 44.0F;
+      // no Done button in this look (the X closes): the doors use the whole window
+      float foot = 10.0F;
+      return new float[]{wn[0] + 10.0F, wn[1] + head, wn[2] - 20.0F, wn[3] - head - foot};
+   }
+
+   /** One door: x, y, w, h. */
+   private float[] labDoor(int day) {
+      float[] g = this.labGrid();
+      float pad = 7.0F;
+      float gap = 6.0F;
+      float tw = (g[2] - 2.0F * pad - (COLS - 1) * gap) / COLS;
+      float th = (g[3] - 2.0F * pad - 3.0F * gap) / 4.0F;
+      int i = day - 1;
+      return new float[]{g[0] + pad + i % COLS * (tw + gap), g[1] + pad + i / COLS * (th + gap), tw, th};
+   }
+
+   private float[] labClose() {
+      float[] wn = this.labWin();
+      float s = 20.0F;
+      return new float[]{wn[0] + wn[2] - 12.0F - s, wn[1] + 12.0F, s, s};
+   }
+
+   private float[] labCardRect() {
+      int lines = Math.max(1, this.cardLines.size());
+      float cw = Math.min(250.0F, this.width - 40.0F);
+      float ch = 104.0F + lines * 19.0F;
+      return new float[]{(this.width - cw) / 2.0F, (this.height - ch) / 2.0F, cw, ch};
+   }
+
+   private float[] labCardButton() {
+      float[] c = this.labCardRect();
+      float bw = 96.0F;
+      return new float[]{c[0] + (c[2] - bw) / 2.0F, c[1] + c[3] - 30.0F, bw, 20.0F};
+   }
+
+   private static void centered(int weight, float size, String s, float cx, float cy, int color) {
+      com.astra.gui.lab.Lab.text(weight, size, s, cx - com.astra.gui.lab.Lab.width(weight, size, s) / 2.0F, cy, color);
+   }
+
+   private void renderLab(GuiGraphics ctx, int mx, int my) {
+      LabUi.frame();
+      long now = System.currentTimeMillis();
+      float dt = Math.min(0.1F, (now - this.lastFrame) / 1000.0F);
+      this.lastFrame = now;
+      float intro = LabUi.ease((now - this.openedAt) / 450.0F);
+      com.astra.TitleSnow.flakes(ctx, this.width, this.height, intro);
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      boolean card = this.cardTitle != null;
+      float[] wn = this.labWin();
+      com.astra.gui.lab.Lab.begin(ctx);
+      com.astra.gui.lab.Lab.alpha(intro);
+      float slide = (1.0F - intro) * 10.0F;
+      LabUi.window(wn[0], wn[1] + slide, wn[2], wn[3]);
+      float wy = wn[1] + slide;
+      // header: star well, title, days left, progress and close
+      float hy = wy + 22.0F;
+      float well = 24.0F;
+      float wx = wn[0] + 12.0F;
+      float wr = Math.min(d.wellRadius * 0.5F, well / 2.0F);
+      com.astra.gui.lab.Lab.rect(wx, hy - well / 2.0F, well, well, wr, com.astra.gui.lab.Lab.fade(GOLD, 0.18F));
+      com.astra.gui.lab.Lab.border(wx, hy - well / 2.0F, well, well, wr, 1.0F, com.astra.gui.lab.Lab.fade(GOLD, 0.45F), com.astra.gui.lab.Lab.fade(GOLD, 0.2F));
+      float tw = 0.5F + 0.5F * (float)Math.sin(now / 420.0);
+      com.astra.gui.lab.Lab.icon(com.astra.gui.lab.Icon.STAR, wx + well / 2.0F, hy, 12.0F, d.iconStroke + 0.2F * tw, GOLD);
+      float tx = wx + well + 8.0F;
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.BOLD, 12.0F, "Advent Calendar", tx, hy - 5.0F, d.text);
+      LocalDate today = LocalDate.now();
+      LocalDate eve = LocalDate.of(today.getMonthValue() == 12 && today.getDayOfMonth() > 26 ? today.getYear() + 1 : today.getYear(), 12, 24);
+      long days = ChronoUnit.DAYS.between(today, eve);
+      String left = days <= 0 ? "Merry Christmas!" : days == 1 ? "1 day until Christmas Eve" : days + " days until Christmas Eve";
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.0F, left, tx, hy + 7.0F, d.muted);
+      int opened = 0;
+      for (Advent.Door dd : Advent.doors()) {
+         if (dd.opened()) {
+            opened++;
+         }
+      }
+
+      int total = Math.max(1, Advent.doors().size());
+      float[] cl = this.labClose();
+      cl[1] += slide;
+      LabUi.iconButton("advent-close", com.astra.gui.lab.Icon.CLOSE, cl[0], cl[1], cl[2], card ? -1 : mx, card ? -1 : my);
+      float bw = Math.min(130.0F, wn[2] * 0.28F);
+      float bx = cl[0] - 12.0F - bw;
+      if (bx > tx + com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.BOLD, 12.0F, "Advent Calendar") + 12.0F) {
+         String prog = opened + " / " + Advent.doors().size() + " opened";
+         float pw = com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.SEMIBOLD, 7.0F, prog);
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 7.0F, prog, bx + bw - pw, hy - 4.0F, d.text);
+         com.astra.gui.lab.Lab.rect(bx, hy + 4.0F, bw, 4.0F, 2.0F, d.trackOff);
+         float fill = com.astra.gui.lab.Lab.anim("advent:prog", bw * Math.min(1.0F, opened / (float)total), 6.0F);
+         if (fill > 1.0F) {
+            com.astra.gui.lab.Lab.rect(bx, hy + 4.0F, Math.max(4.0F, fill), 4.0F, 2.0F, GOLD, com.astra.gui.lab.Lab.mix(GOLD, 0xFFFF9F5A, 0.5F));
+         }
+      }
+
+      float[] g = this.labGrid();
+      LabUi.panel(g[0], g[1] + slide, g[2], g[3]);
+      com.astra.gui.lab.Lab.alpha(1.0F);
+      int todayDay = Advent.today();
+      for (Advent.Door door : Advent.doors()) {
+         float[] r = this.labDoor(door.day());
+         float in = LabUi.ease(((now - this.openedAt) - door.day() * 18L) / 360.0F);
+         if (in <= 0.01F) {
+            continue;
+         }
+
+         boolean hover = !card && LabUi.over(mx, my, r[0], r[1], r[2], r[3]);
+         float hv = LabUi.hover("advent-door" + door.day(), hover && (door.canOpen() || door.opened()));
+         com.astra.gui.lab.Lab.alpha(in * intro);
+         this.labTile(door, r[0], r[1] + (1.0F - in) * 8.0F + slide - hv * 1.5F, r[2], r[3], hv, now, door.day() == todayDay);
+      }
+
+      com.astra.gui.lab.Lab.alpha(1.0F);
+      this.labSparks(dt);
+      if (!Advent.loaded() || Advent.doors().isEmpty()) {
+         String s = !Advent.loaded() ? (Advent.error().isEmpty() ? "Loading the calendar..." : Advent.error()) : "The calendar is closed right now";
+         centered(com.astra.gui.lab.Lab.MEDIUM, 8.5F, s, g[0] + g[2] / 2.0F, g[1] + g[3] / 2.0F, d.muted);
+      }
+
+      if (card) {
+         this.labCard(mx, my, now);
+      }
+
+      com.astra.gui.lab.Lab.end();
+   }
+
+   /** One door tile: closed (today / missed / locked) or open, with a card flip while it opens. */
+   private void labTile(Advent.Door door, float x, float y, float w, float h, float hv, long now, boolean isToday) {
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      int day = door.day();
+      Long clicked = this.opening.get(day);
+      float p = clicked == null ? (door.opened() ? 1.0F : 0.0F) : Math.min(1.0F, (now - clicked) / 700.0F);
+      boolean showOpen = p >= 0.5F;
+      // the flip: the tile narrows to a line, turns and widens again showing the inside
+      float scale = clicked == null ? 1.0F : Math.abs((float)Math.cos(p * Math.PI));
+      if (clicked != null && showOpen) {
+         scale = LabUi.back((p - 0.5F) * 2.0F);
+      }
+
+      float cx = x + w / 2.0F;
+      float sw = Math.max(1.0F, w * Math.max(0.0F, scale));
+      float sx = cx - sw / 2.0F;
+      float r = Math.min(d.cardRadius * 0.5F, Math.min(sw, h) / 2.0F);
+      float content = Math.max(0.0F, Math.min(1.0F, (scale - 0.55F) / 0.45F));
+      if (clicked != null && p < 1.0F) {
+         // a ring of light that grows out of the door
+         float k = LabUi.ease(p);
+         float grow = k * 9.0F;
+         int ring = com.astra.gui.lab.Lab.fade(GOLD, (1.0F - k) * 0.9F);
+         com.astra.gui.lab.Lab.border(x - grow, y - grow, w + 2.0F * grow, h + 2.0F * grow, r + grow, 1.5F, ring, ring);
+      }
+
+      if (showOpen) {
+         int top = com.astra.gui.lab.Lab.mix(d.card, GOLD, 0.10F);
+         int bottom = com.astra.gui.lab.Lab.mix(d.cardLow, GOLD, 0.05F);
+         com.astra.gui.lab.Lab.shadow(sx, y + (d.seeThrough ? 0.0F : 1.5F), sw, h, r, 6.0F, d.softShadow, d.seeThrough);
+         com.astra.gui.lab.Lab.rect(sx, y, sw, h, r, com.astra.gui.lab.Lab.mix(top, d.cardHover, hv * 0.6F), bottom);
+         com.astra.gui.lab.Lab.border(sx, y, sw, h, r, 1.0F, com.astra.gui.lab.Lab.fade(GOLD, 0.35F + 0.2F * hv), com.astra.gui.lab.Lab.fade(GOLD, 0.12F));
+         if (content <= 0.0F) {
+            return;
+         }
+
+         int txt = com.astra.gui.lab.Lab.fade(d.text, content);
+         int mut = com.astra.gui.lab.Lab.fade(d.muted, content);
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 7.0F, String.valueOf(day), x + 6.0F, y + 8.0F, com.astra.gui.lab.Lab.fade(GOLD, content));
+         com.astra.gui.lab.Lab.icon(com.astra.gui.lab.Icon.CHECK, x + w - 9.0F, y + 8.0F, 7.5F, d.iconStroke + 0.4F, com.astra.gui.lab.Lab.fade(GREEN, content));
+         float ty = y + 19.0F;
+         float room = w - 10.0F;
+         List<String> rewards = door.rewards();
+         if (rewards.isEmpty()) {
+            centered(com.astra.gui.lab.Lab.MEDIUM, 6.8F, clicked != null && !door.opened() ? "Opening..." : "Opened", cx, y + h / 2.0F + 4.0F, mut);
+         }
+
+         int room2 = Math.max(1, (int)((y + h - 7.0F - ty) / 9.0F) + 1);
+         int show = rewards.size() <= room2 ? rewards.size() : room2 - 1;
+         for (int i = 0; i < show; i++) {
+            com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 6.6F, com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.MEDIUM, 6.6F, rewards.get(i), room), x + 6.0F, ty, txt);
+            ty += 9.0F;
+         }
+
+         if (show < rewards.size()) {
+            com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 6.6F, "+" + (rewards.size() - show) + " more", x + 6.0F, ty, mut);
+         }
+
+         return;
+      }
+
+      boolean canOpen = door.canOpen() && !door.opened();
+      boolean eve = day == 24;
+      float pulse = 0.5F + 0.5F * (float)Math.sin(now / 320.0);
+      int top = com.astra.gui.lab.Lab.mix(d.card, d.cardHover, hv);
+      int bottom = com.astra.gui.lab.Lab.mix(d.cardLow, d.cardHover, hv);
+      int edge = com.astra.gui.lab.Lab.mix(d.cardLine, d.muted, hv * 0.35F);
+      int edgeLow = com.astra.gui.lab.Lab.mix(d.cardLineLow, d.muted, hv * 0.35F);
+      if (isToday && canOpen) {
+         com.astra.gui.lab.Lab.shadow(sx, y, sw, h, r, 10.0F, com.astra.gui.lab.Lab.fade(GOLD, 0.22F + 0.2F * pulse), false);
+         top = com.astra.gui.lab.Lab.mix(top, GOLD, 0.16F);
+         edge = com.astra.gui.lab.Lab.mix(GOLD, 0xFFFFFFFF, 0.2F * pulse);
+         edgeLow = com.astra.gui.lab.Lab.fade(GOLD, 0.55F);
+      } else if (canOpen) {
+         edge = com.astra.gui.lab.Lab.mix(edge, d.accent, 0.45F);
+      } else if (eve) {
+         top = com.astra.gui.lab.Lab.mix(top, GOLD, 0.08F);
+      }
+
+      if (!(isToday && canOpen)) {
+         com.astra.gui.lab.Lab.shadow(sx, y + (d.seeThrough ? 0.0F : 1.5F), sw, h, r, 6.0F, d.softShadow, d.seeThrough);
+      }
+
+      com.astra.gui.lab.Lab.rect(sx, y, sw, h, r, top, bottom);
+      com.astra.gui.lab.Lab.border(sx, y, sw, h, r, isToday && canOpen ? 1.5F : 1.0F, edge, edgeLow);
+      if (content <= 0.0F) {
+         return;
+      }
+
+      boolean locked = !door.canOpen();
+      float a = content * (locked ? 0.5F : 1.0F);
+      float size = Math.max(10.0F, Math.min(17.0F, h * 0.36F));
+      int numColor = isToday && canOpen ? GOLD : d.text;
+      float numY = y + h / 2.0F - (h > 40.0F ? 3.0F : 1.0F);
+      centered(com.astra.gui.lab.Lab.BOLD, size, String.valueOf(day), cx, numY, com.astra.gui.lab.Lab.fade(numColor, a));
+      if (locked) {
+         com.astra.gui.lab.Lab.icon(com.astra.gui.lab.Icon.LOCK, x + w - 9.0F, y + 9.0F, 7.0F, d.iconStroke, com.astra.gui.lab.Lab.fade(d.muted, content * 0.8F));
+      } else if (eve) {
+         com.astra.gui.lab.Lab.icon(com.astra.gui.lab.Icon.STAR, x + w - 9.0F, y + 9.0F, 7.5F, d.iconStroke, com.astra.gui.lab.Lab.fade(GOLD, content));
+      } else {
+         com.astra.gui.lab.Lab.icon(com.astra.gui.lab.Icon.SPARKLE, x + w - 9.0F, y + 9.0F, 7.0F, d.iconStroke, com.astra.gui.lab.Lab.fade(canOpen ? GOLD : d.muted, content * (canOpen ? 0.9F : 0.5F)));
+      }
+
+      if (canOpen && h > 34.0F) {
+         String label = isToday ? "Today" : "Open";
+         float lw = com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.SEMIBOLD, 5.8F, label) + 10.0F;
+         float ly = y + h - 13.0F;
+         int fill = isToday ? com.astra.gui.lab.Lab.fade(GOLD, 0.22F * content) : com.astra.gui.lab.Lab.fade(d.accent, 0.16F * content);
+         com.astra.gui.lab.Lab.rect(cx - lw / 2.0F, ly, lw, 9.0F, 4.5F, fill);
+         centered(com.astra.gui.lab.Lab.SEMIBOLD, 5.8F, label, cx, ly + 4.5F, com.astra.gui.lab.Lab.fade(isToday ? GOLD : d.accent, content));
+      }
+   }
+
+   private void labSparks(float dt) {
+      for (int i = this.sparks.size() - 1; i >= 0; i--) {
+         float[] s = this.sparks.get(i);
+         s[0] += s[2] * dt;
+         s[1] += s[3] * dt;
+         s[3] += 160.0F * dt;
+         s[2] *= 1.0F - dt * 1.5F;
+         s[4] -= dt * 0.9F;
+         if (s[4] <= 0.0F) {
+            this.sparks.remove(i);
+            continue;
+         }
+
+         float sz = 1.2F + s[6] * 0.8F;
+         com.astra.gui.lab.Lab.rect(s[0] - sz / 2.0F, s[1] - sz / 2.0F, sz, sz, sz / 2.0F, a(SPARK[(int)s[5]], s[4]));
+      }
+   }
+
+   /** The reward popup in the Glass / Graphite look. */
+   private void labCard(int mx, int my, long now) {
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      float k = LabUi.ease((now - this.cardAt) / 320.0F);
+      LabUi.backdrop(this.width, this.height, k);
+      float[] c = this.labCardRect();
+      float rise = (1.0F - LabUi.back(Math.min(1.0F, (now - this.cardAt) / 380.0F))) * 14.0F;
+      com.astra.gui.lab.Lab.alpha(k);
+      float x = c[0];
+      float y = c[1] + rise;
+      float w = c[2];
+      float h = c[3];
+      int tone = this.cardBad ? 0xFFFF6B7A : GOLD;
+      if (d.seeThrough) {
+         // Glass: a darker body so the doors behind do not show through the reward
+         float br = Math.min(d.windowRadius * 0.5F, Math.min(w, h) / 2.0F);
+         com.astra.gui.lab.Lab.rect(x, y, w, h, br, 0xD80A1020, 0xE8070B16);
+      }
+
+      LabUi.window(x, y, w, h);
+      // a soft glow at the top of the card
+      float rr = Math.min(d.windowRadius * 0.5F, w / 2.0F);
+      com.astra.gui.lab.Lab.rect(x + 1.0F, y + 1.0F, w - 2.0F, 40.0F, rr, com.astra.gui.lab.Lab.fade(tone, 0.16F), com.astra.gui.lab.Lab.fade(tone, 0.0F));
+      float cx = x + w / 2.0F;
+      float well = 28.0F;
+      float wr = Math.min(d.wellRadius * 0.5F, well / 2.0F);
+      float spin = 1.0F + 0.08F * (float)Math.sin(now / 260.0);
+      com.astra.gui.lab.Lab.rect(cx - well / 2.0F, y + 12.0F, well, well, wr, com.astra.gui.lab.Lab.fade(tone, 0.2F));
+      com.astra.gui.lab.Lab.border(cx - well / 2.0F, y + 12.0F, well, well, wr, 1.0F, com.astra.gui.lab.Lab.fade(tone, 0.55F), com.astra.gui.lab.Lab.fade(tone, 0.25F));
+      com.astra.gui.lab.Lab.icon(this.cardBad ? com.astra.gui.lab.Icon.CLOSE : com.astra.gui.lab.Icon.SPARKLE, cx, y + 12.0F + well / 2.0F, 14.0F * (this.cardBad ? 1.0F : spin), d.iconStroke + 0.2F, tone);
+      centered(com.astra.gui.lab.Lab.BOLD, 11.0F, com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.BOLD, 11.0F, this.cardTitle, w - 20.0F), cx, y + 53.0F, d.text);
+      centered(com.astra.gui.lab.Lab.MEDIUM, 7.0F, this.cardBad ? "Please try again in a moment" : "You got", cx, y + 65.0F, d.muted);
+      float ly = y + 74.0F;
+      for (int i = 0; i < this.cardLines.size(); i++) {
+         String line = this.cardLines.get(i).replaceFirst("^✦\\s*", "");
+         float li = LabUi.ease((now - this.cardAt - 120L - i * 90L) / 300.0F);
+         com.astra.gui.lab.Lab.alpha(k * li);
+         float rx = x + 14.0F + (1.0F - li) * 8.0F;
+         float rw = w - 28.0F;
+         LabUi.card(rx, ly, rw, 15.0F, 0.0F);
+         if (!this.cardBad) {
+            com.astra.gui.lab.Lab.icon(com.astra.gui.lab.Icon.STAR, rx + 9.0F, ly + 7.5F, 7.0F, d.iconStroke, GOLD);
+         }
+
+         float txx = rx + (this.cardBad ? 7.0F : 17.0F);
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.2F, com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.MEDIUM, 7.2F, line, rx + rw - 6.0F - txx), txx, ly + 7.5F, this.cardBad ? 0xFFFFC4CC : d.text);
+         ly += 19.0F;
+      }
+
+      com.astra.gui.lab.Lab.alpha(k);
+      float[] b = this.labCardButton();
+      LabUi.button("advent-nice", this.cardBad ? "OK" : "Nice!", null, b[0], b[1] + rise, b[2], b[3], mx, my, true);
+      com.astra.gui.lab.Lab.alpha(1.0F);
+   }
+
+   private boolean clickLab(double mx, double my) {
+      if (this.cardTitle != null) {
+         if (System.currentTimeMillis() - this.cardAt > 250L) {
+            LabUi.press("advent-nice");
+            this.cardTitle = null;
+         }
+
+         return true;
+      }
+
+      float[] cl = this.labClose();
+      if (LabUi.over(mx, my, cl[0], cl[1], cl[2], cl[3])) {
+         this.onClose();
+         return true;
+      }
+
+      for (Advent.Door d : Advent.doors()) {
+         float[] r = this.labDoor(d.day());
+         if (d.canOpen() && !d.opened() && !this.opening.containsKey(d.day()) && LabUi.over(mx, my, r[0], r[1], r[2], r[3])) {
+            int day = d.day();
+            this.opening.put(day, System.currentTimeMillis());
+            this.burst(Math.round(r[0]), Math.round(r[1]), Math.round(r[2]), Math.round(r[3]));
+            Minecraft mc = Minecraft.getInstance();
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.CHEST_OPEN, 1.3F));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F));
+            Advent.open(day).thenAccept(msg -> mc.execute(() -> {
+               this.showCard(day, msg);
+               if (!this.cardBad) {
+                  mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, 1.6F));
+               }
+            }));
+            return true;
+         }
+      }
+
+      return false;
    }
 
    /** Game test: shows the reward card for a door without asking the website. */

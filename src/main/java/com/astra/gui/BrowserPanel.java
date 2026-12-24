@@ -32,7 +32,7 @@ final class BrowserPanel extends PanelBase {
 
       this.text(ctx, this.fit("A real browser in the game: your Chrome / Edge runs hidden, Astra shows it", this.w), this.x, this.y, MenuTheme.subtext());
       String state = BrowserHost.error() != null ? BrowserHost.error() : BrowserHost.running() ? BrowserHost.tabs().size() + " tab(s) open" : BrowserHost.starting() ? "Starting…" : "Not running";
-      AstraScreen.round(ctx, this.x, this.y + 12, this.w, 22, MenuTheme.card());
+      roundBox(ctx, this.x, this.y + 12, this.w, 22, MenuTheme.card());
       this.text(ctx, this.fit(state, this.w - 16), this.x + 8, this.y + 19, MenuTheme.text());
       int bw = (this.w - 6) / 2;
       int by = this.y + 40;

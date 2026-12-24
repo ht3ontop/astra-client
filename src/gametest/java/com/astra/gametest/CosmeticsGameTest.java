@@ -51,6 +51,28 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
 
    @Override
    public void runTest(ClientGameTestContext context) {
+      // ASTRA_ONLY=bench: repeatable performance benchmark (PerfBench): frame times, allocations, tick time, Astra's share, menus.
+      if ("profshot".equals(only())) {
+         PerfBench.profilesShots(context);
+         context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+         return;
+      }
+
+      if ("bench".equals(only())) {
+         PerfBench.run(context);
+         context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+         return;
+      }
+
+      // ASTRA_ONLY=emotejoints: every emote frozen at exact moments on three players (EmoteJointsTest); runs first, on its own.
+      if ("emotejoints".equals(only())) {
+         context.waitFor(client -> client.getOverlay() == null);
+         context.runOnClient(client -> com.astra.Effects.lagSpikeGuard = false);
+         EmoteJointsTest.run(context);
+         context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+         return;
+      }
+
       if (!"lag".equals(only())) {
          // The test client uses a copy of the real settings; the file checks read right after writing, so save straight away.
          context.runOnClient(client -> com.astra.Effects.lagSpikeGuard = false);
@@ -68,6 +90,84 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          }
       });
 
+      if ("newpanels".equals(only())) {
+         // ASTRA_ONLY=newpanels: menu panels (PanelBase) in Glass / Graphite / Classic, Watch Together at 1280x720 and 854x480.
+         context.waitFor(client -> client.getOverlay() == null);
+         newPanelShots(context);
+         return;
+      }
+
+      if ("guihunt".equals(only())) {
+         // ASTRA_ONLY=guihunt: every menu page in all three looks, from the title screen (no world) and in a world, at two window sizes.
+         context.waitFor(client -> client.getOverlay() == null);
+         guiHuntShots(context);
+         return;
+      }
+
+      if ("studiostyle".equals(only())) {
+         // ASTRA_ONLY=studiostyle: every studio screen (and the tour) in Glass / Graphite (new font) and Classic.
+         context.waitFor(client -> client.getOverlay() == null);
+         studioStyleShots(context);
+         return;
+      }
+
+      if ("notices".equals(only())) {
+         // ASTRA_ONLY=notices: the start-up announcement / vote / survey window (fake notices, no network) in all three looks.
+         context.waitFor(client -> client.getOverlay() == null);
+         noticeShots(context);
+         return;
+      }
+
+      if ("newstyle".equals(only())) {
+         // ASTRA_ONLY=newstyle: screens and popups restyled to the Glass / Graphite look (and Classic unchanged).
+         context.waitFor(client -> client.getOverlay() == null);
+         newStyleShots(context);
+         return;
+      }
+
+      if ("scroll".equals(only())) {
+         // ASTRA_ONLY=scroll: smooth scrolling on a few pages, and clicks after scrolling hit what is drawn (ScrollTest).
+         context.waitFor(client -> client.getOverlay() == null);
+         ScrollTest.run(context);
+         return;
+      }
+
+      if ("loadwings".equals(only())) {
+
+         // ASTRA_ONLY=loadwings: the new launch / reload screens and the Noir wings (on you and in the wardrobe).
+         context.waitFor(client -> client.getOverlay() == null);
+         loadWingsShots(context);
+         return;
+      }
+
+      if ("styleupdate".equals(only())) {
+         // ASTRA_ONLY=styleupdate: 3D crystals, Blast Prot / Prot glint, Drop Guard Alt+click, duel-server kill on Minimal, /astra looks.
+         context.waitFor(client -> client.getOverlay() == null);
+         StyleUpdateTest.run(context);
+         return;
+      }
+
+      if ("corefix".equals(only())) {
+         // ASTRA_ONLY=corefix: config sync keeps caches, My Packs self-add, unreadable settings kept (CoreFixTest).
+         context.waitFor(client -> client.getOverlay() == null);
+         CoreFixTest.run(context);
+         return;
+      }
+
+      if ("crashfix".equals(only())) {
+         // ASTRA_ONLY=crashfix: tab list lookup off the game thread, saving a locked file (CrashFixTest).
+         context.waitFor(client -> client.getOverlay() == null);
+         CrashFixTest.run(context);
+         return;
+      }
+
+      if ("noprocess".equals(only())) {
+         // ASTRA_ONLY=noprocess: clipboard, media sessions, app volume, hardware id without helper programs (NoProcessTest).
+         context.waitFor(client -> client.getOverlay() == null);
+         NoProcessTest.run(context);
+         return;
+      }
+
       // Key O opens the astra menu on the title screen and in the server list too.
       // The test's own screenshots land in the screenshots folder: no preview popping up in them.
       context.runOnClient(client -> {
@@ -76,6 +176,73 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          com.astra.Effects.vanillaFx = false;
       });
       context.waitFor(client -> client.getOverlay() == null);
+      // ASTRA_ONLY=watch: Watch Together plays a YouTube video (menu picture), then the screen goes on a wall (projector).
+      if ("watch".equals(only())) {
+         try (var sp = context.worldBuilder().create()) {
+            context.waitTicks(20);
+            sp.getServer().runCommand("time set noon");
+            sp.getServer().runCommand("fill -8 -60 -10 8 -48 -10 minecraft:stone");
+            sp.getServer().runCommand("tp @a 0 -60 0 180 -10");
+            context.waitTicks(20);
+            // The dev client doesn't register with the backend by itself: do it here (backend calls need it).
+            context.runOnClient(client -> {
+               try {
+                  var m = com.astra.Stats.class.getDeclaredMethod("badgeSecret");
+                  m.setAccessible(true);
+                  String body = "{\"uuid\":\"" + client.getUser().getProfileId() + "\",\"secret\":\"" + m.invoke(null) + "\",\"name\":\"" + client.getUser().getName() + "\"}";
+                  var res = java.net.http.HttpClient.newHttpClient().send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(com.astra.Backend.URL + "/api/badge/register"))
+                     .header("content-type", "application/json").POST(java.net.http.HttpRequest.BodyPublishers.ofString(body)).build(), java.net.http.HttpResponse.BodyHandlers.ofString());
+                  System.out.println("[astra-test] watch register: " + res.statusCode() + " " + res.body());
+               } catch (Exception e) {
+                  System.out.println("[astra-test] watch register failed: " + e);
+               }
+            });
+            context.runOnClient(client -> {
+               client.setScreen(new AstraScreen(null));
+               com.astra.WatchTogether.start("https://www.youtube.com/watch?v=aqz-KE-bpKQ");
+            });
+            context.waitTicks(5);
+            context.runOnClient(client -> ((AstraScreen)client.screen).openGroup(com.astra.Group.MOD_WATCH));
+            for (int i = 0; i < 40; i++) {
+               context.waitTicks(20);
+               boolean done = context.computeOnClient(client -> com.astra.WatchTogether.active() && com.astra.WatchTogether.frame() != null);
+               if (i % 5 == 0 || done) {
+                  String st = context.computeOnClient(client -> "active=" + com.astra.WatchTogether.active() + " code=" + com.astra.WatchTogether.code()
+                     + " status=" + com.astra.WatchTogether.status() + " hint=" + com.astra.WatchTogether.hint() + " t=" + com.astra.WatchTogether.now());
+                  System.out.println("[astra-test] watch " + i + "s: " + st + " :: " + com.astra.browser.BrowserHost.debug());
+               }
+
+               if (done) {
+                  break;
+               }
+            }
+
+            context.waitTicks(200);
+            context.runOnClient(client -> ((AstraScreen)client.screen).openGroup(com.astra.Group.MOD_WATCH));
+            context.waitTicks(5);
+            context.takeScreenshot("watch-menu");
+            System.out.println("[astra-test] watch menu: t=" + context.computeOnClient(client -> com.astra.WatchTogether.now() + " hint=" + com.astra.WatchTogether.hint()));
+            context.runOnClient(client -> client.setScreen(null));
+            context.waitTicks(10);
+            context.takeScreenshot("watch-hud-window");
+            String placed = context.computeOnClient(client -> com.astra.WatchTogether.placeOnWall());
+            System.out.println("[astra-test] watch wall: " + placed + " " + context.computeOnClient(client -> String.valueOf(com.astra.WatchTogether.wall())));
+            context.waitTicks(60);
+            context.takeScreenshot("watch-wall");
+            context.runOnClient(client -> com.astra.WatchTogether.resizeWall(12, 7));
+            context.runOnClient(client -> client.player.setXRot(-15.0F));
+            context.waitTicks(100);
+            context.takeScreenshot("watch-wall-big");
+            System.out.println("[astra-test] watch end: t=" + context.computeOnClient(client -> com.astra.WatchTogether.now() + " playing=" + com.astra.WatchTogether.playing()));
+            context.runOnClient(client -> {
+               com.astra.WatchTogether.removeWall();
+               com.astra.WatchTogether.leave();
+            });
+            context.waitTicks(10);
+         }
+         return;
+      }
+
       //#if MC >= 26.1
       //$$ // 26.x asks about the friends list once on the first start; that dialog comes after the title screen.
       //$$ int[] ticks = {0};
@@ -84,6 +251,8 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
       context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
       context.waitTicks(5);
       context.takeScreenshot("astra-title-screen");
+      // "GUI: Normal" switch (if the title screen still has it): Minecraft's own title screen, then back to Astra's.
+      if (false) { // the "GUI: Normal" switch is gone since 2.2.4 (Astra's title screen is always on)
       // "GUI: Normal" switch: Minecraft's own title screen, then back to Astra's.
       context.runOnClient(client -> {
          var toggle = net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(client.screen).stream()
@@ -107,6 +276,7 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
             throw new AssertionError("Wardrobe didn't open from the normal title screen: " + client.screen);
          }
       });
+      }
       context.waitTicks(3);
       context.runOnClient(client -> {
          com.astra.Effects.customTitle = true;
@@ -193,6 +363,18 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          return;
       }
 
+      // ASTRA_ONLY=edlefx: Obsidian Cut, Moonfall and Silver Moment frozen at several moments (EdleFxTest).
+      if ("edlefx".equals(only())) {
+         EdleFxTest.run(context);
+         return;
+      }
+
+      // ASTRA_ONLY=prestige: the six prestige cosmetics on you (back / front / side, a few animation times) and their Wardrobe cards.
+      if ("prestige".equals(only())) {
+         PrestigeTest.run(context);
+         return;
+      }
+
       // ASTRA_ONLY=styles3d: the imported head / back / aura models on your own player, third person from the front.
       if ("styles3d".equals(only())) {
          try (var sp = context.worldBuilder().create()) {
@@ -224,6 +406,145 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          return;
       }
 
+      // ASTRA_ONLY=animcapes: Astra's own animated capes (tools/make_anim_capes.py) without the server: the zips from
+      // build/anim_capes are put in AnimCapes' cache (as if downloaded), then each cape is worn in third person and shot
+      // three times 1/4 s apart. One cape is shown first without its frames: the still picture from the jar stands in.
+      if ("animcapes".equals(only())) {
+         java.nio.file.Path zips = java.nio.file.Path.of(System.getProperty("astra.animcapes", "C:/Users/ht3ontop/Claude/medc/build/anim_capes"));
+         java.nio.file.Path cache = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("astra/anim_capes");
+         java.util.List<Cosmetics.Cosmetic> capes = new java.util.ArrayList<>();
+         for (Cosmetics.Cosmetic c : Cosmetics.all()) {
+            if (com.astra.styles.AnimCapes.is(c)) {
+               capes.add(c);
+            }
+         }
+         System.out.println("[astra-test] animcapes: " + capes.size() + " animated capes in the list");
+         String stillKey = capes.isEmpty() ? "" : capes.get(0).data().get("anim_cape").getAsString();
+         java.util.function.Consumer<Cosmetics.Cosmetic> seed = c -> {
+            String key = c.data().get("anim_cape").getAsString();
+            java.nio.file.Path zip = zips.resolve(key + ".zip");
+            java.nio.file.Path dir = cache.resolve(key);
+            try {
+               byte[] bytes = java.nio.file.Files.readAllBytes(zip);
+               String sha = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+               boolean ok = sha.equals(c.data().get("sha256").getAsString()) && bytes.length == c.data().get("size").getAsLong();
+               java.nio.file.Files.createDirectories(dir);
+               int n = 0;
+               try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(bytes))) {
+                  java.util.zip.ZipEntry e;
+                  while ((e = in.getNextEntry()) != null) {
+                     if (e.getName().matches("f[0-9]{2}\\.jpg")) {
+                        java.nio.file.Files.write(dir.resolve(e.getName()), in.readAllBytes());
+                        n++;
+                     }
+                  }
+               }
+               java.nio.file.Files.writeString(dir.resolve("sha256"), c.data().get("sha256").getAsString());
+               System.out.println("[astra-test] animcapes seed " + key + " frames=" + n + " shaMatchesIndex=" + ok);
+            } catch (Exception ex) {
+               System.out.println("[astra-test] animcapes seed " + key + " failed " + ex);
+            }
+         };
+         try {
+            for (Cosmetics.Cosmetic c : capes) {
+               String key = c.data().get("anim_cape").getAsString();
+               // a clean cache: nothing left over from an earlier run
+               java.nio.file.Path dir = cache.resolve(key);
+               if (java.nio.file.Files.isDirectory(dir)) {
+                  try (var files = java.nio.file.Files.list(dir)) {
+                     for (java.nio.file.Path f : files.toList()) {
+                        java.nio.file.Files.delete(f);
+                     }
+                  }
+               }
+               if (!key.equals(stillKey)) {
+                  seed.accept(c);
+               }
+            }
+         } catch (Exception ex) {
+            System.out.println("[astra-test] animcapes cache failed " + ex);
+         }
+
+         try (var sp = context.worldBuilder().create()) {
+            context.waitTicks(20);
+            context.runOnClient(client -> {
+               client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+               client.options.hideGui = true;
+               if (client.player != null) {
+                  client.player.setYRot(180F);
+                  client.player.setXRot(10F);
+               }
+            });
+            if (!capes.isEmpty()) {
+               Cosmetics.Cosmetic first = capes.get(0);
+               context.runOnClient(client -> {
+                  Cosmetics.preview = first;
+                  Cosmetics.capeTexture(first);
+               });
+               context.waitTicks(60);
+               context.runOnClient(client -> System.out.println("[astra-test] animcapes still " + stillKey + " width=" + Cosmetics.capeSheetWidth(first)
+                  + " texture=" + Cosmetics.capeTexture(first)));
+               context.takeScreenshot("animcapes-00-still-" + stillKey);
+            }
+
+            for (int i = 1; i < capes.size(); i++) {
+               Cosmetics.Cosmetic c = capes.get(i);
+               String key = c.data().get("anim_cape").getAsString();
+               context.runOnClient(client -> {
+                  Cosmetics.preview = c;
+                  Cosmetics.capeTexture(c);
+               });
+               boolean[] ok = {true};
+               try {
+                  context.waitFor(cl -> Cosmetics.capeSheetWidth(c) == com.astra.styles.AnimCapes.SHEET, 400);
+               } catch (Throwable th) {
+                  ok[0] = false;
+               }
+               System.out.println("[astra-test] animcapes " + key + " animated=" + ok[0]);
+               context.waitTicks(4);
+               for (int shot = 0; shot < 3; shot++) {
+                  context.takeScreenshot(String.format("animcapes-%02d-%s-%d", i, key, shot));
+                  context.waitTicks(5);
+               }
+            }
+
+            // the first one again, now with its frames (it failed once: AnimCapes waits 30 s before it tries again)
+            if (!capes.isEmpty()) {
+               Cosmetics.Cosmetic first = capes.get(0);
+               seed.accept(first);
+               context.runOnClient(client -> Cosmetics.preview = first);
+               boolean[] ok = {true};
+               try {
+                  context.waitFor(cl -> Cosmetics.capeSheetWidth(first) == com.astra.styles.AnimCapes.SHEET, 1000);
+               } catch (Throwable th) {
+                  ok[0] = false;
+               }
+               System.out.println("[astra-test] animcapes " + stillKey + " animated=" + ok[0]);
+               for (int shot = 0; shot < 3; shot++) {
+                  context.takeScreenshot(String.format("animcapes-%02d-%s-%d", capes.size(), stillKey, shot));
+                  context.waitTicks(5);
+               }
+            }
+
+            // the Wardrobe cards
+            context.runOnClient(client -> {
+               Cosmetics.preview = null;
+               client.options.hideGui = false;
+               AstraScreen a = new AstraScreen(null);
+               client.setScreen(a);
+               a.openGroup(com.astra.Group.COSMETIC_CAPES);
+            });
+            context.waitTicks(60);
+            context.takeScreenshot("animcapes-wardrobe");
+            context.runOnClient(client -> {
+               client.setScreen(null);
+               client.options.setCameraType(CameraType.FIRST_PERSON);
+            });
+         }
+
+         return;
+      }
+
       // ASTRA_ONLY=mccape: an original Minecraft cape (fetched from Mojang) on your own player, from behind.
       if ("mccape".equals(only())) {
          try (var sp = context.worldBuilder().create()) {
@@ -244,6 +565,88 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
             });
          }
 
+         return;
+      }
+
+      // ASTRA_ONLY=titlesmall: the title screen's buttons as small as the escape menu's, in every look, with and
+      // without the wardrobe card, with a late "Mods" button (like Mod Menu) and a foreign icon button; then the escape menu.
+      if ("titlesmall".equals(only())) {
+         String[] looks = {"glass", "graphite", "classic"};
+         for (int look = 0; look < 3; look++) {
+            for (int v = 0; v < 3; v++) {
+               int lk = look;
+               boolean card = v != 1;
+               boolean foreign = v != 2;
+               context.runOnClient(client -> {
+                  com.astra.MenuTheme.menuLook = lk;
+                  com.astra.Effects.titleWardrobe = card;
+                  client.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+                  if (foreign) {
+                     // like Mod Menu ("Mods" in place of Realms, added after Astra) and a mod's icon at Minecraft's old spot
+                     var list = net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(client.screen);
+                     for (int i = 0; i < list.size(); i++) {
+                        if (list.get(i) instanceof net.minecraft.client.gui.components.AbstractWidget r && com.astra.GlassMenus.key(r).equals("menu.online")) {
+                           list.set(i, net.minecraft.client.gui.components.Button.builder(net.minecraft.network.chat.Component.literal("Mods"), b -> { })
+                              .bounds(r.getX(), r.getY(), r.getWidth(), r.getHeight()).build());
+                           list.add(net.minecraft.client.gui.components.Button.builder(net.minecraft.network.chat.Component.literal("T"), b -> { })
+                              .bounds(client.screen.width / 2 + 104, r.getY(), 20, 20).build());
+                           break;
+                        }
+                     }
+                  }
+               });
+               context.waitTicks(40);
+               String bad = context.computeOnClient(client -> {
+                  StringBuilder out = new StringBuilder();
+                  var ws = new java.util.ArrayList<net.minecraft.client.gui.components.AbstractWidget>();
+                  for (var e : net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(client.screen)) {
+                     if (e instanceof net.minecraft.client.gui.components.AbstractWidget w && w.visible) {
+                        ws.add(w);
+                        System.out.println("[astra-test] titlesmall widget " + w.getMessage().getString() + " " + w.getX() + "," + w.getY() + " " + w.getWidth() + "x" + w.getHeight());
+                     }
+                  }
+                  int[] c = com.astra.gui.TitleWardrobe.cardForTest();
+                  System.out.println("[astra-test] titlesmall card " + java.util.Arrays.toString(c));
+                  for (int i = 0; i < ws.size(); i++) {
+                     var a = ws.get(i);
+                     for (int j = i + 1; j < ws.size(); j++) {
+                        var b = ws.get(j);
+                        if (a.getX() < b.getX() + b.getWidth() && a.getX() + a.getWidth() > b.getX() && a.getY() < b.getY() + b.getHeight() && a.getY() + a.getHeight() > b.getY()) {
+                           out.append(a.getMessage().getString()).append(" / ").append(b.getMessage().getString()).append("; ");
+                        }
+                     }
+                     if (a.getHeight() > 20) {
+                        out.append(a.getMessage().getString()).append(" is ").append(a.getHeight()).append(" high; ");
+                     }
+                  }
+                  return out.toString();
+               });
+               context.takeScreenshot("titlesmall-" + looks[look] + (card ? "-card" : "-nocard") + (foreign ? "-mods" : "-plain"));
+               if (!bad.isEmpty()) {
+                  throw new AssertionError("Title screen buttons overlap: " + bad);
+               }
+            }
+         }
+
+         context.runOnClient(client -> com.astra.Effects.titleWardrobe = true);
+         try (var sp = context.worldBuilder().create()) {
+            context.waitTicks(20);
+            for (int look = 0; look < 3; look++) {
+               int lk = look;
+               context.runOnClient(client -> {
+                  com.astra.MenuTheme.menuLook = lk;
+                  com.astra.Effects.customTitle = true;
+                  client.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true));
+               });
+               context.waitTicks(25);
+               context.takeScreenshot("titlesmall-pause-" + looks[look]);
+            }
+
+            context.runOnClient(client -> {
+               com.astra.MenuTheme.menuLook = 0;
+               client.setScreen(null);
+            });
+         }
          return;
       }
 
@@ -328,35 +731,6 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
             System.out.println("[astra-test] overlay during reload: " + context.computeOnClient(c -> String.valueOf(c.getOverlay())));
             context.waitFor(c -> c.getOverlay() == null);
             context.takeScreenshot("quietreload-after");
-         }
-
-         return;
-      }
-
-      // ASTRA_ONLY=stylecloud: the Style Cloud list, previews, and turning a crosshair style on.
-      if ("stylecloud".equals(only())) {
-         try (var sp = context.worldBuilder().create()) {
-            context.waitTicks(20);
-            context.runOnClient(client -> com.astra.styles.StyleCloud.refresh(true));
-            context.waitFor(c -> com.astra.styles.StyleCloud.styles() != null || com.astra.styles.StyleCloud.error() != null, 1200);
-            System.out.println("[astra-test] cloud styles: " + (com.astra.styles.StyleCloud.styles() == null ? "null " + com.astra.styles.StyleCloud.error() : com.astra.styles.StyleCloud.styles().size()));
-            context.runOnClient(client -> {
-               client.setScreen(new AstraScreen(null));
-               ((AstraScreen)client.screen).openGroup(com.astra.Group.STYLE_CLOUD);
-            });
-            context.waitTicks(200);
-            context.takeScreenshot("stylecloud-list");
-            var first = com.astra.styles.StyleCloud.styles().get(0);
-            context.runOnClient(client -> com.astra.styles.StyleCloud.toggle(first));
-            context.waitFor(c -> !com.astra.styles.StyleCloud.busy(first) && c.getOverlay() == null, 1200);
-            context.waitTicks(40);
-            System.out.println("[astra-test] style on: " + context.computeOnClient(c -> com.astra.styles.StyleCloud.on(first)) + " err=" + com.astra.styles.StyleCloud.error());
-            context.runOnClient(client -> client.setScreen(null));
-            context.waitTicks(10);
-            context.takeScreenshot("stylecloud-applied");
-            context.runOnClient(client -> com.astra.styles.StyleCloud.toggle(first));
-            context.waitFor(c -> !com.astra.styles.StyleCloud.busy(first) && c.getOverlay() == null, 1200);
-            System.out.println("[astra-test] style off again: " + !context.computeOnClient(c -> com.astra.styles.StyleCloud.on(first)));
          }
 
          return;
@@ -451,39 +825,6 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
                context.runOnClient(client -> client.setScreen(null));
                context.waitTicks(10);
             }
-         }
-
-         return;
-      }
-
-      // ASTRA_ONLY=cloudlooks: cloud styles inside the crystal list, downloaded into a normal style.
-      if ("cloudlooks".equals(only())) {
-         try (var sp = context.worldBuilder().create()) {
-            context.waitTicks(20);
-            context.runOnClient(client -> com.astra.styles.StyleCloud.refresh(true));
-            context.waitFor(c -> com.astra.styles.StyleCloud.styles() != null, 1200);
-            var missing = com.astra.styles.StyleCloud.missingFor(com.astra.Category.END_CRYSTAL);
-            System.out.println("[astra-test] cloud crystals: " + missing.size());
-            context.runOnClient(client -> {
-               client.setScreen(new AstraScreen(null));
-               ((AstraScreen)client.screen).openGroup(com.astra.Group.END_CRYSTALS);
-            });
-            context.waitTicks(40);
-            context.getInput().setCursorPos(500, 300);
-            for (int i = 0; i < 6; i++) {
-               context.getInput().scroll(-10);
-               context.waitTicks(2);
-            }
-            context.waitTicks(200);
-            context.takeScreenshot("cloudlooks-crystal-list");
-            var first = missing.get(0);
-            boolean[] done = {false, false};
-            context.runOnClient(client -> com.astra.styles.StyleCloud.downloadLook(first, ok -> { done[0] = true; done[1] = ok; }));
-            context.waitFor(c -> done[0], 2400);
-            context.runOnClient(client -> com.astra.VariantRegistry.invalidate());
-            String id = "pack:" + com.astra.styles.StyleCloud.lookFile(first);
-            var list = context.computeOnClient(c -> com.astra.VariantRegistry.get().get(com.astra.Category.END_CRYSTAL));
-            System.out.println("[astra-test] downloaded " + done[1] + ", in crystal list: " + list.stream().anyMatch(v -> v.id.equals(id)) + " still missing: " + com.astra.styles.StyleCloud.missingFor(com.astra.Category.END_CRYSTAL).size());
          }
 
          return;
@@ -629,46 +970,155 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          return;
       }
 
-      // ASTRA_ONLY=cloudall: every Style Cloud category lands in a style list; trident downloads into its list.
-      if ("cloudall".equals(only())) {
-         context.runOnClient(client -> com.astra.styles.StyleCloud.refresh(true));
-         context.waitFor(c -> com.astra.styles.StyleCloud.styles() != null, 600);
-         context.runOnClient(client -> {
-            StringBuilder sb = new StringBuilder();
-            int total = 0;
-            for (com.astra.Category c : com.astra.Category.values()) {
-               int n = com.astra.styles.StyleCloud.missingFor(c).size();
-               if (n > 0) {
-                  sb.append(c.id).append('=').append(n).append(' ');
-               }
-            }
-            java.util.Set<String> unmapped = new java.util.TreeSet<>();
-            for (var st : com.astra.styles.StyleCloud.styles()) {
-               if (com.astra.styles.StyleCloud.categoriesOf(st.category()).isEmpty()) {
-                  unmapped.add(st.category());
-               }
-            }
-            System.out.println("[astra-test] per list: " + sb);
-            System.out.println("[astra-test] unmapped: " + unmapped);
-         });
-         boolean[] done = new boolean[2];
-         context.runOnClient(client -> {
-            var st = com.astra.styles.StyleCloud.missingFor(com.astra.Category.TRIDENT).get(0);
-            com.astra.styles.StyleCloud.downloadLook(st, ok -> {
-               done[0] = true;
-               done[1] = ok;
+      // ASTRA_ONLY=previews: every preview grid (Looks style categories, cosmetic pages, Wardrobe tabs, emotes,
+      // effects, design, studio) opened, timed until every picture is there, scrolled to the end, screenshotted.
+      if ("previews".equals(only())) {
+         try (var sp = context.worldBuilder().create()) {
+            context.runOnClient(client -> {
+               client.options.framerateLimit().set(260);
+               client.options.enableVsync().set(false);
+               client.getWindow().updateVsync(false);
+               client.options.guiScale().set(2);
+               // the AFK limit (30 fps after a minute without input) made every later page measure 33 ms frames
+               client.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);
+               client.resizeDisplay();
+               net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((cl, screen, w, h) ->
+                  net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register((s, g, mx, my, d) -> com.astra.PreviewStats.frame()));
+               com.astra.PreviewStats.on = true;
             });
-         });
-         context.waitFor(c -> done[0], 1200);
-         context.runOnClient(client -> {
-            com.astra.VariantRegistry.invalidate();
-            var list = com.astra.VariantRegistry.get().get(com.astra.Category.TRIDENT);
-            System.out.println("[astra-test] trident downloaded " + done[1] + ", in trident list: " + (list == null ? 0 : list.stream().filter(v -> v.id.startsWith("pack:")).count()));
-            client.setScreen(new AstraScreen(null));
-            ((AstraScreen)client.screen).openGroup(com.astra.Group.TRIDENTS);
-         });
-         context.waitTicks(60);
-         context.takeScreenshot("cloudall-trident");
+            context.waitTicks(60);
+            String sel = System.getenv("ASTRA_PREVIEW_PAGES");
+            java.util.List<Object[]> pages = new java.util.ArrayList<>();
+            for (com.astra.Category c : com.astra.Category.values()) {
+               pages.add(new Object[]{"look-" + c.name().toLowerCase(), (Runnable)() -> astraScreen().showCategoryForTest(c)});
+            }
+            for (com.astra.Group g : com.astra.Group.values()) {
+               if (g.cosmeticKind() != null || g.name().startsWith("STUDIO_") || g.name().startsWith("EFFECTS_") || g == com.astra.Group.EMOTES || g == com.astra.Group.ANIMATIONS
+                  || g == com.astra.Group.ITEMS || g == com.astra.Group.BLOCKS || g == com.astra.Group.THEME || g == com.astra.Group.PACK_SKY || g == com.astra.Group.MOD_RENDERS
+                  || g == com.astra.Group.MOD_STYLE_KILL || g == com.astra.Group.MOD_STYLE_MACE || g == com.astra.Group.CUSTOM_LOOK || g == com.astra.Group.STYLE_COMBOS) {
+                  pages.add(new Object[]{"grp-" + g.name().toLowerCase(), (Runnable)() -> astraScreen().showGroupForTest(g)});
+               }
+            }
+            for (String t : new String[]{"Capes", "Wings", "Head", "Face", "Back", "Tail", "Waist", "Companion", "Pocket Player", "Aura", "Trail", "Costume", "Overlay", "Nametag"}) {
+               pages.add(new Object[]{"wardrobe-" + t.toLowerCase().replace(' ', '_'), (Runnable)() -> {
+                  com.astra.gui.WardrobePageTest.tab(t);
+                  astraScreen().showNavForTest("WARDROBE", null);
+               }});
+            }
+            pages.add(new Object[]{"nav-design", (Runnable)() -> astraScreen().showNavForTest("DESIGN", null)});
+            pages.add(new Object[]{"nav-effects", (Runnable)() -> astraScreen().showNavForTest("EFFECTS", null)});
+            pages.add(new Object[]{"nav-looks", (Runnable)() -> astraScreen().showNavForTest("LOOKS", null)});
+            pages.add(new Object[]{"studio-styles", (Runnable)() -> net.minecraft.client.Minecraft.getInstance().setScreen(new com.astra.studio.StylesScreen(null))});
+            pages.add(new Object[]{"studio-cosmetics", (Runnable)() -> net.minecraft.client.Minecraft.getInstance().setScreen(new com.astra.studio.CosmeticsScreen(null))});
+            int done = 0;
+            for (Object[] p : pages) {
+               String name = (String)p[0];
+               if (sel != null && !sel.isBlank() && java.util.Arrays.stream(sel.split(",")).noneMatch(name::startsWith)) {
+                  continue;
+               }
+               Runnable open = (Runnable)p[1];
+               long t0 = System.nanoTime();
+               String err = context.computeOnClient(client -> {
+                  com.astra.PreviewStats.reset();
+                  try {
+                     if (!(client.screen instanceof AstraScreen) && !name.startsWith("studio")) {
+                        client.setScreen(new AstraScreen(null));
+                     }
+                     open.run();
+                     return null;
+                  } catch (Throwable e) {
+                     return e.toString();
+                  }
+               });
+               if (err != null) {
+                  System.out.println("[astra-prev] " + name + " OPEN FAILED " + err);
+                  continue;
+               }
+               context.waitTicks(2);
+               int ticks = 0;
+               while (ticks < 300 && context.computeOnClient(c -> com.astra.PreviewStats.pending() + com.astra.looks.PreviewTextures.loadingForTest() + com.astra.studio.preview.PreviewTextures.loadingForTest()) > 0) {
+                  context.waitTicks(1);
+                  ticks++;
+               }
+               long loadMs = (System.nanoTime() - t0) / 1_000_000L;
+               context.waitTicks(10);
+               System.out.println("[astra-prev] " + name + " open allLoadedMs=" + loadMs + (ticks >= 300 ? " (TIMEOUT)" : "") + " " + context.computeOnClient(c -> com.astra.PreviewStats.summary()));
+               java.util.List<String> miss = context.computeOnClient(c -> com.astra.PreviewStats.missingKeys());
+               if (!miss.isEmpty()) {
+                  System.out.println("[astra-prev]   missing " + miss.stream().distinct().limit(12).toList());
+               }
+               context.takeScreenshot("prev-" + name + "-a");
+               // scroll: find a spot where the wheel moves something, then go to the end
+               String before = context.computeOnClient(c -> scrollState(c));
+               double[][] spots = {{0.72, 0.6}, {0.5, 0.6}, {0.3, 0.6}, {0.85, 0.5}};
+               double[] spot = null;
+               for (double[] s : spots) {
+                  context.runOnClient(c -> scrollAt(c, s[0], s[1], -1));
+                  context.waitTicks(1);
+                  String now = context.computeOnClient(c -> scrollState(c));
+                  if (!now.equals(before)) {
+                     spot = s;
+                     break;
+                  }
+               }
+               if (spot == null) {
+                  System.out.println("[astra-prev] " + name + " no scroll (state " + before + ")");
+               } else {
+                  context.runOnClient(c -> com.astra.PreviewStats.reset());
+                  Thread render = context.computeOnClient(c -> Thread.currentThread());
+                  java.util.Map<String, Integer> hits = new java.util.concurrent.ConcurrentHashMap<>();
+                  int[] samples = {0};
+                  boolean[] stop = {false};
+                  Thread sampler = new Thread(() -> {
+                     while (!stop[0]) {
+                        java.util.Set<String> seen = new java.util.HashSet<>();
+                        for (StackTraceElement e : render.getStackTrace()) {
+                           String k = e.getClassName() + "." + e.getMethodName();
+                           if (e.getClassName().startsWith("com.astra") && seen.add(k)) {
+                              hits.merge(k, 1, Integer::sum);
+                           }
+                        }
+                        samples[0]++;
+                        try { Thread.sleep(3); } catch (InterruptedException ie) { }
+                     }
+                  });
+                  sampler.setDaemon(true);
+                  sampler.start();
+                  long s0 = System.nanoTime();
+                  final double[] sp2 = spot;
+                  String last = "";
+                  int steps = 0;
+                  for (; steps < 120; steps++) {
+                     context.runOnClient(c -> scrollAt(c, sp2[0], sp2[1], -1));
+                     context.waitTicks(2);
+                     String now = context.computeOnClient(c -> scrollState(c));
+                     if (now.equals(last)) {
+                        break;
+                     }
+                     last = now;
+                  }
+                  int t2 = 0;
+                  while (t2 < 300 && context.computeOnClient(c -> com.astra.PreviewStats.pending()) > 0) {
+                     context.waitTicks(1);
+                     t2++;
+                  }
+                  context.waitTicks(10);
+                  stop[0] = true;
+                  final int tot = Math.max(1, samples[0]);
+                  String top = hits.entrySet().stream().sorted((x, y) -> y.getValue() - x.getValue()).limit(7)
+                     .map(e -> (100 * e.getValue() / tot) + "% " + e.getKey().replace("com.astra.", "")).collect(java.util.stream.Collectors.joining(", "));
+                  System.out.println("[astra-prev]   hot " + top);
+                  System.out.println("[astra-prev] " + name + " scroll steps=" + steps + " ms=" + (System.nanoTime() - s0) / 1_000_000L + " " + context.computeOnClient(c -> com.astra.PreviewStats.summary()));
+                  context.takeScreenshot("prev-" + name + "-z");
+               }
+               done++;
+            }
+            System.out.println("[astra-prev] pages " + done);
+            context.runOnClient(client -> {
+               com.astra.PreviewStats.on = false;
+               client.setScreen(null);
+            });
+         }
          return;
       }
 
@@ -762,6 +1212,70 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
             }
          }
 
+         return;
+      }
+
+      // ASTRA_ONLY=scanfix: sign-ins are not shared, only the real server, no download without a proper id.
+      if ("scanfix".equals(only())) {
+         try {
+            java.nio.file.Path shared = java.nio.file.Files.createTempDirectory("astra-shared");
+            java.nio.file.Path cfg = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir();
+            java.nio.file.Files.createDirectories(cfg.resolve("astra"));
+            java.nio.file.Path acc = cfg.resolve("astra/accounts.json");
+            boolean hadAccounts = java.nio.file.Files.exists(acc);
+            if (!hadAccounts) {
+               java.nio.file.Files.writeString(acc, "[]");
+            }
+            java.nio.file.Files.writeString(cfg.resolve("astra/keep_me.json"), "{}");
+            if (!java.nio.file.Files.exists(cfg.resolve("astra.json"))) {
+               java.nio.file.Files.writeString(cfg.resolve("astra.json"), "{}");
+            }
+            java.nio.file.Files.createDirectories(shared.resolve("astra"));
+            java.nio.file.Files.writeString(shared.resolve("astra/accounts.json"), "[]");
+            System.setProperty("astra.shared", shared.toString());
+            com.astra.ConfigSync.push();
+            System.clearProperty("astra.shared");
+            System.out.println("[astra-test] scanfix sync: keep=" + java.nio.file.Files.exists(shared.resolve("astra/keep_me.json"))
+               + " sharedAccounts=" + java.nio.file.Files.exists(shared.resolve("astra/accounts.json")) + " localAccounts=" + java.nio.file.Files.exists(acc));
+            if (!hadAccounts) {
+               java.nio.file.Files.deleteIfExists(acc);
+            }
+         } catch (Exception e) {
+            System.out.println("[astra-test] scanfix sync failed " + e);
+         }
+
+         System.out.println("[astra-test] scanfix backend=" + com.astra.Backend.URL);
+         java.util.concurrent.atomic.AtomicBoolean ran = new java.util.concurrent.atomic.AtomicBoolean();
+         com.astra.PublicPacks.install(new com.astra.PublicPacks.Entry(null, "Bad", 10L, ""), () -> ran.set(true));
+         com.astra.PublicPacks.install(new com.astra.PublicPacks.Entry("null", "Bad", 10L, "x"), () -> ran.set(true));
+         context.waitTicks(20);
+         System.out.println("[astra-test] scanfix badPackStarted=" + ran.get());
+         com.google.gson.JsonObject bad = new com.google.gson.JsonObject();
+         bad.addProperty("anim_cape", "../x");
+         bad.addProperty("sha256", "00");
+         bad.addProperty("size", 1);
+         com.google.gson.JsonObject good = new com.google.gson.JsonObject();
+         good.addProperty("anim_cape", "flame_1");
+         good.addProperty("sha256", "0".repeat(64));
+         good.addProperty("size", 1);
+         System.out.println("[astra-test] scanfix animCape bad=" + com.astra.styles.AnimCapes.isData(bad) + " good=" + com.astra.styles.AnimCapes.isData(good));
+         try {
+            // Saved sign-ins are locked for the Windows user (DPAPI) and open again; the code link is always Microsoft's.
+            Class<?> st = Class.forName("com.astra.SealedTokens");
+            java.lang.reflect.Method seal = st.getDeclaredMethod("seal", String.class);
+            java.lang.reflect.Method open = st.getDeclaredMethod("open", String.class);
+            seal.setAccessible(true);
+            open.setAccessible(true);
+            String sealed = (String)seal.invoke(null, "test-token-123");
+            String back = (String)open.invoke(null, sealed);
+            java.lang.reflect.Method link = com.astra.Accounts.class.getDeclaredMethod("officialLink", String.class);
+            link.setAccessible(true);
+            System.out.println("[astra-test] scanfix sealed=" + (sealed != null && !sealed.contains("test-token")) + " roundtrip=" + "test-token-123".equals(back)
+               + " linkOk=" + "https://www.microsoft.com/link".equals(link.invoke(null, "https://www.microsoft.com/link"))
+               + " linkBad=" + link.invoke(null, "https://evil.example/link"));
+         } catch (Exception e) {
+            System.out.println("[astra-test] scanfix sealed failed " + e);
+         }
          return;
       }
 
@@ -867,12 +1381,10 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          return;
       }
 
-      // ASTRA_ONLY=plainstyles: cloud styles look like Astra styles, no Style Cloud module, renamed modules.
+      // ASTRA_ONLY=plainstyles: the crystal list, the Looks page and the renamed modules.
       if ("plainstyles".equals(only())) {
          try (var sp = context.worldBuilder().create()) {
             context.waitTicks(20);
-            context.runOnClient(client -> com.astra.styles.StyleCloud.refresh(true));
-            context.waitFor(c -> com.astra.styles.StyleCloud.styles() != null, 1200);
             context.runOnClient(client -> {
                client.setScreen(new AstraScreen(null));
                ((AstraScreen)client.screen).openGroup(com.astra.Group.END_CRYSTALS);
@@ -1429,6 +1941,114 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
             context.takeScreenshot("astra-cmdkeys");
          }
       }
+      // ASTRA_ONLY=keycombo: Astra keys fire only when pressed alone - not in F3 + key, not with a foreign modifier.
+      if ("keycombo".equals(only())) {
+         // The rule itself, fed with made-up key states (GLFW codes: B 66, F3 292, LCtrl 341, RCtrl 345, LShift 340).
+         java.util.function.IntPredicate none = k -> false;
+         int f3 = 292;
+         StringBuilder logic = new StringBuilder();
+         logic.append(" B=").append(com.astra.KeyCombo.clean(66, -1, none, f3, none));
+         logic.append(" F3+B=").append(com.astra.KeyCombo.clean(66, -1, k -> k == 292, f3, none));
+         logic.append(" RCtrl+B=").append(com.astra.KeyCombo.clean(66, -1, k -> k == 345, f3, none));
+         logic.append(" RCtrl+B(bind RCtrl+B)=").append(com.astra.KeyCombo.clean(66, 345, k -> k == 345, f3, none));
+         logic.append(" LCtrl+B(bind RCtrl+B)=").append(com.astra.KeyCombo.clean(66, 345, k -> k == 341, f3, none));
+         logic.append(" LCtrl+B(LCtrl=sprint)=").append(com.astra.KeyCombo.clean(66, -1, k -> k == 341, f3, k -> k == 341));
+         logic.append(" bind=LShift,held=LShift=").append(com.astra.KeyCombo.clean(340, -1, k -> k == 340, f3, none));
+         logic.append(" bind=F3=").append(com.astra.KeyCombo.clean(292, -1, k -> k == 292, f3, none));
+         System.out.println("[astra-test] keycombo logic" + logic);
+         // Edges: F3 down, B down, F3 up, B up -> neither press nor release counts.
+         com.astra.KeyCombo.Edge edge = new com.astra.KeyCombo.Edge();
+         int e1 = edge.update(true, false);
+         int e2 = edge.update(true, true);
+         int e3 = edge.update(false, true);
+         int e4 = edge.update(true, true);
+         int e5 = edge.update(false, true);
+         System.out.println("[astra-test] keycombo edges f3-combo " + e1 + "," + e2 + "," + e3 + " alone " + e4 + "," + e5 + " (1=press 2=release)");
+
+         try (var sp = context.worldBuilder().create()) {
+            sp.getClientWorld().waitForChunksRender();
+            com.astra.CommandKeys.Macro[] mm = new com.astra.CommandKeys.Macro[2];
+            context.runOnClient(client -> {
+               // Nothing else on B in this test (Astra's emote wheel is B by default).
+               for (net.minecraft.client.KeyMapping km : client.options.keyMappings) {
+                  if (km.getName().equals("key.astra.emotes")) {
+                     km.setKey(com.mojang.blaze3d.platform.InputConstants.UNKNOWN);
+                  }
+               }
+
+               net.minecraft.client.KeyMapping.resetMapping();
+               com.astra.Effects.commandKeys = true;
+               com.astra.CommandKeys.load();
+               com.astra.CommandKeys.Macro m = new com.astra.CommandKeys.Macro();
+               m.key = 66;
+               m.activation = 1;
+               m.submit = false;
+               m.messages.add(new com.astra.CommandKeys.Msg("/time query daytime", 0));
+               com.astra.CommandKeys.MACROS.add(m);
+               mm[0] = m;
+            });
+            var in = context.getInput();
+            String[] names = {"B alone", "F3+B", "F3 down,B down,F3 up,B up", "RCtrl+B", "LCtrl(sprint)+B"};
+            for (int sc = 0; sc < names.length; sc++) {
+               int before = com.astra.CommandKeys.runsForTest;
+               switch (sc) {
+                  case 0 -> { in.holdKey(66); context.waitTicks(3); in.releaseKey(66); }
+                  case 1 -> { in.holdKey(292); context.waitTicks(2); in.holdKey(66); context.waitTicks(3); in.releaseKey(66); context.waitTicks(2); in.releaseKey(292); }
+                  case 2 -> { in.holdKey(292); context.waitTicks(2); in.holdKey(66); context.waitTicks(3); in.releaseKey(292); context.waitTicks(3); in.releaseKey(66); }
+                  case 3 -> { in.holdKey(345); context.waitTicks(2); in.holdKey(66); context.waitTicks(3); in.releaseKey(66); context.waitTicks(2); in.releaseKey(345); }
+                  default -> { in.holdKey(341); context.waitTicks(2); in.holdKey(66); context.waitTicks(3); in.releaseKey(66); context.waitTicks(2); in.releaseKey(341); }
+               }
+
+               context.waitTicks(4);
+               System.out.println("[astra-test] keycombo press-macro " + names[sc] + " -> runs " + (com.astra.CommandKeys.runsForTest - before));
+            }
+
+            // The same macro on release, and as RCtrl + B.
+            context.runOnClient(client -> mm[0].activation = 2);
+            for (int sc = 0; sc < 3; sc++) {
+               int before = com.astra.CommandKeys.runsForTest;
+               switch (sc) {
+                  case 0 -> { in.holdKey(66); context.waitTicks(3); in.releaseKey(66); }
+                  case 1 -> { in.holdKey(292); context.waitTicks(2); in.holdKey(66); context.waitTicks(3); in.releaseKey(66); context.waitTicks(2); in.releaseKey(292); }
+                  default -> { in.holdKey(292); context.waitTicks(2); in.holdKey(66); context.waitTicks(3); in.releaseKey(292); context.waitTicks(3); in.releaseKey(66); }
+               }
+
+               context.waitTicks(4);
+               System.out.println("[astra-test] keycombo release-macro " + names[sc] + " -> runs " + (com.astra.CommandKeys.runsForTest - before));
+            }
+
+            context.runOnClient(client -> { mm[0].activation = 1; mm[0].limitKey = 345; });
+            for (int sc = 0; sc < 2; sc++) {
+               int before = com.astra.CommandKeys.runsForTest;
+               if (sc == 0) {
+                  in.holdKey(345); context.waitTicks(2); in.holdKey(66); context.waitTicks(3); in.releaseKey(66); context.waitTicks(2); in.releaseKey(345);
+               } else {
+                  in.holdKey(345); in.holdKey(292); context.waitTicks(2); in.holdKey(66); context.waitTicks(3); in.releaseKey(66); context.waitTicks(2); in.releaseKey(292); in.releaseKey(345);
+               }
+
+               context.waitTicks(4);
+               System.out.println("[astra-test] keycombo bind-RCtrl+B " + (sc == 0 ? "RCtrl+B" : "RCtrl+F3+B") + " -> runs " + (com.astra.CommandKeys.runsForTest - before));
+            }
+
+            // Debug Keys: "Show hitboxes" on B. F3 + B must toggle once (vanilla), not twice; B alone toggles too.
+            context.runOnClient(client -> {
+               com.astra.CommandKeys.MACROS.remove(mm[0]);
+               com.astra.DebugKeys.bind(com.astra.DebugKeys.ALL.stream().filter(x -> x.id().equals("hitboxes")).findFirst().orElseThrow(), 66);
+            });
+            boolean[] hb = new boolean[3];
+            context.runOnClient(client -> hb[0] = client.debugEntries.isCurrentlyEnabled(net.minecraft.client.gui.components.debug.DebugScreenEntries.ENTITY_HITBOXES));
+            in.holdKey(292); context.waitTicks(2); in.holdKey(66); context.waitTicks(3); in.releaseKey(66); context.waitTicks(2); in.releaseKey(292);
+            context.waitTicks(4);
+            context.runOnClient(client -> hb[1] = client.debugEntries.isCurrentlyEnabled(net.minecraft.client.gui.components.debug.DebugScreenEntries.ENTITY_HITBOXES));
+            in.holdKey(66); context.waitTicks(3); in.releaseKey(66);
+            context.waitTicks(4);
+            context.runOnClient(client -> {
+               hb[2] = client.debugEntries.isCurrentlyEnabled(net.minecraft.client.gui.components.debug.DebugScreenEntries.ENTITY_HITBOXES);
+               com.astra.DebugKeys.bind(com.astra.DebugKeys.ALL.stream().filter(x -> x.id().equals("hitboxes")).findFirst().orElseThrow(), -1);
+               System.out.println("[astra-test] keycombo debugkeys hitboxes start " + hb[0] + " after F3+B " + hb[1] + " after B alone " + hb[2]);
+            });
+         }
+      }
       // ASTRA_ONLY=presets: Design presets (Astra, Clan, Studio, Frost) - the cards, the big preview and the real menu in each look.
       if ("presets".equals(only())) {
          context.runOnClient(client -> client.getWindow().setWindowed(1280, 720));
@@ -1729,11 +2349,11 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
             context.takeScreenshot("astra-essential-" + i);
          }
       }
-      // ASTRA_ONLY=emotecam: first person while emoting - the view doesn't turn; pancake lowers the eyes.
+      // ASTRA_ONLY=emotecam: first person while emoting - the view doesn't turn; melt lowers the eyes.
       if ("emotecam".equals(only())) {
          try (var sp = context.worldBuilder().create()) {
             sp.getClientWorld().waitForChunksRender();
-            for (String id : new String[]{"headbang", "pancake"}) {
+            for (String id : new String[]{"headbang", "melt"}) {
                context.runOnClient(client -> {
                   client.getWindow().setWindowed(1280, 720);
                   client.options.setCameraType(CameraType.FIRST_PERSON);
@@ -2623,6 +3243,77 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          return;
       }
 
+      // ASTRA_ONLY=fxlook: Renders looks on a player in the world, and the Effects pages' previews (on and off).
+      if ("fxlook".equals(only())) {
+         try (var sp = context.worldBuilder().create()) {
+            sp.getClientWorld().waitForChunksRender();
+            context.waitTicks(20);
+            context.runOnClient(client -> {
+               com.astra.Effects.glowPlayers = true;
+               com.astra.Effects.glowSelf = true;
+               com.astra.Effects.glowSeeThrough = false;
+               com.astra.Effects.glowColor = 0xFF5AB4;
+               com.astra.Effects.glowColor2 = 0x55D6FF;
+               client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            });
+            String fxStyles = System.getenv("ASTRA_FX_STYLES");
+            for (int style = 0; style < com.astra.Looks.PLAYER_STYLES.length; style++) {
+               if (fxStyles != null && !fxStyles.isEmpty() && !("," + fxStyles + ",").contains("," + style + ",")) {
+                  continue;
+               }
+               int st = style;
+               context.runOnClient(client -> com.astra.Effects.glowStyle = st);
+               context.waitTicks(8);
+               context.takeScreenshot("fxlook-world-" + st);
+            }
+
+            context.runOnClient(client -> {
+               client.options.setCameraType(CameraType.FIRST_PERSON);
+               com.astra.Effects.glowSelf = false;
+               com.astra.Effects.glowPlayers = false;
+               com.astra.Effects.glowStyle = 7;
+               com.astra.Effects.killEffect = com.astra.Effects.KillEffect.OFF;
+               com.astra.Effects.maceRing = false;
+               com.astra.Effects.popChams = false;
+               com.astra.Trails.on = false;
+               client.setScreen(new AstraScreen(null));
+            });
+            context.waitTicks(10);
+            String[][] pages = {{"Renders", "off"}, {"Kill Effects", "off"}, {"Mace Effects", "off"}, {"Pop Chams", "off"}, {"Trails", "off"},
+               {"Renders", "on"}, {"Kill Effects", "on"}, {"Mace Effects", "on"}, {"Pop Chams", "on"}, {"Trails", "on"}};
+            for (String[] pg : pages) {
+               boolean on = pg[1].equals("on");
+               context.runOnClient(client -> {
+                  if (on) {
+                     com.astra.Effects.glowPlayers = true;
+                     com.astra.Effects.glowStyle = 9;
+                     com.astra.Effects.killEffect = com.astra.Effects.KillEffect.BLACK_HOLE;
+                     com.astra.Effects.maceRing = true;
+                     com.astra.Effects.popChams = true;
+                     com.astra.Trails.on = true;
+                  }
+                  com.astra.gui.MenuShell.labTest(0, "EFFECTS", pg[0]);
+               });
+               String nm = pg[0].toLowerCase(java.util.Locale.ROOT).replace(' ', '-');
+               context.waitTicks(30);
+               context.takeScreenshot("fxlook-" + nm + "-" + pg[1] + "-a");
+               context.waitTicks(17);
+               context.takeScreenshot("fxlook-" + nm + "-" + pg[1] + "-b");
+            }
+
+            context.runOnClient(client -> {
+               com.astra.Effects.glowPlayers = false;
+               com.astra.Effects.killEffect = com.astra.Effects.KillEffect.OFF;
+               com.astra.Effects.maceRing = false;
+               com.astra.Effects.popChams = false;
+               com.astra.Trails.on = false;
+               com.astra.gui.MenuShell.labTest(0, "MODULES", null);
+               client.setScreen(null);
+            });
+         }
+         return;
+      }
+
       // ASTRA_ONLY=helpers: menu background, groups, totem pop settings + panel, unified previews.
       if ("helpers".equals(only())) {
          context.runOnClient(client -> client.setScreen(new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(new net.minecraft.client.gui.screens.TitleScreen())));
@@ -2722,6 +3413,44 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
       }
 
       // ASTRA_ONLY=freemods: without Astra+ every module in the list is open.
+      if ("looktabs".equals(only())) {
+         try (var sp = context.worldBuilder().create()) {
+            context.waitTicks(20);
+            context.runOnClient(client -> client.setScreen(new AstraScreen(null)));
+            context.waitTicks(5);
+            for (int look = 0; look < 3; look++) {
+               int lk = look;
+               context.runOnClient(client -> {
+                  com.astra.gui.MenuShell.labTest(lk, "MODULES", null);
+                  ((AstraScreen)client.screen).goNavForTest("LOOKS");
+               });
+               context.waitTicks(30);
+               context.takeScreenshot("looktabs-" + look + "-a");
+               context.runOnClient(client -> {
+                  float[] r = com.astra.gui.MenuShell.lookTabsForTest();
+                  for (int i = 0; i < 6; i++) {
+                     client.screen.mouseScrolled(r[0] + r[2] / 2.0F, r[1] + r[3] / 2.0F, 0.0, -1.0);
+                  }
+                  System.out.println("[astra-test] looktabs look=" + lk + " row=" + java.util.Arrays.toString(r));
+               });
+               context.waitTicks(30);
+               context.runOnClient(client -> System.out.println("[astra-test] looktabs look=" + lk + " afterWheel=" + java.util.Arrays.toString(com.astra.gui.MenuShell.lookTabsForTest())));
+               context.takeScreenshot("looktabs-" + look + "-b");
+               context.runOnClient(client -> {
+                  float[] r = com.astra.gui.MenuShell.lookTabsForTest();
+                  client.screen.mouseScrolled(r[0] + r[2] / 2.0F, r[1] + r[3] / 2.0F, 2.0, 0.0);
+               });
+               context.waitTicks(30);
+               context.runOnClient(client -> System.out.println("[astra-test] looktabs look=" + lk + " afterSwipe=" + java.util.Arrays.toString(com.astra.gui.MenuShell.lookTabsForTest())));
+            }
+            context.runOnClient(client -> {
+               com.astra.gui.MenuShell.labTest(0, "MODULES", null);
+               client.setScreen(null);
+            });
+         }
+         return;
+      }
+
       if ("labmenu".equals(only())) {
          try (var sp = context.worldBuilder().create()) {
             context.waitTicks(20);
@@ -2734,7 +3463,25 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
                context.takeScreenshot("lab-" + s[0] + "-" + s[1].toLowerCase() + (s[2].isEmpty() ? "" : "-module"));
             }
 
+            for (int look = 0; look < 2; look++) {
+               int lk = look;
+               context.runOnClient(client -> {
+                  com.astra.gui.MenuShell.labTest(lk, "MODULES", null);
+                  ((AstraScreen)client.screen).goNavForTest("LOOKS");
+               });
+               context.waitTicks(30);
+               context.takeScreenshot("lab-" + look + "-looks");
+            }
+            context.runOnClient(client -> ((AstraScreen)client.screen).openGroup(com.astra.Group.SHIELDS));
+            context.waitTicks(30);
+            context.takeScreenshot("lab-1-looks-shield");
+            context.runOnClient(client -> com.astra.gui.MenuShell.labTest(0, "WARDROBE", null));
+            context.waitTicks(20);
+            context.runOnClient(client -> com.astra.Plus.lockedForTest = true);
+            context.waitTicks(40);
+            context.takeScreenshot("lab-0-wardrobe-locked");
             context.runOnClient(client -> {
+               com.astra.Plus.lockedForTest = false;
                com.astra.gui.MenuShell.labTest(0, "MODULES", null);
                client.setScreen(null);
             });
@@ -3206,6 +3953,49 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
                context.takeScreenshot("wardrobe-capes2");
                context.runOnClient(client -> com.astra.gui.WardrobePageTest.scroll(-2));
             }
+         }
+
+         // Astra's own shop cosmetics (not owned here): only the cosmetic on each card, long names readable.
+         // In armour (the cards used to put your armour on their stand-in, a body around the cosmetic).
+         context.runOnClient(client -> {
+            client.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_HELMET));
+            client.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE));
+            client.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_LEGGINGS));
+            com.astra.gui.WardrobePageTest.filter(2);
+         });
+         for (String t : new String[]{"Capes", "Wings", "Head", "Face", "Back", "Companion", "Pocket Player", "Aura", "Nametag"}) {
+            context.runOnClient(client -> {
+               com.astra.gui.WardrobePageTest.tab(t);
+               ((AstraScreen)client.screen).showNavForTest("WARDROBE", null);
+               com.astra.gui.WardrobePageTest.filter(2);
+               System.out.println("[astra-test] locked " + t + " " + com.astra.gui.WardrobePageTest.names());
+            });
+            context.waitTicks(25);
+            context.takeScreenshot("wardrobe-locked-" + t.toLowerCase().replace(' ', '-'));
+            if (t.equals("Capes")) {
+               context.runOnClient(client -> com.astra.gui.WardrobePageTest.scroll(2));
+               context.waitTicks(15);
+               context.takeScreenshot("wardrobe-locked-capes2");
+            }
+         }
+         context.runOnClient(client -> com.astra.gui.WardrobePageTest.filter(0));
+
+         // Emotes: a click keeps the page (frame, tabs, you on the left), you do the emote.
+         context.runOnClient(client -> {
+            com.astra.gui.WardrobePageTest.tab("Emotes");
+            ((AstraScreen)client.screen).showNavForTest("WARDROBE", null);
+         });
+         context.waitTicks(20);
+         context.takeScreenshot("wardrobe-emotes");
+         for (int n = 0; n < 2; n++) {
+            int nn = n;
+            context.runOnClient(client -> {
+               String name = com.astra.gui.WardrobePageTest.click(nn);
+               System.out.println("[astra-test] emote click " + name + " -> " + com.astra.gui.WardrobePageTest.navState() + " screen=" + client.screen.getClass().getSimpleName());
+            });
+            context.waitTicks(30);
+            context.takeScreenshot("wardrobe-emote-click-" + n);
+            context.runOnClient(client -> System.out.println("[astra-test] emote after " + com.astra.gui.WardrobePageTest.navState()));
          }
 
          context.runOnClient(client -> {
@@ -3733,7 +4523,7 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
                }
                System.out.println("[astra-plus] open: " + open);
                System.out.println("[astra-plus] astra+: " + shut);
-               ((AstraScreen)client.screen).openGroup(com.astra.Group.MOD_TARGET_HUD);
+               ((AstraScreen)client.screen).openGroup(com.astra.Group.MOD_COMBO);
             });
             context.waitTicks(30);
             context.takeScreenshot("plus-2-normal-module");
@@ -3997,38 +4787,62 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          return;
       }
 
-      // ASTRA_ONLY=targethud: off by default; a mob shows health, a player only armour and distance; Quick Swap is gone.
-      if ("targethud".equals(only())) {
+      // ASTRA_ONLY=nohealth: the health displays of others are gone; an old config with their keys (and a Target HUD
+      // entry in hud.json) still loads, and the menu, module search and HUD editor open without errors.
+      if ("nohealth".equals(only())) {
          try (var sp = context.worldBuilder().create()) {
             sp.getClientWorld().waitForChunksRender();
-            sp.getServer().runOnServer(server -> {
-               var level = server.overworld();
-               var p = server.getPlayerList().getPlayers().get(0);
-               var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-               z.setPos(p.getX() + 2.5, p.getY(), p.getZ());
-               z.setNoAi(true);
-               level.addFreshEntity(z);
-            });
-            context.waitTicks(15);
             context.runOnClient(client -> {
                client.getWindow().setWindowed(1280, 720);
-               boolean qs = com.astra.gui.AstraScreen.moduleNamesForTest().stream().anyMatch(m -> m.contains("Quick Swap"));
-               System.out.println("[astra-test] targethud default=" + com.astra.Effects.targetHud + " quickswap=" + qs);
-               com.astra.Effects.targetHud = true;
-               var z = client.level.getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Zombie.class, client.player.getBoundingBox().inflate(6)).get(0);
-               com.astra.PvpHud.hitForTest(z);
+               try {
+                  com.google.gson.JsonObject old = new com.google.gson.JsonObject();
+                  old.addProperty("target_hud2", true);
+                  old.addProperty("nametag_health", true);
+                  old.addProperty("glow_health", true);
+                  old.addProperty("xhair_health", true);
+                  old.addProperty("nametag_ping", true);
+                  com.astra.Effects.apply(old);
+                  System.out.println("[astra-test] nohealth old config applied, ping=" + com.astra.Effects.nametagPing);
+                  java.nio.file.Path hud = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("astra").resolve("hud.json");
+                  java.nio.file.Files.createDirectories(hud.getParent());
+                  java.nio.file.Files.writeString(hud, "{\"targethud\":{\"x\":0.3,\"y\":0.4,\"s\":1.5},\"combo\":{\"x\":0.5,\"y\":0.6}}");
+                  var f = com.astra.HudLayout.class.getDeclaredField("loaded");
+                  f.setAccessible(true);
+                  f.setBoolean(null, false);
+                  System.out.println("[astra-test] nohealth hud targethud moved=" + com.astra.HudLayout.moved("targethud") + " combo moved=" + com.astra.HudLayout.moved("combo"));
+               } catch (Exception e) {
+                  throw new RuntimeException(e);
+               }
+               java.util.List<String> names = com.astra.gui.AstraScreen.moduleNamesForTest();
+               boolean bad = names.stream().anyMatch(n -> n.toLowerCase(java.util.Locale.ROOT).contains("target hud"));
+               System.out.println("[astra-test] nohealth target hud module present=" + bad + " modules=" + names.size());
+               client.setScreen(new com.astra.gui.AstraScreen(null));
             });
-            context.waitTicks(10);
-            context.takeScreenshot("astra-targethud-mob");
-            context.runOnClient(client -> com.astra.PvpHud.hitForTest(client.player));
-            context.waitTicks(10);
-            context.takeScreenshot("astra-targethud-player");
+            context.waitTicks(20);
+            context.runOnClient(client -> ((com.astra.gui.AstraScreen)client.screen).searchForTest("health"));
+            context.waitTicks(15);
+            context.takeScreenshot("astra-nohealth-search");
+            context.runOnClient(client -> ((com.astra.gui.AstraScreen)client.screen).searchForTest("target"));
+            context.waitTicks(15);
+            context.takeScreenshot("astra-nohealth-search-target");
+            context.runOnClient(client -> ((com.astra.gui.AstraScreen)client.screen).openGroup(com.astra.Group.MOD_NAMETAGS));
+            context.waitTicks(15);
+            context.takeScreenshot("astra-nohealth-nametags");
+            context.runOnClient(client -> client.setScreen(new com.astra.gui.HudEditorScreen(null)));
+            context.waitTicks(20);
+            context.takeScreenshot("astra-nohealth-hudeditor");
+            context.runOnClient(client -> {
+               System.out.println("[astra-test] nohealth hud seen=" + com.astra.HudLayout.SEEN.keySet());
+               client.setScreen(null);
+            });
+            context.waitTicks(5);
+            System.out.println("[astra-test] nohealth done");
          }
 
          return;
       }
 
-      // ASTRA_ONLY=pvp2: 3D skin layers, target HUD, combo, cooldowns, low health.
+      // ASTRA_ONLY=pvp2: 3D skin layers, combo, cooldowns, low health.
       if ("pvp2".equals(only())) {
          try (var sp = context.worldBuilder().create()) {
             sp.getClientWorld().waitForChunksRender();
@@ -4052,7 +4866,7 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
                com.astra.PvpHud.hitForTest(z);
                com.astra.PvpHud.hitForTest(z);
                com.astra.PvpHud.hitForTest(z);
-               System.out.println("[astra-test] pvp2 combo=" + com.astra.PvpHud.comboForTest() + " target=" + com.astra.PvpHud.targetForTest());
+               System.out.println("[astra-test] pvp2 combo=" + com.astra.PvpHud.comboForTest());
             });
             context.waitTicks(10);
             context.takeScreenshot("astra-pvp2-hud");
@@ -4973,7 +5787,7 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          try (var sp = context.worldBuilder().create()) {
             sp.getClientWorld().waitForChunksRender();
             context.waitTicks(10);
-            String[] ids = System.getProperty("astra.emotes", "flex,sprinkler,lawnmower,jumpingjacks,pushups,salute,mindblown,ragequit,sleepy,shadowbox").split(",");
+            String[] ids = System.getProperty("astra.emotes", "flex,sprinkler,jumpingjacks,pushups,salute,mindblown,sleepy,shadowbox").split(",");
             for (String em : ids) {
                context.runOnClient(client -> {
                   client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
@@ -6232,7 +7046,6 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
             com.astra.Effects.guiEffects = true;
             com.astra.Effects.handChams = true;
             com.astra.Effects.glowPlayers = true;
-            com.astra.Effects.nametagHealth = true;
             com.astra.Effects.nametagPing = true;
             com.astra.Effects.killEffect = com.astra.Effects.KillEffect.OFF;
             client.options.setCameraType(CameraType.FIRST_PERSON);
@@ -6250,7 +7063,6 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
             com.astra.Effects.guiEffects = false;
             com.astra.Effects.handChams = false;
             com.astra.Effects.glowPlayers = false;
-            com.astra.Effects.nametagHealth = false;
             com.astra.Effects.nametagPing = false;
          });
          sp.getServer().runCommand("clear @a");
@@ -6385,12 +7197,12 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          // An emote, seen from the front.
          context.runOnClient(client -> {
             client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-            com.astra.Emotes.play(com.astra.Emotes.byId("trueheart"));
+            com.astra.Emotes.play(com.astra.Emotes.byId("hug"));
          });
          context.waitTicks(12);
-         context.takeScreenshot("astra-emote-trueheart");
+         context.takeScreenshot("astra-emote-hug");
          context.waitTicks(30);
-         context.takeScreenshot("astra-emote-trueheart-burst");
+         context.takeScreenshot("astra-emote-hug-2");
          context.runOnClient(client -> com.astra.Emotes.play(com.astra.Emotes.byId("squadkick")));
          context.waitTicks(15);
          context.takeScreenshot("astra-emote-squadkick");
@@ -7906,6 +8718,493 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
    }
 
    /** A made-up advent calendar: days 1-12 open (but 9), up to 17 can be opened. */
+   /** ASTRA_ONLY=loadwings: launch screen moments (both menu looks), a pack reload mid-way, the Noir wings. */
+   private static void loadWingsShots(ClientGameTestContext context) {
+      int look = context.computeOnClient(client -> com.astra.MenuTheme.menuLook);
+      context.runOnClient(client -> {
+         com.astra.Effects.screenshotPreview = false;
+         System.out.println("[astra-test] launch look ready=" + com.astra.LaunchLook.ready());
+      });
+      for (int lk : new int[]{0, 1}) {
+         context.runOnClient(client -> com.astra.MenuTheme.menuLook = lk);
+         for (double t : lk == 0 ? new double[]{0.15, 0.45, 0.9, 2.0, 3.6, 4.6} : new double[]{0.9, 2.0}) {
+            context.setScreen(() -> new com.astra.gui.LaunchPreviewScreen(null, t));
+            context.waitTicks(2);
+            context.takeScreenshot("loadwings-launch-" + (lk == 0 ? "glass-" : "graphite-") + t);
+         }
+      }
+
+      context.runOnClient(client -> com.astra.MenuTheme.menuLook = look);
+      context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+      // a style reload from the start may still run quietly: the real pack reload comes after it
+      context.waitFor(client -> client.getOverlay() == null && !com.astra.QuietReload.active(), 2400);
+      context.waitTicks(10);
+      context.runOnClient(client -> client.reloadResourcePacks());
+      context.takeScreenshot("loadwings-reload-a");
+      context.waitTicks(3);
+      context.takeScreenshot("loadwings-reload-b");
+      context.runOnClient(client -> System.out.println("[astra-test] overlay mid reload: " + client.getOverlay()));
+      context.waitFor(client -> client.getOverlay() == null, 1200);
+      context.takeScreenshot("loadwings-reload-after");
+
+      try (var sp = context.worldBuilder().create()) {
+         context.waitTicks(30);
+         for (int id : new int[]{9440, 9441, 9442}) {
+            context.runOnClient(client -> {
+               Cosmetics.pick("cape", 0);
+               Cosmetics.pick("wings", id);
+               client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            });
+            context.waitTicks(25);
+            context.takeScreenshot("loadwings-" + id + "-back");
+            context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+            context.waitTicks(15);
+            context.takeScreenshot("loadwings-" + id + "-front");
+            context.runOnClient(client -> {
+               client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+               client.player.setYBodyRot(client.player.getYRot() - 80.0F);
+               client.player.yBodyRotO = client.player.yBodyRot;
+            });
+            context.takeScreenshot("loadwings-" + id + "-side");
+         }
+
+         // with a cape and armour
+         context.runOnClient(client -> {
+            Cosmetics.pick("cape", 9048);
+            Cosmetics.pick("wings", 9442);
+            client.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_HELMET));
+            client.player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE));
+            client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+         });
+         context.waitTicks(25);
+         context.takeScreenshot("loadwings-cape-armour-back");
+
+         context.setScreen(() -> new AstraScreen(null));
+         context.waitForScreen(AstraScreen.class);
+         context.runOnClient(client -> {
+            com.astra.gui.WardrobePageTest.tab("Wings");
+            ((AstraScreen)client.screen).showNavForTest("WARDROBE", null);
+         });
+         context.waitTicks(30);
+         context.takeScreenshot("loadwings-wardrobe");
+         context.runOnClient(client -> {
+            java.util.List<String> names = com.astra.gui.WardrobePageTest.names();
+            System.out.println("[astra-test] wings tab: " + names);
+            int n = names.indexOf("Obsidian Wings Noir");
+            if (n >= 0) {
+               System.out.println("[astra-test] clicked " + com.astra.gui.WardrobePageTest.click(n));
+            }
+         });
+         context.waitTicks(30);
+         context.takeScreenshot("loadwings-wardrobe-picked");
+         context.runOnClient(client -> com.astra.gui.WardrobePageTest.scroll(2000));
+         context.waitTicks(30);
+         context.takeScreenshot("loadwings-wardrobe-noir-cards");
+         context.setScreen(() -> null);
+         context.runOnClient(client -> {
+            Cosmetics.pick("cape", 0);
+            Cosmetics.pick("wings", 0);
+            client.options.setCameraType(CameraType.FIRST_PERSON);
+         });
+      }
+   }
+
+   private static void newPanelShots(ClientGameTestContext context) {
+      context.runOnClient(client -> com.astra.Effects.screenshotPreview = false);
+      try (var sp = context.worldBuilder().create()) {
+         context.waitTicks(20);
+         for (int[] size : new int[][]{{1280, 720}, {854, 480}}) {
+            context.runOnClient(client -> {
+               client.getWindow().setWindowed(size[0], size[1]);
+               client.options.guiScale().set(0);
+               client.resizeDisplay();
+            });
+            context.waitTicks(5);
+            for (int look = 0; look < 3; look++) {
+               int lk = look;
+               for (String mode : new String[]{"", "host", "viewer"}) {
+                  context.runOnClient(client -> {
+                     com.astra.MenuTheme.menuLook = lk;
+                     com.astra.WatchTogether.sessionForTest(mode.isEmpty() ? "" : "AB12CD", mode.equals("host"));
+                     client.setScreen(new com.astra.gui.AstraScreen(null));
+                     ((com.astra.gui.AstraScreen)client.screen).openGroup(com.astra.Group.MOD_WATCH);
+                  });
+                  context.waitTicks(15);
+                  context.takeScreenshot("np-" + size[0] + "-" + look + "-watch" + (mode.isEmpty() ? "" : "-" + mode));
+               }
+
+               context.runOnClient(client -> com.astra.WatchTogether.sessionForTest("", false));
+               if (size[0] == 1280) {
+                  for (com.astra.Group g : new com.astra.Group[]{com.astra.Group.FRIENDS, com.astra.Group.GROUPS, com.astra.Group.ACCOUNT, com.astra.Group.MOD_WAYPOINTS, com.astra.Group.SOUNDS,
+                     com.astra.Group.MOD_MUSIC, com.astra.Group.CLIENT_KITS, com.astra.Group.EMOTES, com.astra.Group.HITBOX_ENTITIES, com.astra.Group.MOD_DROP_GUARD,
+                     com.astra.Group.STYLE_COMBOS, com.astra.Group.CUSTOM_LOOK, com.astra.Group.MOD_TRAILS, com.astra.Group.MOD_RENDERS, com.astra.Group.MOD_BROWSER,
+                     com.astra.Group.SKIN, com.astra.Group.PHOTO, com.astra.Group.MOD_EFFECT_COMBOS, com.astra.Group.MOD_HOLO}) {
+                     context.runOnClient(client -> {
+                        client.setScreen(new com.astra.gui.AstraScreen(null));
+                        ((com.astra.gui.AstraScreen)client.screen).openGroup(g);
+                     });
+                     context.waitTicks(15);
+                     context.takeScreenshot("np-" + look + "-" + g.name().toLowerCase());
+                  }
+
+                  context.runOnClient(client -> {
+                     client.setScreen(null);
+                     com.astra.gui.TextPrompt.open("Rename this waypoint", "Home base", 32, t -> {
+                     });
+                  });
+                  context.waitTicks(15);
+                  context.takeScreenshot("np-" + look + "-prompt");
+                  context.runOnClient(client -> client.setScreen(new com.astra.gui.DrawScreen(new com.astra.gui.AstraScreen(null), com.astra.Category.CROSSHAIR, null, null)));
+                  context.waitTicks(20);
+                  context.takeScreenshot("np-" + look + "-draw");
+                  context.runOnClient(client -> client.setScreen(new com.astra.studio.StylesScreen(null)));
+                  context.waitTicks(20);
+                  context.takeScreenshot("np-" + look + "-studio-styles");
+                  context.runOnClient(client -> client.setScreen(new com.astra.studio.SettingsScreen(null)));
+                  context.waitTicks(20);
+                  context.takeScreenshot("np-" + look + "-studio-settings");
+                  context.runOnClient(client -> client.setScreen(new com.astra.studio.CosmeticsScreen(null)));
+                  context.waitTicks(20);
+                  context.takeScreenshot("np-" + look + "-studio-cosmetics");
+                  context.runOnClient(client -> client.setScreen(null));
+               }
+            }
+         }
+      }
+   }
+
+   private static void guiHuntShots(ClientGameTestContext context) {
+      context.runOnClient(client -> com.astra.Effects.screenshotPreview = false);
+      String[] navs = {"MODULES", "EFFECTS", "LOOKS", "DESIGN", "SETTINGS", "SOCIAL", "WARDROBE", "PROFILES"};
+      // No world: the menu from the title screen.
+      context.runOnClient(client -> {
+         client.getWindow().setWindowed(1280, 720);
+         client.options.guiScale().set(0);
+         client.resizeDisplay();
+      });
+      for (int look = 0; look < 3; look++) {
+         int lk = look;
+         for (String nv : navs) {
+            boolean ok = context.computeOnClient(client -> {
+               try {
+                  com.astra.MenuTheme.menuLook = lk;
+                  client.setScreen(new AstraScreen(new net.minecraft.client.gui.screens.TitleScreen()));
+                  ((AstraScreen)client.screen).goNavForTest(nv);
+                  return true;
+               } catch (RuntimeException e) {
+                  System.out.println("[astra-test] guihunt noworld " + lk + " " + nv + " failed: " + e);
+                  e.printStackTrace(System.out);
+                  return false;
+               }
+            });
+            context.waitTicks(12);
+            if (ok && (lk == 0 || nv.equals("LOOKS") || nv.equals("WARDROBE"))) {
+               context.takeScreenshot("gh-nw-" + lk + "-" + nv.toLowerCase());
+            }
+         }
+      }
+      context.runOnClient(client -> client.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
+      context.waitTicks(5);
+      try (var sp = context.worldBuilder().create()) {
+         context.waitTicks(20);
+         for (int[] size : new int[][]{{1280, 720, 0}, {854, 480, 0}, {1280, 720, 3}}) {
+            context.runOnClient(client -> {
+               client.getWindow().setWindowed(size[0], size[1]);
+               client.options.guiScale().set(size[2]);
+               client.resizeDisplay();
+            });
+            context.waitTicks(5);
+            for (int look = 0; look < 3; look++) {
+               int lk = look;
+               for (String nv : navs) {
+                  boolean ok = context.computeOnClient(client -> {
+                     try {
+                        com.astra.MenuTheme.menuLook = lk;
+                        if (!(client.screen instanceof AstraScreen)) {
+                           client.setScreen(new AstraScreen(null));
+                        }
+                        com.astra.gui.MenuShell.labTest(lk, "MODULES", null);
+                        ((AstraScreen)client.screen).goNavForTest(nv);
+                        return true;
+                     } catch (RuntimeException e) {
+                        System.out.println("[astra-test] guihunt world " + lk + " " + nv + " failed: " + e);
+                        e.printStackTrace(System.out);
+                        return false;
+                     }
+                  });
+                  context.waitTicks(15);
+                  if (ok) {
+                     context.takeScreenshot("gh-" + size[0] + "s" + size[2] + "-" + lk + "-" + nv.toLowerCase());
+                  }
+               }
+               // A module's page, then the pause menu.
+               context.runOnClient(client -> com.astra.gui.MenuShell.labTest(lk, "MODULES", "Totem Pop Counter"));
+               context.waitTicks(15);
+               context.takeScreenshot("gh-" + size[0] + "s" + size[2] + "-" + lk + "-module");
+               context.runOnClient(client -> client.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)));
+               context.waitTicks(15);
+               context.takeScreenshot("gh-" + size[0] + "s" + size[2] + "-" + lk + "-pause");
+               context.runOnClient(client -> client.setScreen(new com.astra.gui.HudEditorScreen(null)));
+               context.waitTicks(15);
+               context.takeScreenshot("gh-" + size[0] + "s" + size[2] + "-" + lk + "-hudeditor");
+               context.runOnClient(client -> client.setScreen(null));
+            }
+         }
+         context.runOnClient(client -> {
+            client.getWindow().setWindowed(1280, 720);
+            client.options.guiScale().set(0);
+            client.resizeDisplay();
+            com.astra.gui.MenuShell.labTest(0, "MODULES", null);
+            com.astra.MenuTheme.menuLook = 0;
+            client.setScreen(null);
+         });
+      }
+   }
+
+   private static void studioStyleShots(ClientGameTestContext context) {
+      context.runOnClient(client -> com.astra.Effects.screenshotPreview = false);
+      String[] names = {"styles", "settings", "cosmetics", "buttonmaker", "capeimport", "credits", "crystal", "friends", "key", "lyrics", "mediahud",
+         "online", "packimport", "pixel", "profilecard", "skintotem", "skymaker", "soundmaker", "tour"};
+      java.util.List<java.util.function.Supplier<net.minecraft.client.gui.screens.Screen>> make = java.util.List.of(
+         () -> new com.astra.studio.StylesScreen(null),
+         () -> new com.astra.studio.SettingsScreen(null),
+         () -> new com.astra.studio.CosmeticsScreen(null),
+         () -> new com.astra.studio.ButtonMakerScreen(null),
+         () -> new com.astra.studio.CapeImportScreen(null),
+         () -> new com.astra.studio.CreditsScreen(null),
+         () -> new com.astra.studio.CrystalBuilderScreen(null),
+         () -> new com.astra.studio.FriendsScreen(null),
+         () -> new com.astra.studio.KeyScreen(null),
+         () -> new com.astra.studio.LyricsEditorScreen(null),
+         () -> new com.astra.studio.MediaHudScreen(null),
+         () -> new com.astra.studio.OnlineListScreen(null),
+         () -> new com.astra.studio.PackImportScreen(null),
+         () -> new com.astra.studio.PixelEditorScreen(null),
+         () -> new com.astra.studio.ProfileCardScreen(null, 0),
+         () -> new com.astra.studio.SkinTotemScreen(null),
+         () -> new com.astra.studio.SkyMakerScreen(null, null, java.util.List.of()),
+         () -> new com.astra.studio.SoundMakerScreen(null, null, java.util.List.of()),
+         () -> new com.astra.studio.TourScreen(null));
+      try (var sp = context.worldBuilder().create()) {
+         context.waitTicks(20);
+         context.runOnClient(client -> {
+            client.getWindow().setWindowed(1280, 720);
+            client.options.guiScale().set(0);
+            client.resizeDisplay();
+         });
+         context.waitTicks(5);
+         for (int look = 0; look < 3; look++) {
+            int lk = look;
+            for (int i = 0; i < names.length; i++) {
+               int n = i;
+               boolean ok = context.computeOnClient(client -> {
+                  com.astra.MenuTheme.menuLook = lk;
+                  try {
+                     client.setScreen(make.get(n).get());
+                     return true;
+                  } catch (RuntimeException e) {
+                     System.out.println("[astra-test] studiostyle " + names[n] + " failed: " + e);
+                     return false;
+                  }
+               });
+               if (ok) {
+                  context.waitTicks(20);
+                  context.takeScreenshot("ss-" + lk + "-" + names[n]);
+               }
+
+               context.runOnClient(client -> client.setScreen(null));
+            }
+         }
+      }
+
+      context.runOnClient(client -> com.astra.MenuTheme.menuLook = 0);
+   }
+
+   private static void noticeShots(ClientGameTestContext context) {
+      int[] oldLook = {com.astra.MenuTheme.menuLook};
+      context.runOnClient(client -> {
+         client.getWindow().setWindowed(1280, 720);
+         client.options.guiScale().set(2);
+         client.resizeDisplay();
+      });
+      com.astra.Notices.Notice survey = new com.astra.Notices.Notice("test1", "survey", "Help us make Astra better",
+         "What should we improve or add in Astra?", java.util.List.of(), false, true, 300);
+      com.astra.Notices.Notice vote = new com.astra.Notices.Notice("test2", "vote", "Which feature next?",
+         "Pick the one you want most. You can add a note below.", java.util.List.of("Replay system", "More emotes", "Custom HUD themes"), false, true, 200);
+      com.astra.Notices.Notice news = new com.astra.Notices.Notice("test3", "announcement", "Astra Winter Event",
+         "The advent calendar is open! Log in every day for a new door and free cosmetics.", java.util.List.of(), false, false, 300);
+      for (int look = 0; look < 3; look++) {
+         int lk = look;
+         context.runOnClient(client -> com.astra.MenuTheme.menuLook = lk);
+         context.setScreen(() -> new com.astra.gui.NoticeScreen(new net.minecraft.client.gui.screens.TitleScreen(), survey, true));
+         context.waitTicks(20);
+         context.takeScreenshot("notice-" + look + "-survey");
+         context.runOnClient(client -> ((com.astra.gui.NoticeScreen)client.screen).typeForTest(
+            "A replay system would be great.\nAlso more crosshair styles and a way to share HUD layouts with friends, maybe with a code you can paste."));
+         context.waitTicks(5);
+         context.takeScreenshot("notice-" + look + "-survey-typed");
+         context.runOnClient(client -> ((com.astra.gui.NoticeScreen)client.screen).sendForTest());
+         context.waitTicks(12);
+         context.takeScreenshot("notice-" + look + "-thanks");
+         context.setScreen(() -> new com.astra.gui.NoticeScreen(new net.minecraft.client.gui.screens.TitleScreen(), vote, true));
+         context.waitTicks(15);
+         context.runOnClient(client -> ((com.astra.gui.NoticeScreen)client.screen).pickForTest(1));
+         context.waitTicks(5);
+         context.takeScreenshot("notice-" + look + "-vote");
+         context.setScreen(() -> new com.astra.gui.NoticeScreen(new net.minecraft.client.gui.screens.TitleScreen(), news, true));
+         context.waitTicks(15);
+         context.takeScreenshot("notice-" + look + "-announcement");
+      }
+
+      context.runOnClient(client -> com.astra.MenuTheme.menuLook = oldLook[0]);
+      context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+   }
+
+   private static void newStyleShots(ClientGameTestContext context) {
+      context.runOnClient(client -> {
+         com.astra.Effects.screenshotPreview = false;
+         client.getWindow().setWindowed(1280, 720);
+         client.options.guiScale().set(2);
+         client.resizeDisplay();
+         com.astra.Advent.apply(adventStateForTest());
+      });
+      for (int look = 0; look < 3; look++) {
+         int lk = look;
+         context.runOnClient(client -> com.astra.MenuTheme.menuLook = lk);
+         context.setScreen(() -> new com.astra.gui.AdventScreen(null));
+         context.waitTicks(30);
+         context.runOnClient(client -> com.astra.Advent.apply(adventStateForTest()));
+         context.waitTicks(5);
+         context.takeScreenshot("ns-" + look + "-advent");
+         context.runOnClient(client -> ((com.astra.gui.AdventScreen)client.screen).showCardForTest(9, "\u2714 Door 9: Reindeer Antlers, 100 Coins"));
+         context.waitTicks(12);
+         context.takeScreenshot("ns-" + look + "-advent-card");
+         context.setScreen(() -> new com.astra.gui.ChangelogScreen(null));
+         context.waitTicks(20);
+         context.takeScreenshot("ns-" + look + "-changelog");
+         context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+         context.runOnClient(client -> com.astra.gui.TextPrompt.open("Rename this waypoint", "Home base", 32, t -> {
+         }));
+         context.waitTicks(15);
+         context.takeScreenshot("ns-" + look + "-prompt");
+         context.setScreen(() -> new com.astra.gui.KeyLookupScreen(null));
+         context.waitTicks(5);
+         context.runOnClient(client -> ((com.astra.gui.KeyLookupScreen)client.screen).lookupForTest(com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.w")));
+         context.waitTicks(20);
+         context.takeScreenshot("ns-" + look + "-keylookup");
+         context.setScreen(com.astra.gui.LabUi::colourPopupTestScreen);
+         context.waitTicks(15);
+         context.takeScreenshot("ns-" + look + "-colour");
+         context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+         context.runOnClient(client -> {
+            client.getToastManager().addToast(new com.astra.gui.FriendToast("Notch", "is online now"));
+            com.astra.Social.toast("Groups", "You joined the group Night Owls");
+         });
+         context.waitTicks(25);
+         context.takeScreenshot("ns-" + look + "-toast");
+         context.runOnClient(client -> client.getToastManager().clear());
+         context.setScreen(() -> new com.astra.gui.ChoiceListScreen(null, "Kill animation", new String[]{"None", "Lightning", "Black Hole", "Frost Nova", "Rocket", "Soul Rise", "Shatter", "\u2726 Dragon", "\u2726 Katana Slash"}, 2, i -> {
+         }));
+         context.waitTicks(20);
+         context.takeScreenshot("ns-" + look + "-choices");
+         context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+         context.waitTicks(5);
+         context.runOnClient(client -> com.astra.gui.AccountSwitcher.click(client.screen, 20, 20));
+         context.waitTicks(20);
+         context.takeScreenshot("ns-" + look + "-accounts");
+         context.runOnClient(client -> com.astra.gui.AccountSwitcher.click(client.screen, 20, 20));
+      }
+
+      for (int look = 0; look < 3; look++) {
+         int lk = look;
+         context.runOnClient(client -> com.astra.MenuTheme.menuLook = lk);
+         java.util.List<java.util.Map.Entry<String, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen>>> screens = java.util.List.of(
+            java.util.Map.entry("tour", () -> new com.astra.gui.GetStartedScreen(null)),
+            java.util.Map.entry("shots", () -> new com.astra.gui.ScreenshotsScreen(null)),
+            java.util.Map.entry("servertag", () -> new com.astra.gui.ServerTagScreen(null, new net.minecraft.client.multiplayer.ServerData("Hypixel", "mc.hypixel.net", net.minecraft.client.multiplayer.ServerData.Type.OTHER))),
+            java.util.Map.entry("copymenu", () -> new com.astra.gui.CopyMenuScreen(new com.astra.ChatToolsX.Stored(net.minecraft.network.chat.Component.literal("GG, well played!"), System.currentTimeMillis()))),
+            java.util.Map.entry("mctrack", () -> new com.astra.gui.McTrackScreen(null)),
+            java.util.Map.entry("miniskin", () -> new com.astra.gui.MiniSkinScreen(null)),
+            java.util.Map.entry("packs", () -> new com.astra.gui.PublicPacksScreen(null)),
+            java.util.Map.entry("cossettings", () -> new com.astra.gui.CosmeticSettingsScreen(null, "wings")),
+            java.util.Map.entry("coloursetup", () -> new com.astra.gui.ColourSetupScreen(null, true)),
+            java.util.Map.entry("pill", com.astra.gui.LabUi::loadingPillTestScreen),
+            java.util.Map.entry("guicolour", () -> new com.astra.gui.GuiColourScreen(new com.astra.gui.AstraScreen(null), "")),
+            java.util.Map.entry("disguise", () -> new com.astra.disguise.NameSkinScreen(null)),
+            java.util.Map.entry("browser", () -> {
+               var b = new com.astra.gui.BrowserScreen(null);
+               b.menuForTest(2);
+               return b;
+            }),
+            java.util.Map.entry("animate", () -> new com.astra.gui.AnimateScreen(new com.astra.gui.AstraScreen(null), com.astra.ItemTextures.all().get(0))),
+            java.util.Map.entry("itemscale", () -> new com.astra.gui.ItemScaleScreen(null)),
+            java.util.Map.entry("itempick", () -> new com.astra.gui.ItemPickScreen(null, e -> {})),
+            java.util.Map.entry("blocklooks", () -> new com.astra.gui.BlockLooksScreen(new com.astra.gui.AstraScreen(null), com.astra.ItemTextures.blocks().get(0))),
+            java.util.Map.entry("tier", () -> {
+               java.util.UUID tid = java.util.UUID.fromString("8d3f2a4e-1b2c-4d5e-8f60-0123456789ab");
+               com.astra.TierLists.Profile tp = com.astra.TierLists.parseForTest("{\"name\":\"AstraTest\",\"region\":\"EU\",\"points\":120,\"overall\":5,\"rankings\":{\"vanilla\":{\"tier\":2,\"pos\":0,\"retired\":false},\"sword\":{\"tier\":3,\"pos\":1,\"retired\":false}}}");
+               return com.astra.gui.TierProfileScreen.forTest(com.astra.TierLists.MCTIERS, "AstraTest", tid, tp);
+            }));
+         for (var e : screens) {
+            context.setScreen(e.getValue());
+            context.waitTicks(15);
+            context.takeScreenshot("ns-" + look + "-" + e.getKey());
+         }
+      }
+
+      try (var sp = context.worldBuilder().create()) {
+         context.waitTicks(20);
+         for (int look = 0; look < 3; look++) {
+            int lk = look;
+            context.runOnClient(client -> {
+               com.astra.MenuTheme.menuLook = lk;
+               client.setScreen(new com.astra.gui.HudEditorScreen(null));
+            });
+            context.waitTicks(15);
+            context.takeScreenshot("ns-" + look + "-hudeditor");
+            context.runOnClient(client -> {
+               var a = new com.astra.gui.AstraScreen(null);
+               client.setScreen(a);
+               client.setScreen(new com.astra.gui.CreatorSetupsScreen(a));
+            });
+            context.waitTicks(30);
+            context.runOnClient(client -> {
+               var c = (com.astra.gui.CreatorSetupsScreen)client.screen;
+               c.showForTest(java.util.List.of(new com.astra.CreatorSetups.Setup("", "Owner setup", "owner", "A", "Red and black"),
+                  new com.astra.CreatorSetups.Setup("", "Admin setup", "admin", "B", "Clean blue"), new com.astra.CreatorSetups.Setup("", "Creator setup", "creator", "C", "")), true);
+            });
+            context.waitTicks(15);
+            context.takeScreenshot("ns-" + look + "-creators");
+            context.runOnClient(client -> com.astra.AfkScreen.openForTest(client));
+            context.waitTicks(40);
+            context.takeScreenshot("ns-" + look + "-afk");
+            for (String wt : new String[]{"Capes", "Wings", "Emotes"}) {
+               context.runOnClient(client -> {
+                  client.setScreen(new com.astra.gui.AstraScreen(null));
+                  com.astra.gui.WardrobePageTest.tab(wt);
+                  com.astra.gui.WardrobePageTest.filter(wt.equals("Wings") ? 2 : 0);
+                  ((com.astra.gui.AstraScreen)client.screen).showNavForTest("WARDROBE", null);
+               });
+               context.waitTicks(25);
+               context.takeScreenshot("ns-" + look + "-wardrobe-" + wt.toLowerCase());
+            }
+
+            context.runOnClient(client -> com.astra.gui.WardrobePageTest.filter(0));
+            context.runOnClient(client -> {
+               com.astra.MenuTheme.menuLook = lk;
+               client.setScreen(new com.astra.gui.EmoteScreen(0));
+            });
+            context.waitTicks(25);
+            context.takeScreenshot("ns-" + look + "-emotes");
+         }
+
+         context.runOnClient(client -> client.setScreen(null));
+      }
+
+      context.runOnClient(client -> com.astra.MenuTheme.menuLook = 0);
+      context.setScreen(() -> null);
+   }
+
    private static com.google.gson.JsonObject adventStateForTest() {
       com.google.gson.JsonObject st = new com.google.gson.JsonObject();
       com.google.gson.JsonArray days = new com.google.gson.JsonArray();
@@ -7926,5 +9225,39 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
       st.add("days", days);
       st.addProperty("today", 17);
       return st;
+   }
+
+   private static AstraScreen astraScreen() {
+      return (AstraScreen)net.minecraft.client.Minecraft.getInstance().screen;
+   }
+
+   private static String scrollState(net.minecraft.client.Minecraft c) {
+      if (c.screen instanceof AstraScreen a) {
+         return a.scrollStateForTest() + "/" + com.astra.gui.WardrobePageTest.scrollNow();
+      }
+      // other screens: compare a few scroll-like int/double fields by reflection
+      StringBuilder b = new StringBuilder();
+      for (Class<?> k = c.screen == null ? null : c.screen.getClass(); k != null && k != Object.class; k = k.getSuperclass()) {
+         for (java.lang.reflect.Field f : k.getDeclaredFields()) {
+            if (f.getName().toLowerCase().contains("scroll") && (f.getType() == int.class || f.getType() == double.class || f.getType() == float.class)
+               && !java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+               try {
+                  f.setAccessible(true);
+                  b.append(f.get(c.screen)).append('/');
+               } catch (Exception e) {
+               }
+            }
+         }
+      }
+      return b.toString();
+   }
+
+   private static void scrollAt(net.minecraft.client.Minecraft c, double fx, double fy, double v) {
+      if (c.screen != null) {
+         double x = c.getWindow().getGuiScaledWidth() * fx;
+         double y = c.getWindow().getGuiScaledHeight() * fy;
+         c.screen.mouseMoved(x, y);
+         c.screen.mouseScrolled(x, y, 0.0, v);
+      }
    }
 }

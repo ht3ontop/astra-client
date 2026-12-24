@@ -30,6 +30,18 @@ import net.minecraft.resources.Identifier;
  * data: {"spot": "shoulder"|"head"|"float"|"hand"|"pocket"|..., "scale": 0.36}
  */
 public class MiniMeFeature extends RenderLayer<AvatarRenderState, PlayerModel> {
+   /**
+    * Wardrobe cards draw their stand-in with a see-through skin (only the cosmetic shows): the skin it had before,
+    * for the Mini Me and the player-head pet, which wear your skin.
+    */
+   public static final java.util.Map<AvatarRenderState, net.minecraft.world.entity.player.PlayerSkin> CARD_SKIN =
+      java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+   private static net.minecraft.world.entity.player.PlayerSkin skinOf(AvatarRenderState state) {
+      net.minecraft.world.entity.player.PlayerSkin s = CARD_SKIN.get(state);
+      return s != null ? s : state.skin;
+   }
+
    private static final Map<String, Object> SKINS = new ConcurrentHashMap<>();
    private static final Object LOADING = new Object();
    private static final Object MISSING = new Object();
@@ -67,16 +79,21 @@ public class MiniMeFeature extends RenderLayer<AvatarRenderState, PlayerModel> {
          this.getParentModel().body.translateAndRotate(matrices);
          String petModel = pet.data().get("model").getAsString();
          // Floating pets (UFO, drone, orb, planet, head) lag behind and bob with your movement.
-         CosmeticPhysics.drift(matrices, CosmeticPhysics.of(owner), 1.4F);
+         // (not on a Wardrobe card: there it stays in its place)
+         if (Cosmetics.standInFor(owner) == null) {
+            CosmeticPhysics.drift(matrices, CosmeticPhysics.of(owner), 1.4F);
+         }
          Identifier headSkin = null;
          if (petModel.equals("head")) {
             String name = Extras.petHeadOf(owner);
             Object sk = name.isEmpty() ? null : skin(name);
-            headSkin = sk instanceof Skin s2 ? s2.tex : state.skin.body().texturePath();
+            headSkin = sk instanceof Skin s2 ? s2.tex : skinOf(state).body().texturePath();
          }
 
+         Companions.onCard = Cosmetics.standInFor(owner) != null;
          Companions.draw(petModel, matrices, queue, SongPanel.white(), light, (System.nanoTime() % 1_000_000_000_000L) / 1.0E9, owner.hashCode(),
             Extras.petSpeedOf(owner), Extras.petSizeOf(owner), headSkin, Extras.tintOf(owner, "pet"));
+         Companions.onCard = false;
          matrices.popPose();
       }
 
@@ -86,7 +103,7 @@ public class MiniMeFeature extends RenderLayer<AvatarRenderState, PlayerModel> {
 
       String skinName = Extras.miniSkinOf(owner);
       Identifier tex = null;
-      boolean slimArms = state.skin.model() == net.minecraft.world.entity.player.PlayerModelType.SLIM;
+      boolean slimArms = skinOf(state).model() == net.minecraft.world.entity.player.PlayerModelType.SLIM;
       if (!skinName.isEmpty()) {
          Object s = skin(skinName);
          if (s instanceof Skin sk) {
@@ -96,7 +113,7 @@ public class MiniMeFeature extends RenderLayer<AvatarRenderState, PlayerModel> {
       }
 
       if (tex == null) {
-         tex = state.skin.body().texturePath();
+         tex = skinOf(state).body().texturePath();
       }
 
       String spot = c.data().has("spot") ? c.data().get("spot").getAsString() : "shoulder";
@@ -146,7 +163,7 @@ public class MiniMeFeature extends RenderLayer<AvatarRenderState, PlayerModel> {
       this.mini.xRot = state.xRot * 0.7F;
       this.mini.isCrouching = state.isCrouching && !hanging;
       this.mini.attackTime = state.attackTime;
-      this.mini.skin = state.skin;
+      this.mini.skin = skinOf(state);
       this.mini.showHat = true;
       this.mini.showJacket = true;
       this.mini.showLeftPants = true;

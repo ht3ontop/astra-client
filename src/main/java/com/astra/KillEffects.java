@@ -25,6 +25,7 @@ public final class KillEffects {
 
    /** Every client tick. */
    public static void tick() {
+      FxParticles.tick();
       if (LATER.isEmpty()) {
          return;
       }
@@ -152,6 +153,16 @@ public final class KillEffects {
                later(1900L, () -> sound(w, x, y + 20.0, z, SoundEvents.FIREWORK_ROCKET_BLAST, 0.8F, 1.0F));
             }
             case TORNADO -> sound(w, x, y, z, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 1.0F, 0.6F);
+            case OBSIDIAN_CUT -> {
+               // Freeze into glass, the gold cut rings, then the slabs open.
+               long len = Math.round(Trails.fxLength * 1000.0);
+               sound(w, x, y, z, SoundEvents.AMETHYST_BLOCK_PLACE, 1.0F, 0.6F);
+               later(len * 2 / 10, () -> sound(w, x, y, z, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0F, 1.4F));
+               later(len * 65 / 100, () -> {
+                  sound(w, x, y, z, SoundEvents.GLASS_BREAK, 0.7F, 0.7F);
+                  sound(w, x, y, z, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.8F, 0.6F);
+               });
+            }
             case ANVIL -> later(450L, () -> {
                sound(w, x, y, z, SoundEvents.ANVIL_LAND, 1.0F, 0.9F);
                burst(w, ParticleTypes.POOF, x, y + 0.2, z, 16, 0.8, 0.06);
@@ -271,7 +282,7 @@ public final class KillEffects {
          case BLACK_HOLE -> ParticleTypes.PORTAL;
          case FLAME_CROWN, METEOR -> ParticleTypes.FLAME;
          case ICE_STATUE, BLIZZARD, ICE_SPIKES -> ParticleTypes.SNOWFLAKE;
-         case SHATTER, PIXEL_BURST -> ParticleTypes.ELECTRIC_SPARK;
+         case SHATTER, PIXEL_BURST, OBSIDIAN_CUT -> ParticleTypes.ELECTRIC_SPARK;
          case GIFT, BALLOON -> ParticleTypes.HAPPY_VILLAGER;
          case GRAVESTONE, ASHES, WITHERING -> ParticleTypes.ASH;
          case SOUL -> ParticleTypes.SOUL;
@@ -307,7 +318,7 @@ public final class KillEffects {
 
    // Forced like the cosmetics, so the effect shows on Decreased/Minimal particles too.
    private static void spawn(ClientLevel w, ParticleOptions fx, double x, double y, double z, double vx, double vy, double vz) {
-      w.addParticle(fx, true, true, x, y, z, vx, vy, vz);
+      FxParticles.spawn(fx, x, y, z, vx, vy, vz);
    }
 
    private static void sound(ClientLevel w, double x, double y, double z, SoundEvent s, float vol, float pitch) {

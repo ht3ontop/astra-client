@@ -90,6 +90,10 @@ final class WardrobePage {
    /** 0 all, 1 owned, 2 not owned. */
    static int filter;
    private static int scroll;
+   private static final Glide GLIDE = new Glide();
+   /** The grid's scroll as drawn last frame, in pixels (clicks hit what is shown). */
+   private static int drawnPx;
+
 
    private final MenuShell shell;
    private final AstraScreen screen;
@@ -121,6 +125,7 @@ final class WardrobePage {
 
    void init(int x0, int y0, int x1, int y1) {
       Font font = Minecraft.getInstance().font;
+      last = this;
       this.x0 = x0;
       this.y0 = y0;
       this.x1 = x1;
@@ -148,12 +153,14 @@ final class WardrobePage {
       this.filterX = x1 - this.filterW;
       this.search = new EditBox(font, rx + 18, sy + 3, this.filterX - rx - 26, 10, Component.literal("Search"));
       this.search.setBordered(false);
+      LabFields.mark(this.search);
       this.search.setMaxLength(40);
       this.search.setValue(query);
       this.search.setHint(Component.literal("Search cosmetics…").withStyle(ChatFormatting.DARK_GRAY));
       this.search.setResponder(t -> {
          query = t;
          scroll = 0;
+         GLIDE.jump(0);
          this.rebuildList();
       });
       this.screen.addPanelWidget(this.search);
@@ -261,8 +268,19 @@ final class WardrobePage {
    void render(GuiGraphics ctx, int mx, int my, double time) {
       Minecraft mc = Minecraft.getInstance();
       Font font = mc.font;
+      boolean lab = com.astra.gui.lab.Lab.on() && !com.astra.gui.lab.Lab.drawing();
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
       // you, on the left
-      MenuShell.rnd(ctx, this.x0, this.y0, this.split - this.x0, this.y1 - this.y0, MenuShell.CARD);
+      if (lab) {
+         com.astra.gui.lab.Lab.begin(ctx);
+         float pr = Math.min(d.cardRadius * 0.6F, 14.0F);
+         com.astra.gui.lab.Lab.rect(this.x0, this.y0, this.split - this.x0, this.y1 - this.y0, pr, d.panel, d.panelLow);
+         com.astra.gui.lab.Lab.border(this.x0, this.y0, this.split - this.x0, this.y1 - this.y0, pr, 1.0F, d.panelLine, d.panelLineLow);
+         com.astra.gui.lab.Lab.end();
+      } else {
+         MenuShell.rnd(ctx, this.x0, this.y0, this.split - this.x0, this.y1 - this.y0, MenuShell.CARD);
+      }
+
       int figBottom = this.y1 - 44;
       if (this.emoteTab()) {
          if (hoverEmote != null && hoverEmote != shownEmote) {
@@ -280,7 +298,12 @@ final class WardrobePage {
 
       if (this.emoteTab()) {
          com.astra.Emotes.setMenuPreview(null);
-         if (shownEmote != null) {
+         if (shownEmote != null && lab) {
+            com.astra.gui.lab.Lab.begin(ctx);
+            String en = com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.SEMIBOLD, 8.0F, shownEmote.name(), this.split - this.x0 - 12.0F);
+            LabUi.centered(com.astra.gui.lab.Lab.SEMIBOLD, 8.0F, en, (this.x0 + this.split) / 2.0F, figBottom - 24.0F, d.text);
+            com.astra.gui.lab.Lab.end();
+         } else if (shownEmote != null) {
             ctx.drawCenteredString(font, font.plainSubstrByWidth(shownEmote.name(), this.split - this.x0 - 12), (this.x0 + this.split) / 2, figBottom - 12, -1);
          }
       }
@@ -291,10 +314,26 @@ final class WardrobePage {
       Runnable[][] acts = {{this::removeAll, () -> {
          tabForTest("Emotes");
          scroll = 0;
+         GLIDE.jump(0);
          this.rebuildList();
       }}, {() -> this.screen.openGroup(Group.SKIN), () -> this.screen.openGroup(Group.CREATOR_CODE)}};
       int bw = (this.split - this.x0 - 12) / 2;
-      for (int r = 0; r < 2; r++) {
+      if (lab) {
+         com.astra.gui.lab.Icon[][] icons = {{com.astra.gui.lab.Icon.CLOSE, com.astra.gui.lab.Icon.HAND}, {com.astra.gui.lab.Icon.USER, com.astra.gui.lab.Icon.STAR}};
+         com.astra.gui.lab.Lab.begin(ctx);
+         for (int r = 0; r < 2; r++) {
+            for (int c = 0; c < 2; c++) {
+               int bx = this.x0 + 4 + c * (bw + 4);
+               int by = figBottom + 4 + r * 18;
+               LabUi.button("wardrobe:" + labels[r][c], labels[r][c], icons[r][c], bx, by, bw, 15.0F, mx, my, false);
+               this.buttons.add(new Object[]{new int[]{bx, by, bw, 15}, acts[r][c]});
+            }
+         }
+
+         com.astra.gui.lab.Lab.end();
+      }
+
+      for (int r = 0; r < (lab ? 0 : 2); r++) {
          for (int c = 0; c < 2; c++) {
             int bx = this.x0 + 4 + c * (bw + 4);
             int by = figBottom + 4 + r * 18;
@@ -307,7 +346,11 @@ final class WardrobePage {
 
       // tabs
       int accent = MenuTheme.accent() | 0xFF000000;
-      for (int i = 0; i < this.tabRects.size(); i++) {
+      if (lab) {
+         this.renderLabBar(ctx, mx, my, d);
+      }
+
+      for (int i = 0; i < (lab ? 0 : this.tabRects.size()); i++) {
          int[] r = this.tabRects.get(i);
          boolean on = i == Math.floorMod(tab, TABS.size());
          boolean h = mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3];
@@ -322,11 +365,14 @@ final class WardrobePage {
 
       // search and filter
       int sy = this.search.getY() - 3;
+      if (!lab) {
       MenuShell.rnd(ctx, this.gridX, sy, this.filterX - this.gridX - 6, 16, MenuShell.CARD);
       ctx.drawString(font, "⌕", this.gridX + 6, sy + 4, MenuShell.SUB, false);
       boolean fh = mx >= this.filterX && mx < this.filterX + this.filterW && my >= sy && my < sy + 16;
       MenuShell.rnd(ctx, this.filterX, sy, this.filterW, 16, fh ? MenuShell.CARD_HOVER : MenuShell.CARD);
       ctx.drawString(font, filterLabel(), this.filterX + 5, sy + 4, MenuTheme.text(), false);
+      }
+
       // status line: what a click did, or how many there are
       Component st = this.screen.cosmeticStatus();
       boolean lock = net.minecraft.util.Util.getMillis() - this.lockedAt < 2500L;
@@ -336,28 +382,43 @@ final class WardrobePage {
          line = fresh ? this.emoteMsg : this.list.size() + " emotes · hover to see it on you, click to put it on your emote wheel";
          st = null;
       }
-      if (line != null) {
+      if (lab) {
+         String txt = line != null ? line : st.getString();
+         txt = txt.replace(" \u00b7 ", "  -  ").replaceFirst("^[^A-Za-z0-9]+", "");
+         int col = line != null ? (lock ? 0xFFFFD25C : d.muted) : 0xFF7CE38B;
+         com.astra.gui.lab.Lab.begin(ctx);
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.0F, com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.MEDIUM, 7.0F, txt, this.x1 - this.gridX), this.gridX, this.gridY - 6.5F, col);
+         com.astra.gui.lab.Lab.end();
+      } else if (line != null) {
          ctx.drawString(font, font.plainSubstrByWidth(line, this.x1 - this.gridX), this.gridX, this.gridY - 11, lock ? 0xFFFFD25C : MenuShell.SUB, false);
       } else {
          ctx.drawString(font, font.substrByWidth(st, this.x1 - this.gridX).getString(), this.gridX, this.gridY - 11, 0xFF7CE38B, false);
       }
 
       // the cards
+      cardTexts = lab ? new java.util.ArrayList<>() : null;
       ctx.enableScissor(this.gridX - 4, this.gridY - 2, this.x1 + 2, this.y1);
       int n = this.list.size();
       com.astra.Emotes.Emote hovNow = null;
-      for (int r = 0; r <= this.rows; r++) {
+      // Smooth scrolling: the card rows glide (clicks use the same drawn place).
+      drawnPx = GLIDE.follow(scroll * GAP_Y);
+      int first = drawnPx / GAP_Y;
+      for (int r = 0; r <= this.rows + 1; r++) {
          for (int c = 0; c < this.cols; c++) {
-            int i = (scroll + r) * this.cols + c;
+            int i = (first + r) * this.cols + c;
             if (i >= n) {
                break;
             }
 
             int x = this.gridX + c * GAP_X;
-            int y = this.gridY + r * GAP_Y;
+            int y = this.gridY + (first + r) * GAP_Y - drawnPx;
+            if (y >= this.y1) {
+               break;
+            }
+
             Entry e = this.list.get(i);
             boolean sel = this.selected(e);
-            boolean hov = mx >= x && mx < x + CW && my >= y && my < y + CH && my < this.y1;
+            boolean hov = mx >= x && mx < x + CW && my >= y && my < y + CH && my < this.y1 && my >= this.gridY;
             if (e.emote() != null) {
                this.emoteCard(ctx, e, x, y, sel, hov);
                if (hov) {
@@ -372,6 +433,19 @@ final class WardrobePage {
       }
 
       ctx.disableScissor();
+      if (lab) {
+         java.util.List<Object[]> texts = cardTexts;
+         cardTexts = null;
+         com.astra.gui.lab.Lab.begin(ctx);
+         com.astra.gui.lab.Lab.clip(this.gridX - 4, this.gridY - 2, this.x1 + 6 - this.gridX, this.y1 - this.gridY + 2);
+         for (Object[] t : texts) {
+            labCardText(d, (String)t[0], (Float)t[1], (Float)t[2], (Boolean)t[3], (String)t[4], (Integer)t[5], (Boolean)t[6]);
+         }
+
+         com.astra.gui.lab.Lab.unclip();
+         com.astra.gui.lab.Lab.end();
+      }
+
       if (hovNow != hoverEmote) {
          emoteSince = net.minecraft.util.Util.getMillis();
          if (hovNow != null) {
@@ -384,10 +458,17 @@ final class WardrobePage {
       if (total > this.rows) {
          int gh = this.rows * GAP_Y - 5;
          int barH = Math.max(14, gh * this.rows / total);
-         int barY = this.gridY + (gh - barH) * scroll / Math.max(1, total - this.rows);
+         int barY = this.gridY + (gh - barH) * drawnPx / Math.max(1, (total - this.rows) * GAP_Y);
          int bx = Math.min(this.x1 - 1, this.gridX + this.cols * GAP_X);
-         MenuShell.rnd(ctx, bx, this.gridY, 3, gh, MenuShell.CARD);
-         MenuShell.rnd(ctx, bx, barY, 3, barH, accent);
+         if (lab) {
+            com.astra.gui.lab.Lab.begin(ctx);
+            LabUi.scrollbar(bx, this.gridY, gh, drawnPx / (float)GAP_Y, total - this.rows, this.rows);
+
+            com.astra.gui.lab.Lab.end();
+         } else {
+            MenuShell.rnd(ctx, bx, this.gridY, 3, gh, MenuShell.CARD);
+            MenuShell.rnd(ctx, bx, barY, 3, barH, accent);
+         }
       }
    }
 
@@ -413,19 +494,58 @@ final class WardrobePage {
 
       boolean owned = e.owned();
       boolean offered = owned || com.astra.Shop.inShop("emote", e.emote().id());
-      ctx.drawCenteredString(font, font.plainSubstrByWidth(e.name(), 64), x + 35, y + 49, sel ? -1 : MenuTheme.subtext());
-      String sub = sel ? "✔ on wheel" : owned ? "owned" : offered ? "⛁ " + com.astra.Shop.price("emote", e.emote().id()) : "🔒 locked";
-      ctx.drawCenteredString(font, sub, x + 35, y + 61, sel ? -9444448 : owned ? MenuTheme.subtext() : offered ? 0xFFFFD25C : 0xFF808080);
-   }
-
-   /** Click on an emote: onto the wheel (first free place) or off it again; not yours yet: the Emotes page to get it. */
-   private void pickEmote(com.astra.Emotes.Emote em) {
-      if (!com.astra.Shop.owns("emote", em.id())) {
-         this.screen.openGroup(Group.EMOTES);
+      boolean asking0 = !owned && offered && pendingEmote == e.emote() && System.currentTimeMillis() - pendingEmoteAt <= 5000L;
+      if (queueCardText(e.name(), x + 35, y, sel, sel ? "\u2714 on wheel" : owned ? "owned" : asking0 ? "click to buy" : offered ? "\u26c1 " + com.astra.Shop.price("emote", e.emote().id()) : "\ud83d\udd12 locked",
+         sel ? -9444448 : owned ? MenuTheme.subtext() : asking0 ? 0xFF7CE38B : offered ? 0xFFFFD25C : 0xFF808080, false)) {
          return;
       }
 
-      int places = com.astra.Emotes.SLOTS * com.astra.Emotes.pages();
+      AstraScreen.cardName(ctx, font, e.name(), x + 35, y + 49, 64, sel ? -1 : MenuTheme.subtext(), hov);
+      boolean asking = !owned && offered && pendingEmote == e.emote() && System.currentTimeMillis() - pendingEmoteAt <= 5000L;
+      String sub = sel ? "✔ on wheel" : owned ? "owned" : asking ? "click to buy" : offered ? "⛁ " + com.astra.Shop.price("emote", e.emote().id()) : "🔒 locked";
+      ctx.drawCenteredString(font, sub, x + 35, y + 61, sel ? -9444448 : owned ? MenuTheme.subtext() : asking ? 0xFF7CE38B : offered ? 0xFFFFD25C : 0xFF808080);
+   }
+
+   private static com.astra.Emotes.Emote pendingEmote;
+   private static long pendingEmoteAt;
+
+   /**
+    * Click on an emote: onto the wheel (first free place) or off it again; not yours yet: buy it right here (first
+    * click asks, a second click within 5 s buys). Everything stays on this page: the figure on the left does the
+    * emote, the message shows in the status line above the cards.
+    */
+   private void pickEmote(com.astra.Emotes.Emote em) {
+      shownEmote = em;
+      if (!com.astra.Shop.owns("emote", em.id())) {
+         if (!com.astra.Shop.inShop("emote", em.id())) {
+            this.say("\ud83d\udd12 " + em.name() + " is not in the shop right now");
+            return;
+         }
+
+         long now = System.currentTimeMillis();
+         int price = com.astra.Shop.price("emote", em.id());
+         if (pendingEmote != em || now - pendingEmoteAt > 5000L) {
+            pendingEmote = em;
+            pendingEmoteAt = now;
+            this.say(com.astra.Shop.tokens() >= price
+               ? "\u26c1 " + em.name() + " costs " + price + " tokens · click again to buy"
+               : "\u26c1 " + em.name() + " costs " + price + " tokens, you have " + com.astra.Shop.tokens());
+            return;
+         }
+
+         pendingEmote = null;
+         this.say("Buying " + em.name() + "...");
+         com.astra.Shop.buy("emote", em.id()).thenAccept(err -> Minecraft.getInstance().execute(() -> {
+            if (err == null) {
+               this.wheelOn(em);
+               this.rebuildList();
+            } else {
+               this.say("\u2716 " + err);
+            }
+         }));
+         return;
+      }
+
       for (int p = 0; p < com.astra.Emotes.pages(); p++) {
          com.astra.Emotes.Emote[] w = com.astra.Emotes.wheel(p);
          for (int i = 0; i < w.length; i++) {
@@ -437,6 +557,13 @@ final class WardrobePage {
          }
       }
 
+      this.wheelOn(em);
+   }
+
+   /** Puts an emote you own in the first free place of your wheel. */
+   private void wheelOn(com.astra.Emotes.Emote em) {
+
+      int places = com.astra.Emotes.SLOTS * com.astra.Emotes.pages();
       for (int p = 0; p < com.astra.Emotes.pages(); p++) {
          com.astra.Emotes.Emote[] w = com.astra.Emotes.wheel(p);
          for (int i = 0; i < w.length; i++) {
@@ -482,9 +609,114 @@ final class WardrobePage {
          }
       }
 
-      ctx.drawCenteredString(font, font.plainSubstrByWidth(e.name(), 64), x + 35, y + 49, sel ? -1 : MenuTheme.subtext());
+      if (queueCardText(e.name(), x + 35, y, sel, sel ? "\u2714 wearing" : def == null ? "" : e.owned() ? "owned" : "\u2b50 Astra+", sel ? -9444448 : e.owned() ? MenuTheme.subtext() : 0xFFFFD25C, false)) {
+         return;
+      }
+
+      AstraScreen.cardName(ctx, font, e.name(), x + 35, y + 49, 64, sel ? -1 : MenuTheme.subtext(), hov);
       String sub = sel ? "✔ wearing" : def == null ? "" : e.owned() ? "owned" : "⭐ Astra+";
       ctx.drawCenteredString(font, sub, x + 35, y + 61, sel ? -9444448 : e.owned() ? MenuTheme.subtext() : 0xFFFFD25C);
+   }
+
+   /** Lab look: card names and prices wait here and are drawn in one pass after the card pictures. */
+   private static java.util.List<Object[]> cardTexts;
+
+   /** Lab look only: queues a card's name and owned/price line; false = draw them the old way. */
+   static boolean queueCardText(String name, float cx, float y, boolean sel, String sub, int subColor, boolean lock) {
+      if (cardTexts == null) {
+         return false;
+      }
+
+      cardTexts.add(new Object[]{name, cx, y, sel, sub, subColor, lock});
+      return true;
+   }
+
+   private static void labCardText(com.astra.gui.lab.Design d, String name, float cx, float y, boolean sel, String sub, int subColor, boolean lock) {
+      com.astra.gui.lab.Lab.alpha(1.0F);
+      String n = com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.SEMIBOLD, 7.2F, name.replaceFirst("^[^A-Za-z0-9(\\[]+", ""), 64.0F);
+      LabUi.centered(com.astra.gui.lab.Lab.SEMIBOLD, 7.2F, n, cx, y + 53.0F, sel ? d.text : com.astra.gui.lab.Lab.mix(d.text, d.muted, 0.35F));
+      com.astra.gui.lab.Icon icon = null;
+      boolean coin = false;
+      if (sub.startsWith("\u2714")) {
+         icon = com.astra.gui.lab.Icon.CHECK;
+      } else if (sub.startsWith("\u26c1")) {
+         coin = true;
+      } else if (sub.startsWith("\ud83d\udd12")) {
+         icon = com.astra.gui.lab.Icon.LOCK;
+      } else if (sub.startsWith("\u2b50")) {
+         icon = com.astra.gui.lab.Icon.STAR;
+      }
+
+      String t = sub.replaceFirst("^[^A-Za-z0-9]+", "");
+      int col = sel ? 0xFF6BE38A : subColor;
+      float size = 6.5F;
+      float tw = com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.MEDIUM, size, t);
+      float iw = icon != null || coin ? 8.0F : 0.0F;
+      float tx = cx - (tw + iw) / 2.0F;
+      float cy = y + 64.5F;
+      if (coin) {
+         com.astra.gui.lab.Lab.rect(tx, cy - 3.0F, 6.0F, 6.0F, 3.0F, 0xFFFFC83D);
+         com.astra.gui.lab.Lab.rect(tx + 1.5F, cy - 1.5F, 3.0F, 3.0F, 1.5F, 0xFFE0A21C);
+      } else if (icon != null) {
+         com.astra.gui.lab.Lab.icon(icon, tx + 3.0F, cy, 6.0F, d.iconStroke, col);
+      }
+
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, size, t, tx + iw, cy, col);
+      if (lock) {
+         com.astra.gui.lab.Lab.icon(com.astra.gui.lab.Icon.LOCK, cx + 26.0F, y + 9.0F, 6.5F, d.iconStroke, 0xFFFFD25C);
+      }
+   }
+
+   /** Lab look: the Tokens and Daily / Streak pills in the Wardrobe title row (MenuShell keeps the click areas). */
+   static void labPills(GuiGraphics ctx, int tx, int y, int tw, int dx, int dw, boolean claim, int streak, int mx, int my) {
+      if (com.astra.gui.lab.Lab.drawing()) {
+         return;
+      }
+
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      com.astra.gui.lab.Lab.begin(ctx);
+      String tokens = com.astra.Shop.tokens() + " Tokens";
+      float x = dx + dw + 5.0F;
+      float w = tx + tw - x;
+      tokens = com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.SEMIBOLD, 7.5F, tokens, w - 24.0F);
+      com.astra.gui.lab.Lab.rect(x, y, w, 18.0F, 9.0F, d.control);
+      com.astra.gui.lab.Lab.border(x, y, w, 18.0F, 9.0F, 1.0F, com.astra.gui.lab.Lab.fade(0xFFFFC83D, 0.45F), d.controlLine);
+      com.astra.gui.lab.Lab.rect(x + 7.0F, y + 5.5F, 7.0F, 7.0F, 3.5F, 0xFFFFC83D);
+      com.astra.gui.lab.Lab.rect(x + 9.0F, y + 7.5F, 3.0F, 3.0F, 1.5F, 0xFFE0A21C);
+      com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 7.5F, tokens, x + 18.0F, y + 9.0F, 0xFFFFD25C);
+      String daily = claim ? "Daily +250" : "Streak " + streak;
+      LabUi.button("wdaily", daily, claim ? com.astra.gui.lab.Icon.SPARKLE : com.astra.gui.lab.Icon.FLAME, dx, y, dw, 18.0F, claim ? mx : -1, claim ? my : -1, claim);
+      com.astra.gui.lab.Lab.end();
+   }
+
+   /** Lab look: the slot tabs and the search / filter row with the new fonts. */
+   private void renderLabBar(GuiGraphics ctx, int mx, int my, com.astra.gui.lab.Design d) {
+      com.astra.gui.lab.Lab.begin(ctx);
+      for (int i = 0; i < this.tabRects.size(); i++) {
+         int[] r = this.tabRects.get(i);
+         boolean on = i == Math.floorMod(tab, TABS.size());
+         boolean h = mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3];
+         float hv = LabUi.hover("wtab" + i, h);
+         float rr = r[3] / 2.0F;
+         com.astra.gui.lab.Lab.rect(r[0], r[1], r[2], r[3], rr, on ? d.selected : com.astra.gui.lab.Lab.mix(d.control, d.cardHover, hv), on ? d.selectedLow : com.astra.gui.lab.Lab.mix(d.control, d.cardHover, hv));
+         com.astra.gui.lab.Lab.border(r[0], r[1], r[2], r[3], rr, on ? 1.2F : 1.0F, on ? d.accent : d.controlLine, on ? com.astra.gui.lab.Lab.fade(d.accent, 0.5F) : d.controlLine);
+         String name = TABS.get(i).name();
+         float size = Math.min(7.0F, r[3] * 0.55F);
+         LabUi.centered(on ? com.astra.gui.lab.Lab.SEMIBOLD : com.astra.gui.lab.Lab.MEDIUM, size, com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.MEDIUM, size, name, r[2] - 4.0F), r[0] + r[2] / 2.0F, r[1] + r[3] / 2.0F, on ? d.selectedText : d.text);
+      }
+
+      int sy = this.search.getY() - 3;
+      this.search.setHint(Component.empty());
+      LabUi.field(this.gridX, sy, this.filterX - this.gridX - 6, 16.0F, this.search.isFocused());
+      com.astra.gui.lab.Lab.icon(com.astra.gui.lab.Icon.SEARCH, this.gridX + 9.0F, sy + 8.0F, 7.0F, d.iconStroke, d.muted);
+      if (this.search.getValue().isEmpty() && !this.search.isFocused()) {
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.5F, "Search cosmetics...", this.search.getX(), sy + 8.0F, com.astra.gui.lab.Lab.fade(d.muted, 0.8F));
+      }
+      boolean fh = mx >= this.filterX && mx < this.filterX + this.filterW && my >= sy && my < sy + 16;
+      String fl = new String[]{"All", "Owned", "Not owned"}[filter];
+      com.astra.gui.lab.Icon fi = new com.astra.gui.lab.Icon[]{com.astra.gui.lab.Icon.CHEVRON, com.astra.gui.lab.Icon.CHECK, com.astra.gui.lab.Icon.LOCK}[filter];
+      LabUi.button("wfilter", fl, fi, this.filterX, sy, this.filterW, 16.0F, fh ? mx : -1, fh ? my : -1, filter != 0);
+      com.astra.gui.lab.Lab.end();
    }
 
    boolean click(double mx, double my) {
@@ -501,6 +733,7 @@ final class WardrobePage {
          if (mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3]) {
             tab = i;
             scroll = 0;
+            GLIDE.jump(0);
             this.rebuildList();
             return true;
          }
@@ -510,14 +743,16 @@ final class WardrobePage {
       if (mx >= this.filterX && mx < this.filterX + this.filterW && my >= sy && my < sy + 16) {
          filter = (filter + 1) % 3;
          scroll = 0;
+         GLIDE.jump(0);
          return true;
       }
 
       if (mx >= this.gridX && my >= this.gridY && my < this.y1) {
+         // The same place the cards were drawn last frame (they glide when scrolled).
          int c = (int)((mx - this.gridX) / GAP_X);
-         int r = (int)((my - this.gridY) / GAP_Y);
-         if (c < this.cols && (mx - this.gridX) % GAP_X < CW && (my - this.gridY) % GAP_Y < CH) {
-            int i = (scroll + r) * this.cols + c;
+         int r = (int)((my - this.gridY + drawnPx) / GAP_Y);
+         if (c < this.cols && (mx - this.gridX) % GAP_X < CW && (my - this.gridY + drawnPx) % GAP_Y < CH) {
+            int i = r * this.cols + c;
             if (i < this.list.size()) {
                this.pick(this.list.get(i));
                return true;
@@ -618,6 +853,34 @@ final class WardrobePage {
 
    static int scrollNowForTest() {
       return scroll;
+   }
+
+   /** The page drawn last (game test). */
+   private static WardrobePage last;
+
+   /** Game test: the filter (0 all, 1 owned, 2 not owned). */
+   static void filterForTest(int f) {
+      filter = f;
+      scroll = 0;
+      if (last != null) {
+         last.rebuildList();
+      }
+   }
+
+   /** Game test: a click on the n-th card of the list as it is now; returns its name. */
+   static String clickForTest(int n) {
+      if (last == null || n >= last.list.size()) {
+         return null;
+      }
+
+      Entry e = last.list.get(n);
+      last.pick(e);
+      return e.name();
+   }
+
+   /** Game test: the names of the cards of the list as it is now. */
+   static List<String> namesForTest() {
+      return last == null ? List.of() : last.list.stream().map(Entry::name).toList();
    }
 
    static void tabForTest(String name) {

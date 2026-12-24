@@ -70,7 +70,7 @@ final class Package137Test {
       });
 
       // The silly emotes (1.37.3), from the front.
-      for (String em : new String[]{"jellylegs", "tpanic", "balloon", "pancake", "owlhead", "windmill", "stilts", "dabspam", "sneeze", "crabrave"}) {
+      for (String em : new String[]{"jellylegs", "tpanic", "balloon", "owlhead", "windmill", "stilts", "dabspam", "sneeze"}) {
          context.runOnClient(client -> {
             if (com.astra.Emotes.byId(em) == null) {
                throw new AssertionError("emote missing: " + em);

@@ -313,6 +313,11 @@ public final class PauseEditor {
       }
 
 
+      if (com.astra.gui.lab.Lab.on() && !com.astra.gui.lab.Lab.drawing()) {
+         renderLab(screen, ctx, mx, my, mine);
+         return;
+      }
+
       // everything draggable gets a frame; the one you hold is lit
       for (AbstractWidget b : Screens.getButtons(screen)) {
          if (b.visible) {
@@ -335,6 +340,55 @@ public final class PauseEditor {
          ctx.drawString(font, line, 6, hy, 0xFFFFE9A8, true);
          hy += 10;
       }
+   }
+
+   /** Glass / Graphite: rounded frames around the buttons and a small tool window on the left. */
+   private static void renderLab(PauseScreen screen, GuiGraphics ctx, int mx, int my, Map<AbstractWidget, Custom> mine) {
+      LabUi.frame();
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      com.astra.gui.lab.Lab.begin(ctx);
+      for (AbstractWidget b : Screens.getButtons(screen)) {
+         if (b.visible) {
+            boolean own = mine.containsKey(b);
+            int c = b == DRAG.target ? 0xFFFFFFFF : own ? 0xFF7CE38B : 0xC0FFD25C;
+            float r = (b.getHeight() + 4) / 2.0F;
+            com.astra.gui.lab.Lab.border(b.getX() - 2, b.getY() - 2, b.getWidth() + 4, b.getHeight() + 4, Math.min(r, 8.0F), 1.5F, c, com.astra.gui.lab.Lab.fade(c, 0.6F));
+         }
+      }
+
+      float wy = toolY(screen, 0) - 6.0F;
+      float wh = toolY(screen, 3) + 36.0F - wy;
+      float r = Math.min(d.panelRadius * 0.5F, 10.0F);
+      com.astra.gui.lab.Lab.shadow(1.0F, wy, TOOL_W + 6.0F, wh, r, 10.0F, d.shadow, d.seeThrough);
+      com.astra.gui.lab.Lab.rect(1.0F, wy, TOOL_W + 6.0F, wh, r, d.window, d.windowLow);
+      com.astra.gui.lab.Lab.border(1.0F, wy, TOOL_W + 6.0F, wh, r, 1.0F, d.windowLine, d.windowLineLow);
+      String[] names = {"Add", "Reset", "Done"};
+      com.astra.gui.lab.Icon[] icons = {com.astra.gui.lab.Icon.PLUS, com.astra.gui.lab.Icon.REFRESH, com.astra.gui.lab.Icon.CHECK};
+      for (int i = 0; i < 3; i++) {
+         int ty = toolY(screen, i);
+         boolean hover = barHit(screen, mx, my) == i;
+         float hv = com.astra.gui.lab.Lab.anim("pauseedit:" + i, hover ? 1.0F : 0.0F, 14.0F);
+         if (i == 2) {
+            com.astra.gui.lab.Lab.rect(4.0F, ty, TOOL_W, 16.0F, 8.0F, com.astra.gui.lab.Lab.mix(d.accent, 0xFFFFFFFF, 0.15F * hv), com.astra.gui.lab.Lab.mix(d.accent, 0xFF000000, 0.1F));
+         } else {
+            com.astra.gui.lab.Lab.rect(4.0F, ty, TOOL_W, 16.0F, 8.0F, com.astra.gui.lab.Lab.mix(d.control, d.cardHover, hv));
+            com.astra.gui.lab.Lab.border(4.0F, ty, TOOL_W, 16.0F, 8.0F, 1.0F, d.controlLine, d.controlLine);
+         }
+
+         int fg = i == 2 ? d.knobOn : d.text;
+         float tw = com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.SEMIBOLD, 7.0F, names[i]) + 10.0F;
+         float tx = 4.0F + (TOOL_W - tw) / 2.0F;
+         com.astra.gui.lab.Lab.icon(icons[i], tx + 3.5F, ty + 8.0F, 7.0F, d.iconStroke, fg);
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 7.0F, names[i], tx + 10.0F, ty + 8.0F, fg);
+      }
+
+      float hy = toolY(screen, 3) + 6.0F;
+      for (String line : new String[]{"Drag = move", "Right-click =", "remove yours"}) {
+         com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 6.2F, line, 7.0F, hy, d.muted);
+         hy += 9.0F;
+      }
+
+      com.astra.gui.lab.Lab.end();
    }
 
    /** A drag ended: remember where the button is now. */

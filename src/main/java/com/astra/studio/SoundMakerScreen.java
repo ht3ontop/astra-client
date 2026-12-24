@@ -72,6 +72,9 @@ public class SoundMakerScreen extends ScaledScreen {
    private int wy2;
    private float scroll;
    private float scrollTarget;
+   /** Smooth scrolling at the same speed as the rest of Astra, at any frame rate. */
+   private final long[] glideClock = new long[1];
+
    private float contentH;
    private boolean inContent;
    private float[] peaks;
@@ -323,7 +326,7 @@ public class SoundMakerScreen extends ScaledScreen {
       this.mx = mx;
       this.my = my;
       this.hots.clear();
-      this.scroll = this.scroll + (this.scrollTarget - this.scroll) * 0.35F;
+      this.scroll = this.scroll + (this.scrollTarget - this.scroll) * com.astra.gui.Glide.frame(this.glideClock);
       Theme.windowShadow(ctx, this.px, this.py, this.px + this.pw, this.py + this.ph);
       Backgrounds.drawInPanel(ctx, this.px, this.py, this.px + this.pw, this.py + this.ph);
       Theme.window(ctx, this.px, this.py, this.px + this.pw, this.py + this.ph, 28);

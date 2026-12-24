@@ -31,6 +31,15 @@ public final class QuietReload {
    }
 
    public static void drawAt(GuiGraphics ctx, int x2, int y1, float progress) {
+      if (com.astra.gui.lab.Lab.on() && !com.astra.gui.lab.Lab.drawing()) {
+         try {
+            com.astra.gui.StyleLoadingPill.drawLab(ctx, x2, y1, progress);
+            return;
+         } catch (RuntimeException e) {
+            // too early for the new look: the plain card below
+         }
+      }
+
       Font font = Minecraft.getInstance().font;
       String text = Lang.t("Loading styles ...", "Styles laden ...");
       float sc = 0.75F;

@@ -102,6 +102,9 @@ extends ScaledScreen {
     private int clipY2;
     private float scroll;
     private float scrollTarget;
+    /** Smooth scrolling at the same speed as the rest of Astra, at any frame rate. */
+    private final long[] glideClock = new long[1];
+
     private float contentH;
     private int fx;
     private int fy;
@@ -580,7 +583,7 @@ extends ScaledScreen {
         if (this.bakeDirty && this.drag == null && !this.flatDragging && now - this.changedAt > 250L) {
             this.bakePreview();
         }
-        this.scroll += (this.scrollTarget - this.scroll) * 0.35f;
+        this.scroll += (this.scrollTarget - this.scroll) * com.astra.gui.Glide.frame(this.glideClock);
         boolean bl = world = this.minecraft.level != null;
         if (!world) {
             ctx.fill(0, 0, this.vw, this.vh, -536081134);

@@ -592,6 +592,36 @@ public final class Cosmetics {
       c.saveCosmeticsOnly();
    }
 
+   private static long bakeWindow;
+   private static long bakeSpent;
+
+   /**
+    * A card preview's model, or null when this frame already spent its baking time (about 4 ms per frame):
+    * the card fills in a frame later instead of one frame stalling for every new card (first open of a
+    * Wardrobe tab baked a dozen models in one frame, 110-160 ms).
+    */
+   public static Cosmetics.Baked bakedPreviewSoon(Cosmetics.Def def) {
+      Cosmetics.Baked have = PREVIEW.get(def.id());
+      if (have != null || drawing != null) {
+         return have != null ? have : baked(def, true);
+      }
+
+      long now = System.nanoTime();
+      // the budget restarts each rendered frame (FrameProbe counts them): ~4 ms of new bakes per frame
+      if (com.astra.FrameProbe.frameNo != bakeWindow) {
+         bakeWindow = com.astra.FrameProbe.frameNo;
+         bakeSpent = 0L;
+      }
+
+      if (bakeSpent > 4_000_000L) {
+         return null;
+      }
+
+      Cosmetics.Baked b = baked(def, true);
+      bakeSpent += System.nanoTime() - now;
+      return b;
+   }
+
    public static Cosmetics.Baked baked(Cosmetics.Def def, boolean preview) {
       if (drawing != null && !preview) {
          String key = drawing.id() + "|" + def.id() + "|" + colorKey(def);
@@ -874,8 +904,37 @@ public final class Cosmetics {
       } else {
          boolean art = def.groups().stream().anyMatch(gx -> gx.boxes().stream().anyMatch(bx -> bx.mat().art() != null));
          int s = art ? 24 : 4;
-         NativeImage img = new NativeImage(l.texW() * s, l.texH() * s, true);
          Integer dyeTo = color(def);
+         if (art && Minecraft.getInstance().isSameThread()) {
+            // Art pictures are painted 24x finer: up to ~200 ms per cosmetic, which stalled a whole frame each time
+            // a Wardrobe card first showed one. Painted in the background; see-through until it is done.
+            NativeImage none = new NativeImage(1, 1, true);
+            Minecraft.getInstance().getTextureManager().register(tex, Compat.previewTexture("cosmetic " + def.id(), none));
+            WALLS.put(def.id(), List.of());
+            net.minecraft.util.Util.backgroundExecutor().execute(() -> {
+               try {
+                  NativeImage img = new NativeImage(l.texW() * s, l.texH() * s, true);
+                  List<Cosmetics.Walls> walls = new ArrayList<>();
+                  for (Cosmetics.Group g : def.groups()) {
+                     for (Cosmetics.Box b : g.boxes()) {
+                        float[] v = paint(img, l.uv().get(b), b, def.id().hashCode(), s, dyeTo);
+                        if (v != null && v.length > 0) {
+                           walls.add(new Cosmetics.Walls(g.name(), b.mat().glow(), v));
+                        }
+                     }
+                  }
+                  Minecraft.getInstance().execute(() -> {
+                     WALLS.put(def.id(), walls);
+                     Minecraft.getInstance().getTextureManager().register(tex, Compat.previewTexture("cosmetic " + def.id(), img));
+                  });
+               } catch (RuntimeException e) {
+                  com.astra.AstraClient.LOGGER.warn("Cosmetic picture {} failed: {}", def.id(), e.toString());
+               }
+            });
+            return;
+         }
+
+         NativeImage img = new NativeImage(l.texW() * s, l.texH() * s, true);
          List<Cosmetics.Walls> walls = new ArrayList<>();
 
          for (Cosmetics.Group g : def.groups()) {

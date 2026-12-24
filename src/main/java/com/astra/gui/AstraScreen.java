@@ -145,6 +145,8 @@ public class AstraScreen extends AstraBaseScreen {
    private int cfgCodeY;
    private int cfgListY;
    private int cfgRows;
+   /** Profiles page in a short window: tabs beside "Save current setup", tighter gaps, the hint beside "Share codes". */
+   private boolean cfgCompact;
    private int packScroll;
    private String confirmRemove;
    private final List<Object[]> packRows = new ArrayList<>();
@@ -182,6 +184,16 @@ public class AstraScreen extends AstraBaseScreen {
    private final Map<String, Object[]> animFrames = new HashMap<>();
    private List<Cosmetics.Cosmetic> cosList = List.of();
    private int cosScroll;
+   /** Smooth scrolling of the menu's own grids and lists: what is drawn glides after the scroll value. */
+   private final Glide gridGlide = new Glide();
+   private int gridDrawn;
+   private final Glide itGlide = new Glide();
+   private int itDrawn;
+   private final Glide animGlide = new Glide();
+   private int animDrawn;
+   private final Glide cosGlide = new Glide();
+   private int cosDrawn;
+
    private final Map<Integer, int[]> capeFronts = new HashMap<>();
    private final Map<String, Object[]> cardAnims = new HashMap<>();
    private boolean diamond;
@@ -581,7 +593,6 @@ public class AstraScreen extends AstraBaseScreen {
          case ADDON -> addonPage == null ? null : this.panels.computeIfAbsent(Group.ADDON, g -> addonPage.apply(this));
          case CLIENT_KITS -> this.panels.computeIfAbsent(Group.CLIENT_KITS, g -> new ClientKitsPanel(this, this.font));
          case FIGHT_PRESETS -> this.panels.computeIfAbsent(Group.FIGHT_PRESETS, g -> new FightPresetsPanel(this, this.font));
-         case STYLE_CLOUD -> this.panels.computeIfAbsent(Group.STYLE_CLOUD, g -> new StyleCloudPanel(this, this.font));
          case PACK_SKY -> this.panels.computeIfAbsent(Group.PACK_SKY, g -> new PackSkyPanel(this, this.font));
          case MOD_EFFECT_COMBOS -> this.panels.computeIfAbsent(Group.MOD_EFFECT_COMBOS, g -> new EffectCombosPanel(this, this.font));
          case STYLE_COMBOS -> this.panels.computeIfAbsent(Group.STYLE_COMBOS, g -> new StyleCombosPanel(this, this.font));
@@ -795,6 +806,21 @@ public class AstraScreen extends AstraBaseScreen {
       this.openGroup(g);
    }
 
+   /** Gametest: Looks › a style category's card grid (scrolled to the top). */
+   public void showCategoryForTest(Category c) {
+      MenuShell.nav = MenuShell.Nav.LOOKS;
+      this.openGroup(c.group);
+      this.current = c;
+      this.scroll = 0;
+      this.rebuildWidgets();
+   }
+
+   /** Gametest: every scroll position of this screen in one string (did a wheel step move anything?). */
+   public String scrollStateForTest() {
+      return (int)this.scroll + "/" + this.cosScroll + "/" + this.animScroll + "/" + this.itScroll + "/" + MenuShell.scrollStateForTest()
+         + (this.panel() != null ? "/" + this.panel().getClass().getSimpleName() : "");
+   }
+
    /** Gametest: a module's own panel, whatever the rank filter says. */
    public void showPanelForTest(Group g, String module) {
       MenuShell.nav = MenuShell.Nav.MODULES;
@@ -909,6 +935,7 @@ public class AstraScreen extends AstraBaseScreen {
       }
 
       this.scroll = 0.0;
+      this.gridGlide.jump(0);
       this.status = Component.empty();
    }
 
@@ -1346,26 +1373,38 @@ public class AstraScreen extends AstraBaseScreen {
    private void initConfigs(int cx) {
       this.cfgX = cx;
       this.cfgW = this.x1 - 10 - cx;
+      // The normal layout leaves (y1 - 32 - (y0 + 152)) / 19 config rows; with fewer than two, squeeze the top part.
+      this.cfgCompact = (this.y1 - 32 - (this.y0 + 152)) / 19 < 2;
       int tw = Math.min(110, (this.cfgW - 4) / 2);
-      this.buttons.add(new AstraScreen.Btn(communityTab ? AstraScreen.Kind.BUTTON : AstraScreen.Kind.PRIMARY, cx, this.y0 + 36, tw, 16, "My profiles", null, null, () -> {
+      int tabX = cx;
+      int tabY = this.y0 + 36;
+      int tabH = 16;
+      if (this.cfgCompact) {
+         tw = Math.min(80, (this.cfgW - 4) / 4);
+         tabX = cx + this.cfgW - 2 * tw - 4;
+         tabY = this.y0 + 32;
+         tabH = 14;
+      }
+
+      this.buttons.add(new AstraScreen.Btn(communityTab ? AstraScreen.Kind.BUTTON : AstraScreen.Kind.PRIMARY, tabX, tabY, tw, tabH, "My profiles", null, null, () -> {
          communityTab = false;
          this.rebuildWidgets();
       }));
-      this.buttons.add(new AstraScreen.Btn(communityTab ? AstraScreen.Kind.PRIMARY : AstraScreen.Kind.BUTTON, cx + tw + 4, this.y0 + 36, tw, 16, "Community", null, null, () -> {
+      this.buttons.add(new AstraScreen.Btn(communityTab ? AstraScreen.Kind.PRIMARY : AstraScreen.Kind.BUTTON, tabX + tw + 4, tabY, tw, tabH, "Community", null, null, () -> {
          communityTab = true;
          this.rebuildWidgets();
       }));
       if (communityTab) {
          return;
       }
-      int y = this.y0 + 38 + 22;
+      int y = this.cfgCompact ? this.y0 + 35 : this.y0 + 38 + 22;
       this.cfgSaveY = y;
       String statsLabel = "Anonymous player count: " + (Stats.enabled() ? "ON" : "OFF");
       int sbw = this.font.width(statsLabel) + 12;
       this.buttons
          .add(
             new AstraScreen.Btn(
-               AstraScreen.Kind.BUTTON, cx + this.cfgW - sbw, y + 34 - 3, sbw, 13, statsLabel, null, null, () -> Stats.setEnabled(!Stats.enabled())
+               AstraScreen.Kind.BUTTON, cx + this.cfgW - sbw, (this.cfgCompact ? y + 32 : y + 34) - 3, sbw, 13, statsLabel, null, null, () -> Stats.setEnabled(!Stats.enabled())
             )
          );
       this.nameField = new EditBox(this.font, cx + 1, y + 12, this.cfgW - 66, 14, Component.literal("Config name"));
@@ -1375,7 +1414,7 @@ public class AstraScreen extends AstraBaseScreen {
       this.nameField.setHint(Component.literal("Name this setup...").withStyle(ChatFormatting.DARK_GRAY));
       this.addWidget(this.nameField);
       this.buttons.add(new AstraScreen.Btn(AstraScreen.Kind.BUTTON, cx + this.cfgW - 60, y + 11, 60, 16, "Save", null, null, this::saveConfig));
-      this.cfgCodeY = y + 34;
+      this.cfgCodeY = this.cfgCompact ? y + 32 : y + 34;
       int cy = this.cfgCodeY + 11;
       boolean site = !com.astra.Backend.URL.isEmpty();
       int third = site ? (this.cfgW - 8) / 3 : (this.cfgW - 4) / 2;
@@ -1429,9 +1468,11 @@ public class AstraScreen extends AstraBaseScreen {
       }
 
       this.codeField = null;
-      this.cfgListY = this.cfgCodeY + 46;
+      // compact: the hint line under the code buttons moves up beside "Share codes"
+      this.cfgListY = this.cfgCodeY + (this.cfgCompact ? 32 : 46);
       int rowsTop = this.cfgListY + 12;
-      this.cfgRows = Math.max(1, (this.y1 - 32 - rowsTop) / 19);
+      // No forced first row: in a short window it was drawn over the Close / Apply buttons.
+      this.cfgRows = Math.max(0, (this.y1 - 32 - rowsTop) / 19);
       if (Profiles.anyPresetHidden()) {
          String rl = "Restore presets";
          int rw = this.font.width(rl) + 12;
@@ -1494,7 +1535,7 @@ public class AstraScreen extends AstraBaseScreen {
       );
       ctx.drawString(
          this.font,
-         this.font.plainSubstrByWidth("textures, modules & settings", this.cfgW - 6 - this.font.width(Component.literal("Save current setup").withStyle(ChatFormatting.BOLD))),
+         this.font.plainSubstrByWidth("textures, modules & settings", this.cfgW - 6 - this.font.width(Component.literal("Save current setup").withStyle(ChatFormatting.BOLD)) - (this.cfgCompact ? 2 * Math.min(80, (this.cfgW - 4) / 4) + 12 : 0)),
          this.cfgX + 4 + this.font.width(Component.literal("Save current setup").withStyle(ChatFormatting.BOLD)),
          this.cfgSaveY + 1,
          com.astra.MenuTheme.subtext(),
@@ -1504,7 +1545,28 @@ public class AstraScreen extends AstraBaseScreen {
       outline(ctx, this.cfgX - 1, this.cfgSaveY + 11, this.cfgW - 64, 16, this.nameField.isFocused() ? accent(time * 0.2) : com.astra.MenuTheme.cardHover());
       this.nameField.render(ctx, mx, my, delta);
       ctx.drawString(this.font, Component.literal("Share codes").withStyle(ChatFormatting.BOLD), this.cfgX, this.cfgCodeY + 1, -1, true);
-      if (this.lastCode != null) {
+      if (this.cfgCompact) {
+         // beside the label, left of the player-count button
+         int lx = this.cfgX + this.font.width(Component.literal("Share codes").withStyle(ChatFormatting.BOLD)) + 6;
+         int room = this.cfgX + this.cfgW - (this.font.width("Anonymous player count: " + (Stats.enabled() ? "ON" : "OFF")) + 12) - 6 - lx;
+         if (this.lastCode != null) {
+            Component copied = Component.literal("Copied: ")
+               .withStyle(ChatFormatting.GRAY)
+               .append(Component.literal(this.lastCode).setStyle(Style.EMPTY.withColor(accent(time * 0.15) & 16777215)));
+            ctx.drawString(this.font, net.minecraft.locale.Language.getInstance().getVisualOrder(this.font.substrByWidth(copied, Math.max(0, room))), lx, this.cfgCodeY + 1, -1, false);
+         } else {
+            // whole hint or a shorter one, never cut mid-word
+            String hint = "";
+            for (String h : new String[]{"Copy a friend's code, then press Paste", "Paste a friend's code", "Paste a code"}) {
+               if (this.font.width(h) <= room) {
+                  hint = h;
+                  break;
+               }
+            }
+
+            ctx.drawString(this.font, hint, lx, this.cfgCodeY + 1, com.astra.MenuTheme.subtext(), false);
+         }
+      } else if (this.lastCode != null) {
          Component copied = Component.literal("Copied: ")
             .withStyle(ChatFormatting.GRAY)
             .append(Component.literal(this.lastCode).setStyle(Style.EMPTY.withColor(accent(time * 0.15) & 16777215)));
@@ -1558,7 +1620,10 @@ public class AstraScreen extends AstraBaseScreen {
          }
       }
 
-      if (names.size() > this.cfgRows) {
+      if (this.cfgRows == 0 && !names.isEmpty()) {
+         String more = "taller window to list them";
+         ctx.drawString(this.font, more, this.cfgX + this.cfgW - this.font.width(more), this.cfgListY + 1, com.astra.MenuTheme.subtext(), false);
+      } else if (names.size() > this.cfgRows) {
          String more = this.profileScroll + 1 + "-" + Math.min(names.size(), this.profileScroll + this.cfgRows) + " of " + names.size() + "  (scroll)";
          ctx.drawString(this.font, more, this.cfgX + this.cfgW - this.font.width(more), this.cfgListY + 1, com.astra.MenuTheme.subtext(), false);
       }
@@ -2173,6 +2238,8 @@ public class AstraScreen extends AstraBaseScreen {
       this.searchField.setResponder(s -> {
          this.searchText = s;
          this.itScroll = 0;
+         this.itGlide.jump(0);
+
          this.filterItems();
       });
       this.searchField.setHint(Component.literal("Search items... (e.g. sword, apple)").withStyle(ChatFormatting.DARK_GRAY));
@@ -2203,10 +2270,11 @@ public class AstraScreen extends AstraBaseScreen {
 
    private ItemTextures.Entry itemAt(double mx, double my) {
       if (!(mx < this.itX) && !(my < this.itGridY)) {
+         // The same place the items were drawn last frame (they glide when scrolled).
          int col = (int)((mx - this.itX) / 22.0);
-         int row = (int)((my - this.itGridY) / 22.0);
-         if (col < this.itCols && row < this.itRows) {
-            int i = (this.itScroll + row) * this.itCols + col;
+         int row = (int)((my - this.itGridY + this.itDrawn) / 22.0);
+         if (col < this.itCols && my < this.itGridY + this.itRows * 22) {
+            int i = row * this.itCols + col;
             return i < this.itemList.size() ? this.itemList.get(i) : null;
          } else {
             return null;
@@ -2228,18 +2296,22 @@ public class AstraScreen extends AstraBaseScreen {
          + (drawnCount > 0 ? " · " + drawnCount + (anim ? " animated" : (blk ? " with your look" : " drawn by you")) : "")
          + (anim ? " — click one to animate it" : (blk ? " — click one for its looks" : " — click one to draw it"));
       ctx.drawString(this.font, this.font.plainSubstrByWidth(info, this.itW), this.itX, this.itGridY - 12, com.astra.MenuTheme.subtext(), false);
+      // Smooth scrolling: the item rows glide, cut off at the grid's edges.
+      this.itDrawn = this.itGlide.follow(this.itScroll * 22);
       ItemTextures.Entry hovered = this.itemAt(mx, my);
+      int itFirst = this.itDrawn / 22;
+      ctx.enableScissor(this.itX - 2, this.itGridY, this.itX + this.itCols * 22 + 2, this.itGridY + this.itRows * 22);
 
-      for (int r = 0; r < this.itRows; r++) {
+      for (int r = 0; r <= this.itRows; r++) {
          for (int c = 0; c < this.itCols; c++) {
-            int i = (this.itScroll + r) * this.itCols + c;
+            int i = (itFirst + r) * this.itCols + c;
             if (i >= this.itemList.size()) {
                break;
             }
 
             ItemTextures.Entry e = this.itemList.get(i);
             int sx = this.itX + c * 22;
-            int sy = this.itGridY + r * 22;
+            int sy = this.itGridY + (itFirst + r) * 22 - this.itDrawn;
             boolean hover = e == hovered;
             boolean drawn = this.marked(e);
             round(ctx, sx, sy, 20, 20, hover ? com.astra.MenuTheme.cardHover() : com.astra.MenuTheme.card());
@@ -2251,6 +2323,7 @@ public class AstraScreen extends AstraBaseScreen {
          }
       }
 
+      ctx.disableScissor();
       if (this.itemList.isEmpty()) {
          ctx.drawString(
             this.font,
@@ -2268,7 +2341,7 @@ public class AstraScreen extends AstraBaseScreen {
       if (total > this.itRows) {
          int gh = this.itRows * 22 - 2;
          int barH = Math.max(14, gh * this.itRows / total);
-         int barY = this.itGridY + (gh - barH) * this.itScroll / Math.max(1, total - this.itRows);
+         int barY = this.itGridY + (gh - barH) * this.itDrawn / Math.max(1, (total - this.itRows) * 22);
          round(ctx, this.itX + this.itCols * 22 + 2, this.itGridY, 3, gh, com.astra.MenuTheme.card());
          round(ctx, this.itX + this.itCols * 22 + 2, barY, 3, barH, accent(time * 0.2));
       }
@@ -2298,11 +2371,12 @@ public class AstraScreen extends AstraBaseScreen {
 
    private int animAt(double mx, double my) {
       if (!(mx < this.animX) && !(my < this.animY)) {
+         // The same place the cards were drawn last frame (they glide when scrolled).
          int c = (int)((mx - this.animX) / 75.0);
-         int r = (int)((my - this.animY) / 79.0);
-         if (c < this.animCols && r < this.animRows) {
-            if (!((mx - this.animX) % 75.0 >= 70.0) && !((my - this.animY) % 79.0 >= 74.0)) {
-               int i = (this.animScroll + r) * this.animCols + c;
+         int r = (int)((my - this.animY + this.animDrawn) / 79.0);
+         if (c < this.animCols && my < this.animY + this.animRows * 79 - 5) {
+            if (!((mx - this.animX) % 75.0 >= 70.0) && !((my - this.animY + this.animDrawn) % 79.0 >= 74.0)) {
+               int i = r * this.animCols + c;
                return i <= this.animList.size() ? i : -1;
             } else {
                return -1;
@@ -2322,17 +2396,21 @@ public class AstraScreen extends AstraBaseScreen {
          : (this.isOn(Toggle.NO_ANIMATIONS) ? "Off: kept, but not playing" : n + (n == 1 ? " animation" : " animations") + " — click one to change or reset it");
       int room = this.x1 - 10 - this.animX - this.font.width(Toggle.NO_ANIMATIONS.label) - 52;
       ctx.drawString(this.font, this.font.plainSubstrByWidth(head, room), this.animX, this.y0 + 40, com.astra.MenuTheme.subtext(), false);
+      // Smooth scrolling: the card rows glide, cut off at the grid's edges.
+      this.animDrawn = this.animGlide.follow(this.animScroll * 79);
       int hovered = this.animAt(mx, my);
+      int animFirst = this.animDrawn / 79;
+      ctx.enableScissor(this.animX - 2, this.animY - 1, this.animX + this.animCols * 75 + 2, this.animY + this.animRows * 79 - 4);
 
-      for (int r = 0; r < this.animRows; r++) {
+      for (int r = 0; r <= this.animRows; r++) {
          for (int c = 0; c < this.animCols; c++) {
-            int i = (this.animScroll + r) * this.animCols + c;
+            int i = (animFirst + r) * this.animCols + c;
             if (i > n) {
                break;
             }
 
             int x = this.animX + c * 75;
-            int y = this.animY + r * 79;
+            int y = this.animY + (animFirst + r) * 79 - this.animDrawn;
             boolean hov = i == hovered;
             round(ctx, x, y, 70, 74, hov ? com.astra.MenuTheme.cardHover() : com.astra.MenuTheme.card());
             if (i == 0) {
@@ -2383,11 +2461,13 @@ public class AstraScreen extends AstraBaseScreen {
          }
       }
 
+      ctx.disableScissor();
       int total = (n + 1 + this.animCols - 1) / this.animCols;
       if (total > this.animRows) {
          int gh = this.animRows * 79 - 5;
          int barH = Math.max(14, gh * this.animRows / total);
-         int barY = this.animY + (gh - barH) * this.animScroll / Math.max(1, total - this.animRows);
+         int barY = this.animY + (gh - barH) * this.animDrawn / Math.max(1, (total - this.animRows) * 79);
+
          int bx = this.animX + this.animCols * 75;
          round(ctx, bx, this.animY, 3, gh, com.astra.MenuTheme.card());
          round(ctx, bx, barY, 3, barH, accent(time * 0.2));
@@ -2426,7 +2506,7 @@ public class AstraScreen extends AstraBaseScreen {
          Cosmetics.preview = null;
       }
 
-      boolean back = kind.equals("cape") || kind.equals("wings") || kind.equals("back") && com.astra.geo.GeoCosmetics.has(cos)
+      boolean back = kind.equals("cape") || kind.equals("wings") || kind.equals("back") && (com.astra.geo.GeoCosmetics.has(cos) || com.astra.PrestigeCosmetics.has(cos))
          || kind.equals("mini") && cos.data().has("spot") && cos.data().get("spot").getAsString().equals("back");
       boolean aura = kind.equals("aura");
       // Turned a little to the side (you see it in 3D), swaying slowly: the same turn and sway as every
@@ -2441,6 +2521,12 @@ public class AstraScreen extends AstraBaseScreen {
       // Only the cosmetic on its card, not the player wearing it (the big preview on the left shows you with it).
       // An aura is only something around a body, so that one keeps the figure.
       if (!aura && st instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState as && as.skin != null) {
+         // the Mini Me and the player-head pet still wear your skin
+         com.astra.MiniMeFeature.CARD_SKIN.put(as, as.skin);
+         as.headEquipment = net.minecraft.world.item.ItemStack.EMPTY;
+         as.chestEquipment = net.minecraft.world.item.ItemStack.EMPTY;
+         as.legsEquipment = net.minecraft.world.item.ItemStack.EMPTY;
+         as.feetEquipment = net.minecraft.world.item.ItemStack.EMPTY;
          as.skin = new net.minecraft.world.entity.player.PlayerSkin(CLEAR_SKIN, as.skin.cape(), as.skin.elytra(), as.skin.model(), as.skin.secure());
          as.showHat = as.showJacket = as.showLeftPants = as.showRightPants = as.showLeftSleeve = as.showRightSleeve = false;
          as.showExtraEars = false;
@@ -2452,22 +2538,26 @@ public class AstraScreen extends AstraBaseScreen {
       // Pocket Player and the other Mini Me's: close up on the spot where the little you sits.
       String spot = kind.equals("mini") && cos.data().has("spot") ? cos.data().get("spot").getAsString() : "";
       float size = kind.equals("mini") ? switch (spot) {
-         case "pocket", "necklace" -> 46.0F;
-         case "shoulder", "shoulder_r", "head", "hand", "hip", "belt" -> 36.0F;
-         case "back" -> 32.0F;
-         case "float", "hover" -> 26.0F;
-         default -> 20.0F;
+         case "pocket", "necklace" -> 60.0F;
+         case "shoulder", "shoulder_r", "head", "belt" -> 50.0F;
+         // at the side of the body: less close, or the little you hangs off the card's edge
+         case "hand", "hip" -> 38.0F;
+         case "back" -> 42.0F;
+         case "float", "hover" -> 36.0F;
+         default -> 26.0F;
       } : switch (kind) {
-         case "pet" -> 17.0F;
+         case "pet" -> 40.0F;
          case "aura" -> 19.0F;
          case "hat" -> 40.0F;
          case "face" -> 46.0F;
-         case "cape" -> 30.0F;
-         case "back" -> 28.0F;
-         case "wings" -> 21.0F;
+         case "cape" -> 37.0F;
+         case "back" -> 33.0F;
+         case "wings" -> 20.0F;
          case "waist" -> 36.0F;
          default -> 20.0F;
       };
+      // the prestige cosmetics are bigger or smaller than the usual item of their kind: fit them to the card
+      size *= com.astra.PrestigeCosmetics.cardScale(cos);
       float lift = kind.equals("mini") ? switch (spot) {
          case "pocket" -> 0.42F;
          case "necklace" -> 0.48F;
@@ -2479,9 +2569,9 @@ public class AstraScreen extends AstraBaseScreen {
          case "float", "hover" -> 0.8F;
          default -> 0.0F;
       } : switch (kind) {
-         case "hat" -> 0.66F;
-         case "face" -> 0.6F;
-         case "pet" -> 0.5F;
+         case "hat" -> 1.12F;
+         case "face" -> 0.84F;
+         case "pet" -> 0.6F;
          case "cape", "back" -> 0.08F;
          case "wings" -> 0.25F;
          case "waist" -> -0.15F;
@@ -2522,10 +2612,23 @@ public class AstraScreen extends AstraBaseScreen {
 
       round(ctx, x0, y0, x1 - x0, y1 - y0, withAlpha(com.astra.MenuTheme.panel(), 0x90));
       this.previewRect = new int[]{x0, y0, x1, y1};
+      if (com.astra.gui.lab.Lab.on() && !com.astra.gui.lab.Lab.drawing()) {
+         // Glass / Graphite: the same two lines with the new fonts
+         com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+         com.astra.gui.lab.Lab.begin(ctx);
+         LabUi.centered(com.astra.gui.lab.Lab.SEMIBOLD, 7.5F, "You", (x0 + x1) / 2.0F, y0 + 9.0F, d.muted);
+         if (y1 - y0 > 90) {
+            String hint = previewZoom != 1.0F || previewTurn != null ? "Middle click: reset" : "Wheel: zoom  -  drag: turn";
+            LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 6.5F, com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.MEDIUM, 6.5F, hint, x1 - x0 - 4.0F), (x0 + x1) / 2.0F, y1 - 7.0F, com.astra.gui.lab.Lab.fade(d.muted, 0.8F));
+         }
+
+         com.astra.gui.lab.Lab.end();
+      } else {
       ctx.drawCenteredString(this.font, "You", (x0 + x1) / 2, y0 + 4, com.astra.MenuTheme.subtext());
       if (y1 - y0 > 90) {
          String hint = previewZoom != 1.0F || previewTurn != null ? "middle click: reset" : "wheel: zoom \u00b7 drag: turn";
          ctx.drawCenteredString(this.font, this.font.plainSubstrByWidth(hint, x1 - x0 - 4), (x0 + x1) / 2, y1 - 11, 0xFF7A7590);
+      }
       }
       @SuppressWarnings({"unchecked", "rawtypes"})
       net.minecraft.client.renderer.entity.EntityRenderer<net.minecraft.world.entity.Entity, ?> r = (net.minecraft.client.renderer.entity.EntityRenderer)this.minecraft.getEntityRenderDispatcher().getRenderer(player);
@@ -2604,17 +2707,20 @@ public class AstraScreen extends AstraBaseScreen {
       all.removeIf(c -> cosFilter == 1 && !com.astra.Shop.owns(kind, c.id()) || cosFilter == 2 && com.astra.Shop.owns(kind, c.id()));
       all.sort(java.util.Comparator.comparing(c -> !com.astra.Shop.owns(kind, c.id())));
       this.cosList = all;
+      // pictures of the whole page decoded in the background (like the Wardrobe): no decode per card on the render thread
+      Cosmetics.prefetch(all);
       int total = (this.cosList.size() + 1 + this.animCols - 1) / this.animCols;
       this.cosScroll = Math.max(0, Math.min(this.cosScroll, total - this.animRows));
    }
 
    private int cosAt(double mx, double my) {
       if (!(mx < this.animX) && !(my < this.animY)) {
+         // The same place the cards were drawn last frame (they glide when scrolled).
          int c = (int)((mx - this.animX) / 75.0);
-         int r = (int)((my - this.animY) / 79.0);
-         if (c < this.animCols && r < this.animRows) {
-            if (!((mx - this.animX) % 75.0 >= 70.0) && !((my - this.animY) % 79.0 >= 74.0)) {
-               int i = (this.cosScroll + r) * this.animCols + c;
+         int r = (int)((my - this.animY + this.cosDrawn) / 79.0);
+         if (c < this.animCols && my < this.animY + this.animRows * 79 - 5) {
+            if (!((mx - this.animX) % 75.0 >= 70.0) && !((my - this.animY + this.cosDrawn) % 79.0 >= 74.0)) {
+               int i = r * this.animCols + c;
                return i <= this.cosList.size() ? i : -1;
             } else {
                return -1;
@@ -2679,17 +2785,21 @@ public class AstraScreen extends AstraBaseScreen {
          // as tall as the page allows (not just the card rows)
          this.livePreview(ctx, this.previewX, this.animY, this.x1 - 8, Math.max(this.animY + this.animRows * 79 - 5, this.y1 - 34), mx, time);
       }
+      // Smooth scrolling: the card rows glide, cut off at the grid's edges.
+      this.cosDrawn = this.cosGlide.follow(this.cosScroll * 79);
       int hovered = this.cosAt(mx, my);
+      int cosFirst = this.cosDrawn / 79;
+      ctx.enableScissor(this.animX - 2, this.animY - 1, this.animX + this.animCols * 75 + 2, this.animY + this.animRows * 79 - 4);
 
-      for (int r = 0; r < this.animRows; r++) {
+      for (int r = 0; r <= this.animRows; r++) {
          for (int c = 0; c < this.animCols; c++) {
-            int i = (this.cosScroll + r) * this.animCols + c;
+            int i = (cosFirst + r) * this.animCols + c;
             if (i > n) {
                break;
             }
 
             int x = this.animX + c * 75;
-            int y = this.animY + r * 79;
+            int y = this.animY + (cosFirst + r) * 79 - this.cosDrawn;
             Cosmetics.Cosmetic cos = i == 0 ? null : this.cosList.get(i - 1);
             boolean sel = cos == null ? picked == 0 : cos.id() == picked;
             boolean hov = i == hovered;
@@ -2697,10 +2807,11 @@ public class AstraScreen extends AstraBaseScreen {
          }
       }
 
+      ctx.disableScissor();
       if (total > this.animRows) {
          int gh = this.animRows * 79 - 5;
          int barH = Math.max(14, gh * this.animRows / total);
-         int barY = this.animY + (gh - barH) * this.cosScroll / Math.max(1, total - this.animRows);
+         int barY = this.animY + (gh - barH) * this.cosDrawn / Math.max(1, (total - this.animRows) * 79);
          int bx = this.animX + this.animCols * 75;
          round(ctx, bx, this.animY, 3, gh, com.astra.MenuTheme.card());
          round(ctx, bx, barY, 3, barH, accent(time * 0.2));
@@ -2751,11 +2862,54 @@ public class AstraScreen extends AstraBaseScreen {
       return this.status;
    }
 
+   /**
+    * A card's name, centred on cx, at most maxW wide: whole when it fits, else a bit smaller (3/4), and a name that
+    * is still too long ends in "..." and scrolls through while the mouse is on the card.
+    */
+   static void cardName(GuiGraphics ctx, net.minecraft.client.gui.Font font, String name, int cx, int y, int maxW, int color, boolean hov) {
+      int w = font.width(name);
+      if (w <= maxW) {
+         ctx.drawCenteredString(font, name, cx, y, color);
+         return;
+      }
+
+      float k = 0.75F;
+      float room = maxW / k;
+      Gui.push(ctx);
+      if (w <= room) {
+         Gui.translate(ctx, cx - w * k / 2.0F, y + 1.0F);
+         Gui.scale(ctx, k, k);
+         ctx.drawString(font, name, 0, 0, color, true);
+      } else if (hov) {
+         // scroll from the start to the end and back, with a short stop at both ends
+         float over = w - room;
+         float run = over / 22.0F;
+         float cycle = 2.0F * run + 2.4F;
+         float t = (float)(net.minecraft.util.Util.getMillis() % (long)(cycle * 1000.0F)) / 1000.0F;
+         float off = t < 1.2F ? 0.0F : t < 1.2F + run ? (t - 1.2F) * 22.0F : t < 2.4F + run ? over : over - (t - 2.4F - run) * 22.0F;
+         int left = Math.round(cx - maxW / 2.0F);
+         ctx.enableScissor(left, y - 1, left + maxW, y + 9);
+         Gui.translate(ctx, cx - maxW / 2.0F - off * k, y + 1.0F);
+         Gui.scale(ctx, k, k);
+         ctx.drawString(font, name, 0, 0, color, true);
+         Gui.pop(ctx);
+         ctx.disableScissor();
+         return;
+      } else {
+         String cut = font.plainSubstrByWidth(name, (int)room - font.width("...")).stripTrailing() + "...";
+         Gui.translate(ctx, cx - font.width(cut) * k / 2.0F, y + 1.0F);
+         Gui.scale(ctx, k, k);
+         ctx.drawString(font, cut, 0, 0, color, true);
+      }
+
+      Gui.pop(ctx);
+   }
+
    /** One cosmetic card (70 x 74): its picture, name and owned/price line. cos null = the "None" card. */
    void drawCosCard(GuiGraphics ctx, Cosmetics.Cosmetic cos, String kind, int x, int y, boolean sel, boolean hov, double time) {
       com.astra.MenuTheme.shadow(ctx, x, y, 70, 74, 7, 5, hov ? 70 : 45);
       round(ctx, x, y, 70, 74, hov ? com.astra.MenuTheme.cardHover() : com.astra.MenuTheme.card());
-      // The Style Cloud look: a dark blue-black stage with a soft light behind the cosmetic.
+      // A dark blue-black stage with a soft light behind the cosmetic.
       PreviewMotion.stage(ctx, x + 4, y + 3, 62, 44, hov ? 1.0F : 0.0F, sel);
       outline(ctx, x, y, 70, 74, sel ? accent(time * 0.2) : (hov ? withAlpha(com.astra.MenuTheme.accent2(), 176) : com.astra.MenuTheme.cardHover()));
       int cx = x + 35;
@@ -2866,7 +3020,6 @@ public class AstraScreen extends AstraBaseScreen {
       }
 
       String name = cos == null ? "None" : cos.name();
-      ctx.drawCenteredString(this.font, this.font.plainSubstrByWidth(name, 64), cx, y + 49, sel ? -1 : com.astra.MenuTheme.subtext());
       boolean owned = cos == null || com.astra.Shop.owns(kind, cos.id());
       boolean offered = cos == null || com.astra.Shop.inShop(kind, cos.id());
       String sub = sel ? "✔ wearing" : cos == null ? "" : !owned ? (offered ? "\u26c1 " + com.astra.Shop.price(kind, cos.id()) : "not in shop") : "owned";
@@ -2874,6 +3027,13 @@ public class AstraScreen extends AstraBaseScreen {
       if (!owned && this.pendingBuy == cos) {
          sub = "click to buy";
       }
+
+      // Glass / Graphite on the Wardrobe page: name and price are drawn with the new fonts after all cards
+      if (WardrobePage.queueCardText(name, cx, y, sel, sub, subColor, !owned)) {
+         return;
+      }
+
+      cardName(ctx, this.font, name, cx, y + 49, 64, sel ? -1 : com.astra.MenuTheme.subtext(), hov);
 
       ctx.drawCenteredString(this.font, sub, cx, y + 61, subColor);
       if (!owned) {
@@ -3176,6 +3336,7 @@ public class AstraScreen extends AstraBaseScreen {
    public AstraScreen(Screen parent) {
       super(Component.literal("Astra Client"));
       com.astra.AstraStyles.refresh(false);
+      com.astra.CrosshairPresets.refreshIfStale();
       this.parent = parent;
       BlockDrawings.ensureMigrated();
    }
@@ -3254,6 +3415,7 @@ public class AstraScreen extends AstraBaseScreen {
                   this.current = c;
                   lastPiece.put(this.group, c);
                   this.scroll = 0.0;
+                  this.gridGlide.jump(0);
                   if (bar != this.oreBar()) {
                      this.rebuildWidgets();
                   }
@@ -3318,6 +3480,7 @@ public class AstraScreen extends AstraBaseScreen {
          this.styleSearch.setResponder(q -> {
             styleQuery = q;
             this.scroll = 0.0;
+            this.gridGlide.jump(0);
             this.clampScroll();
          });
          this.addRenderableWidget(this.styleSearch);
@@ -3624,16 +3787,6 @@ public class AstraScreen extends AstraBaseScreen {
 
    private List<Variant> currentList() {
       List<Variant> all = this.variants.get(this.current);
-      // the cloud styles for this list that aren't downloaded yet come after the others.
-      List<com.astra.styles.StyleCloud.Style> cloud = this.current == null ? List.of() : com.astra.styles.StyleCloud.missingFor(this.current);
-      if (all != null && !cloud.isEmpty()) {
-         List<Variant> with = new java.util.ArrayList<>(all);
-         for (com.astra.styles.StyleCloud.Style s : cloud) {
-            with.add(new com.astra.styles.StyleCloud.CloudVariant(s));
-         }
-
-         all = with;
-      }
 
       String q = styleQuery.trim().toLowerCase(java.util.Locale.ROOT);
       if (all != null && this.current != null && com.astra.StyleArchive.count(this.current) > 0) {
@@ -4004,10 +4157,7 @@ public class AstraScreen extends AstraBaseScreen {
       String b2 = "Pause background: " + com.astra.MenuTheme.PAUSE_STYLES[com.astra.MenuTheme.pauseStyle];
       int w1 = this.font.width(b1) + 16;
       int w2 = this.font.width(b2) + 16;
-      this.buttons.add(new AstraScreen.Btn(AstraScreen.Kind.BUTTON, this.x1 - 10 - w2 - 4 - w1, this.y0 + 37, w1, 16, b1, null, null, () -> {
-         com.astra.MenuTheme.themedButtons = !com.astra.MenuTheme.themedButtons;
-         com.astra.MenuTheme.save();
-      }));
+      // (themed buttons are always on since 2.2.4: no switch)
       String b3 = "Auto-update: " + (com.astra.AutoUpdate.enabled() ? "On" : "Off");
       int w3 = this.font.width(b3) + 16;
       this.builtUpdateLabel = this.updateLabel();
@@ -4876,11 +5026,13 @@ public class AstraScreen extends AstraBaseScreen {
       Variant hovered = null;
       List<Variant> list = this.currentList();
       ctx.enableScissor(this.gridX - 2, this.gridY - 2, this.gridX + this.gridW + 2, this.gridY + this.gridH + 2);
+      // Smooth scrolling: the cards glide; clicks use the same drawn place (gridDrawn).
+      this.gridDrawn = this.gridGlide.follow((int)this.scroll);
 
       for (int i = 0; i < list.size(); i++) {
          Variant v = list.get(i);
          int x = this.gridX + i % this.cols * 63;
-         int y = this.gridY + i / this.cols * 77 - (int)this.scroll;
+         int y = this.gridY + i / this.cols * 77 - this.gridDrawn;
          if (y + 72 >= this.gridY - 2 && y <= this.gridY + this.gridH + 2) {
             boolean custom = v instanceof Variant.RecolourVariant;
             boolean grad = v instanceof Variant.GuiGradientVariant;
@@ -4917,20 +5069,20 @@ public class AstraScreen extends AstraBaseScreen {
                }
             }
             Variant shown = grad && isSel && Variant.GuiGradientVariant.of(selectedId) != null ? Variant.GuiGradientVariant.of(selectedId) : v;
-            AstraScreen.Preview p = v instanceof Variant.SizeVariant
-               ? null
-               : this.preview(custom ? new Variant.RecolourVariant(this.customCardColour()) : shown);
-            com.astra.styles.StyleCloud.Style cloudStyle = v instanceof com.astra.styles.StyleCloud.CloudVariant cv ? cv.style
-               : v instanceof Variant.PackVariant pv0 && pv0.pack.path() != null && pv0.pack.path().startsWith(com.astra.styles.StyleCloud.looksDir())
-                  ? com.astra.styles.StyleCloud.ofLookFile(pv0.pack.fileName) : null;
-            boolean liveCloud = v instanceof com.astra.styles.StyleCloud.CloudVariant;
-            // Cloud styles that aren't downloaded yet are drawn live from their own textures too (their small file is
-            // read into memory when the card shows); only big ones (skies) keep the server's picture.
-            com.astra.looks.StylePreviews.Kind lookKind = custom || grad || v instanceof Variant.SizeVariant
-                  || liveCloud && !com.astra.styles.StyleCloud.livePreview(cloudStyle)
+            // Sky styles Astra tints itself have no sky files of their own: the live preview found none and showed
+            // "images missing" on every card. Those cards show their tinted picture (SkyTint.preview) instead.
+            boolean tintedSky = this.current == Category.SKY && !v.isVanilla() && !(v instanceof Variant.PackVariant);
+            // The Custom card is drawn live too (in the picked colour), framed like its neighbours: as a flat picture
+            // it showed raw sheets (elytra), a sliver (fire's first frame) or one sprite (hearts).
+            Variant live = custom ? new Variant.RecolourVariant(this.customCardColour()) : v;
+            com.astra.looks.StylePreviews.Kind lookKind = grad || tintedSky || v instanceof Variant.SizeVariant
                ? null
                : com.astra.looks.StylePreviews.of(this.current);
-            net.minecraft.resources.Identifier cloudPic = cloudStyle == null || lookKind != null ? null : com.astra.styles.StyleCloud.preview(cloudStyle);
+            // The finished picture is only made for cards without a live preview (it was made, and uploaded, for
+            // every card before, and never drawn).
+            AstraScreen.Preview p = v instanceof Variant.SizeVariant || lookKind != null || tintedSky
+               ? null
+               : this.preview(custom ? new Variant.RecolourVariant(this.customCardColour()) : shown);
             float cardTime = (float)time + i * 0.37F;
             float cardHover = hover ? 1.0F : 0.0F;
             // The card preview stage every style and cosmetic card shares (docs/previews.md); a live preview
@@ -4938,20 +5090,11 @@ public class AstraScreen extends AstraBaseScreen {
             com.astra.studio.preview.CardPreview.stage(ctx, px - 2, py - 2, 44, 44, cardHover, isSel, com.astra.MenuTheme.accent(), lookKind == null);
             if (lookKind != null) {
                // The live look preview: drawn straight from the style's own textures, animated.
-               com.astra.looks.StylePreviews.draw(ctx, lookKind, com.astra.looks.PreviewTextures.key(this.current, v), px - 2, py - 2, 44, 44,
+               com.astra.looks.StylePreviews.draw(ctx, lookKind, com.astra.looks.PreviewTextures.key(this.current, live), px - 2, py - 2, 44, 44,
                   cardTime, cardHover);
-               if (liveCloud && com.astra.styles.StyleCloud.busy(cloudStyle)) {
-                  ctx.drawCenteredString(this.font, "…", px + 20, py + 16, -1);
-               }
-            } else if (cloudStyle != null && (cloudPic != null || liveCloud)) {
-               // the style's own preview picture for cloud styles, framed like a live preview.
-               if (cloudPic != null) {
-                  com.astra.studio.preview.CardPreview.picture(ctx, cloudPic, 256, 256, px - 2, py - 2, 44, 44, -1, cardTime, cardHover);
-               }
-
-               if (com.astra.styles.StyleCloud.busy(cloudStyle)) {
-                  ctx.drawCenteredString(this.font, "…", px + 20, py + 16, -1);
-               }
+            } else if (tintedSky) {
+               // the vanilla sky card in the style's colours (the flat 48 px tint sample was one plain colour)
+               com.astra.looks.StylePreviews.skyTinted(ctx, com.astra.SkyTint.opFor(custom ? live : v), px - 2, py - 2, 44, 44);
             } else if (this.current == Category.END_CRYSTAL && !custom && !grad
                && ((hover || isSel) ? CrystalPreview.draw(ctx, v, px + 20, py + 18, 40, time + i * 0.7) : CrystalPreview.drawStill(ctx, v, px + 20, py + 18, 40))) {
                // The card under the mouse and the picked one show the real 3D crystal, spinning like
@@ -5021,9 +5164,8 @@ public class AstraScreen extends AstraBaseScreen {
                boolean yours = v instanceof Variant.PackVariant pv && pv.pack.userAdded;
                boolean drawn = v instanceof Variant.DrawnVariant;
                boolean preset = v instanceof CrosshairPresets.PresetVariant;
-               // Style Cloud styles (downloaded or not) look like Astra's own styles.
-               boolean cloudCard = v instanceof com.astra.styles.StyleCloud.CloudVariant
-                  || v instanceof Variant.PackVariant cpv && cpv.pack.path() != null && cpv.pack.path().startsWith(com.astra.styles.StyleCloud.looksDir());
+               // Looks downloaded from the old Style Cloud look like Astra's own styles.
+               boolean cloudCard = v instanceof Variant.PackVariant cpv && cpv.pack.path() != null && cpv.pack.path().startsWith(com.astra.styles.CloudLooks.looksDir());
                String tag = cloudCard ? "STYLE" : isSize
                   ? "SIZE"
                   : (
@@ -5065,7 +5207,7 @@ public class AstraScreen extends AstraBaseScreen {
       int content = this.contentHeight();
       if (content > this.gridH) {
          int barH = Math.max(14, this.gridH * this.gridH / content);
-         int barY = this.gridY + (int)((this.gridH - barH) * (this.scroll / (content - this.gridH)));
+         int barY = this.gridY + (int)((this.gridH - barH) * ((double)this.gridDrawn / (content - this.gridH)));
          round(ctx, this.gridX + this.gridW + 3, this.gridY, 3, this.gridH, com.astra.MenuTheme.card());
          round(ctx, this.gridX + this.gridW + 3, barY, 3, barH, accent(time * 0.2));
       }
@@ -5074,6 +5216,11 @@ public class AstraScreen extends AstraBaseScreen {
    }
 
    private void renderFooter(GuiGraphics ctx, int mx, int my, double time) {
+      if (com.astra.gui.lab.Lab.on() && !com.astra.gui.lab.Lab.drawing()) {
+         this.renderFooterLab(ctx, mx, my);
+         return;
+      }
+
       ctx.fill(this.contentLeft, this.y1 - 28, this.x1 - 6, this.y1 - 27, com.astra.MenuTheme.cardHover());
       String version = FabricLoader.getInstance().getModContainer("astra").map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
       Component credit = Component.literal("by ")
@@ -5114,6 +5261,46 @@ public class AstraScreen extends AstraBaseScreen {
       }
    }
 
+   /** Glass / Graphite: the footer line, "by Astra" (or the status) and its buttons with the new fonts. */
+   private void renderFooterLab(GuiGraphics ctx, int mx, int my) {
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      com.astra.gui.lab.Lab.begin(ctx);
+      com.astra.gui.lab.Lab.rect(this.contentLeft, this.y1 - 28, this.x1 - 6 - this.contentLeft, 1.0F, 0.5F, d.windowLine);
+      int firstButton = this.buttons.stream().filter(bx -> bx.y == this.y1 - 23).mapToInt(AstraScreen.Btn::x).min().orElse(this.x1);
+      float room = firstButton - 6 - this.contentLeft;
+      float cy = this.y1 - 13.0F;
+      String st = this.status.getString();
+      int n = this.unsavedChanges();
+      if (room > 30.0F) {
+         if (!st.isEmpty()) {
+            net.minecraft.network.chat.TextColor tc = this.status.getStyle().getColor();
+            int col = tc == null ? d.text : 0xFF000000 | tc.getValue();
+            com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.5F, com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.MEDIUM, 7.5F, PanelBase.labText(st), room), this.contentLeft, cy, col);
+         } else if (n > 0) {
+            com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.SEMIBOLD, 7.5F, n + " change" + (n == 1 ? "" : "s") + " not applied yet", this.contentLeft, cy, 0xFFFFC857);
+         } else {
+            String version = FabricLoader.getInstance().getModContainer("astra").map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
+            float x = this.contentLeft;
+            com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.5F, "by", x, cy, d.muted);
+            x += com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.MEDIUM, 7.5F, "by ");
+            com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.BOLD, 7.5F, "Astra", x, cy, d.accent);
+            x += com.astra.gui.lab.Lab.width(com.astra.gui.lab.Lab.BOLD, 7.5F, "Astra ");
+            com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.5F, "v" + version, x + 2.0F, cy, com.astra.gui.lab.Lab.fade(d.muted, 0.7F));
+         }
+      }
+
+      for (AstraScreen.Btn b : this.buttons) {
+         if (b.kind == AstraScreen.Kind.BUTTON || b.kind == AstraScreen.Kind.PRIMARY) {
+            boolean primary = b.kind == AstraScreen.Kind.PRIMARY;
+            String label = primary && b.label.equals("\u2714 Apply") && justApplied() ? "Applied" : primary && b.label.equals("\u2714 Apply") && n > 0 ? "Apply (" + n + ")" : PanelBase.labText(b.label);
+            com.astra.gui.lab.Icon icon = b.label.startsWith("\u2714") ? com.astra.gui.lab.Icon.CHECK : null;
+            LabUi.button("footer:" + b.label, label, icon, b.x, b.y, b.w, b.h, mx, my, primary);
+         }
+      }
+
+      com.astra.gui.lab.Lab.end();
+   }
+
    @Override
    protected boolean onClick(AstraBaseScreen.Ptr click, boolean doubled) {
       if (this.overPreview(click.x(), click.y())) {
@@ -5133,7 +5320,7 @@ public class AstraScreen extends AstraBaseScreen {
          && click.x() >= this.gridX && click.x() < this.gridX + this.gridW && click.y() >= this.gridY && click.y() <= this.gridY + this.gridH) {
          // Archive: right-click a style card to hide it (or show it again)
          int col = (int)((click.x() - this.gridX) / 63.0);
-         int row = (int)((click.y() - this.gridY + this.scroll) / 77.0);
+         int row = (int)((click.y() - this.gridY + this.gridDrawn) / 77.0);
          int idx = row * this.cols + col;
          List<Variant> list = this.currentList();
          if (col < this.cols && idx >= 0 && idx < list.size() && com.astra.StyleArchive.canArchive(list.get(idx))) {
@@ -5249,6 +5436,8 @@ public class AstraScreen extends AstraBaseScreen {
             this.playClick();
             cosFilter = (cosFilter + 1) % 3;
             this.cosScroll = 0;
+            this.cosGlide.jump(0);
+
             this.rebuildWidgets();
             return true;
          }
@@ -5296,37 +5485,13 @@ public class AstraScreen extends AstraBaseScreen {
 
          if (!this.group.isPanel() && mx >= this.gridX && mx < this.gridX + this.gridW && my >= this.gridY && my <= this.gridY + this.gridH) {
             int col = (int)((mx - this.gridX) / 63.0);
-            int row = (int)((my - this.gridY + this.scroll) / 77.0);
+            int row = (int)((my - this.gridY + this.gridDrawn) / 77.0);
             int inX = (int)((mx - this.gridX) % 63.0);
-            int inY = (int)((my - this.gridY + this.scroll) % 77.0);
+            int inY = (int)((my - this.gridY + this.gridDrawn) % 77.0);
             int idx = row * this.cols + col;
             List<Variant> list = this.currentList();
             if (col < this.cols && inX < 58 && inY < 72 && idx < list.size()) {
                Variant picked = list.get(idx);
-               if (picked instanceof com.astra.styles.StyleCloud.CloudVariant cv) {
-                  // Download it; then it is a normal style in this list and gets picked.
-                  Category cat = this.current;
-                  this.playClick();
-                  this.status = Component.literal("Downloading " + cv.name + "…");
-                  com.astra.styles.StyleCloud.downloadLook(cv.style, ok -> {
-                     if (!ok) {
-                        this.status = Component.literal("Couldn't download " + cv.name);
-                        return;
-                     }
-
-                     this.variants = VariantRegistry.reloadNow();
-                     String id = "pack:" + com.astra.styles.StyleCloud.lookFile(cv.style);
-                     List<Variant> now = this.variants.get(cat);
-                     if (now != null && now.stream().anyMatch(x -> x.id.equals(id))) {
-                        this.pending.put(cat, id);
-                        this.status = Component.literal(cv.name + " is ready, press Apply");
-                     } else {
-                        this.status = Component.literal(cv.name + " has no textures for this list");
-                     }
-                  });
-                  return true;
-               }
-
                if (!(picked instanceof Variant.RecolourVariant)) {
                   this.pending.put(this.current, picked.id);
                   if (this.current == Category.END_CRYSTAL && com.astra.AutoMatch.on() && com.astra.StyleArchive.canArchive(picked)) {
@@ -5344,7 +5509,7 @@ public class AstraScreen extends AstraBaseScreen {
                this.pending.put(this.current, (new Variant.RecolourVariant(c)).id);
                this.customPreviews.put(this.current, c);
                int cardX = this.gridX + col * 63;
-               int cardY = this.gridY + row * 77 - (int)this.scroll;
+               int cardY = this.gridY + row * 77 - this.gridDrawn;
                Category forCat = this.current;
                this.colourPopup = new ColourPopup("Custom colour", c, cardX + 58 + 4, cardY, this.gridX, this.x1 - 8, this.gridY, this.y1 - 30, chosen -> {
                   if (this.current == forCat) {
@@ -5372,6 +5537,12 @@ public class AstraScreen extends AstraBaseScreen {
 
    @Override
    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+      if (this.shell != null && MenuShell.overLookTabs(mouseX, mouseY)) {
+         // Looks tab row: the wheel moves the tabs sideways, the page below stays where it is.
+         MenuShell.scrollLookTabs(horizontal, vertical);
+         return true;
+      }
+
       if (this.overPreview(mouseX, mouseY)) {
          this.previewInputForTest(vertical, 0.0);
          return true;
@@ -5506,7 +5677,9 @@ public class AstraScreen extends AstraBaseScreen {
          NativeImage img = null;
          if (cat == Category.GLINT) {
             Variant.legacyGlint = legacy;
+            long t0 = System.nanoTime();
             NativeImage raw = rawGlint(v);
+            com.astra.PreviewStats.sync(System.nanoTime() - t0);
             if (raw != null) {
                // Moving glint over the armour: redrawn while the card is on screen.
                PreviewImages.GlintAnim anim = new PreviewImages.GlintAnim(raw);
@@ -5519,6 +5692,7 @@ public class AstraScreen extends AstraBaseScreen {
             Future<NativeImage> f = MAKING.get(key);
             if (f == null) {
                MAKING.put(key, PREVIEW_THREAD.submit(() -> makePreview(cat, v, low)));
+               com.astra.PreviewStats.asked("astra", key);
                return LOADING;
             }
 
@@ -5549,6 +5723,11 @@ public class AstraScreen extends AstraBaseScreen {
          }
 
          PREVIEWS.put(key, result);
+         if (result != null) {
+            com.astra.PreviewStats.ready("astra", key);
+         } else {
+            com.astra.PreviewStats.missing("astra", key);
+         }
          return result;
       } else {
          return done;

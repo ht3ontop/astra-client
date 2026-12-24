@@ -108,6 +108,14 @@ public final class KillEffects {
       }
    }
 
+   /** A player kill known only by where it happened (duel servers' chat lines). */
+   public static void onKill(net.minecraft.world.phys.Vec3 at, float height) {
+      if (active()) {
+         run++;
+         play(pick(true), at.x, at.y, at.z, height, 0);
+      }
+   }
+
    static String pick(boolean player) {
       ModConfig c = ModConfig.get();
       String id = c.killEffect;
@@ -270,7 +278,7 @@ public final class KillEffects {
                break;
             case "blood":
                for (int i = 0; i < 70; i++) {
-                  level.addParticle(
+                  com.astra.FxParticles.spawn(
                      new DustParticleOptions(r.nextBoolean() ? 11534336 : 7340032, 1.2F + r.nextFloat()),
                      x + gauss(r, 0.3),
                      mid + gauss(r, 0.5),
@@ -282,7 +290,7 @@ public final class KillEffects {
                }
 
                for (int i = 0; i < 18; i++) {
-                  level.addParticle(ParticleTypes.DAMAGE_INDICATOR, x, mid, z, gauss(r, 0.3), 0.2, gauss(r, 0.3));
+                  com.astra.FxParticles.spawn(ParticleTypes.DAMAGE_INDICATOR, x, mid, z, gauss(r, 0.3), 0.2, gauss(r, 0.3));
                }
 
                sound(level, x, y, z, SoundEvents.PLAYER_HURT, vol, 0.7F);
@@ -290,26 +298,26 @@ public final class KillEffects {
             case "flames":
                for (int i = 0; i < 60; i++) {
                   double h = r.nextDouble() * 3.0;
-                  level.addParticle(ParticleTypes.FLAME, x + gauss(r, 0.25), y + h, z + gauss(r, 0.25), 0.0, 0.05 + r.nextDouble() * 0.1, 0.0);
+                  com.astra.FxParticles.spawn(ParticleTypes.FLAME, x + gauss(r, 0.25), y + h, z + gauss(r, 0.25), 0.0, 0.05 + r.nextDouble() * 0.1, 0.0);
                }
 
                for (int i = 0; i < 12; i++) {
-                  level.addParticle(ParticleTypes.LAVA, x, y + 0.5, z, 0.0, 0.0, 0.0);
+                  com.astra.FxParticles.spawn(ParticleTypes.LAVA, x, y + 0.5, z, 0.0, 0.0, 0.0);
                }
 
                sound(level, x, y, z, SoundEvents.BLAZE_SHOOT, vol, 0.8F);
                break;
             case "souls":
                for (int i = 0; i < 40; i++) {
-                  level.addParticle(ParticleTypes.SOUL, x + gauss(r, 0.4), y + r.nextDouble() * height, z + gauss(r, 0.4), 0.0, 0.04, 0.0);
-                  level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, x + gauss(r, 0.3), y + r.nextDouble() * 0.5, z + gauss(r, 0.3), 0.0, 0.03, 0.0);
+                  com.astra.FxParticles.spawn(ParticleTypes.SOUL, x + gauss(r, 0.4), y + r.nextDouble() * height, z + gauss(r, 0.4), 0.0, 0.04, 0.0);
+                  com.astra.FxParticles.spawn(ParticleTypes.SOUL_FIRE_FLAME, x + gauss(r, 0.3), y + r.nextDouble() * 0.5, z + gauss(r, 0.3), 0.0, 0.03, 0.0);
                }
 
                sound(level, x, y, z, (SoundEvent)SoundEvents.SOUL_ESCAPE.value(), vol * 1.5F, 0.9F);
                break;
             case "hearts":
                for (int i = 0; i < 20; i++) {
-                  level.addParticle(ParticleTypes.HEART, x + gauss(r, 0.5), mid + r.nextDouble(), z + gauss(r, 0.5), 0.0, 0.1, 0.0);
+                  com.astra.FxParticles.spawn(ParticleTypes.HEART, x + gauss(r, 0.5), mid + r.nextDouble(), z + gauss(r, 0.5), 0.0, 0.1, 0.0);
                }
 
                sound(level, x, y, z, SoundEvents.PLAYER_LEVELUP, vol * 0.6F, 1.6F);
@@ -320,7 +328,7 @@ public final class KillEffects {
                sound(level, x, y, z, SoundEvents.ENDERMAN_TELEPORT, vol, 0.8F);
                break;
             case "explosion":
-               level.addParticle(ParticleTypes.EXPLOSION_EMITTER, x, mid, z, 0.0, 0.0, 0.0);
+               com.astra.FxParticles.explosion(x, mid, z);
                sound(level, x, y, z, (SoundEvent)SoundEvents.GENERIC_EXPLODE.value(), vol * 0.7F, 1.0F);
                break;
             case "shockwave":
@@ -402,7 +410,7 @@ public final class KillEffects {
                burst(level, r, ParticleTypes.SNOWFLAKE, x, mid, z, 70, 0.5);
 
                for (int i = 0; i < 40; i++) {
-                  level.addParticle(
+                  com.astra.FxParticles.spawn(
                      new DustParticleOptions(r.nextBoolean() ? 14546943 : 9427199, 1.0F + r.nextFloat()),
                      x + gauss(r, 0.5),
                      y + r.nextDouble() * height,
@@ -414,7 +422,7 @@ public final class KillEffects {
                }
 
                for (int i = 0; i < 24; i++) {
-                  level.addParticle(ParticleTypes.ITEM_SNOWBALL, x, mid, z, gauss(r, 0.4), 0.15 + r.nextDouble() * 0.2, gauss(r, 0.4));
+                  com.astra.FxParticles.spawn(ParticleTypes.ITEM_SNOWBALL, x, mid, z, gauss(r, 0.4), 0.15 + r.nextDouble() * 0.2, gauss(r, 0.4));
                }
 
                sound(level, x, y, z, SoundEvents.GLASS_BREAK, vol, 1.6F);
@@ -422,7 +430,7 @@ public final class KillEffects {
                break;
             case "smoke":
                for (int i = 0; i < 45; i++) {
-                  level.addParticle(
+                  com.astra.FxParticles.spawn(
                      ParticleTypes.CAMPFIRE_COSY_SMOKE,
                      x + gauss(r, 0.6),
                      y + r.nextDouble() * height,
@@ -439,13 +447,13 @@ public final class KillEffects {
                break;
             case "sculk":
                for (int i = 0; i < 30; i++) {
-                  level.addParticle(
+                  com.astra.FxParticles.spawn(
                      ParticleTypes.SCULK_SOUL, x + gauss(r, 0.4), y + r.nextDouble() * height, z + gauss(r, 0.4), 0.0, 0.05 + r.nextDouble() * 0.04, 0.0
                   );
                }
 
                for (int i = 0; i < 50; i++) {
-                  level.addParticle(ParticleTypes.SCULK_CHARGE_POP, x + gauss(r, 0.7), y + 0.1 + r.nextDouble() * 0.4, z + gauss(r, 0.7), 0.0, 0.02, 0.0);
+                  com.astra.FxParticles.spawn(ParticleTypes.SCULK_CHARGE_POP, x + gauss(r, 0.7), y + 0.1 + r.nextDouble() * 0.4, z + gauss(r, 0.7), 0.0, 0.02, 0.0);
                }
 
                sound(level, x, y, z, SoundEvents.SCULK_CATALYST_BLOOM, vol * 1.6F, 0.9F);
@@ -453,11 +461,11 @@ public final class KillEffects {
                break;
             case "petals":
                for (int i = 0; i < 90; i++) {
-                  level.addParticle(ParticleTypes.CHERRY_LEAVES, x + gauss(r, 1.2), y + height + r.nextDouble() * 1.6, z + gauss(r, 1.2), 0.0, 0.0, 0.0);
+                  com.astra.FxParticles.spawn(ParticleTypes.CHERRY_LEAVES, x + gauss(r, 1.2), y + height + r.nextDouble() * 1.6, z + gauss(r, 1.2), 0.0, 0.0, 0.0);
                }
 
                for (int i = 0; i < 30; i++) {
-                  level.addParticle(
+                  com.astra.FxParticles.spawn(
                      new DustParticleOptions(r.nextBoolean() ? 16758745 : 16770032, 1.2F),
                      x + gauss(r, 0.5),
                      y + r.nextDouble() * height,
@@ -546,7 +554,7 @@ public final class KillEffects {
                later(r, x, y, z, SoundEvents.LAVA_AMBIENT, vol, 1.0F, 10);
 
                for (int i = 0; i < 25; i++) {
-                  level.addParticle(ParticleTypes.LAVA, x + gauss(r, 1.2), y + 0.1, z + gauss(r, 1.2), 0.0, 0.0, 0.0);
+                  com.astra.FxParticles.spawn(ParticleTypes.LAVA, x + gauss(r, 1.2), y + 0.1, z + gauss(r, 1.2), 0.0, 0.0, 0.0);
                }
                break;
             case "heartbreak":
@@ -589,8 +597,8 @@ public final class KillEffects {
                for (int i = 0; i < 48; i++) {
                   double a = i / 48.0 * Math.PI * 2.0;
                   int col = i % 2 == 0 ? 11032055 : 16736181;
-                  level.addParticle(new DustParticleOptions(col, 1.6F), x + Math.cos(a) * 0.9, y + 0.1, z + Math.sin(a) * 0.9, 0.0, 0.0, 0.0);
-                  level.addParticle(ParticleTypes.END_ROD, x + Math.cos(a) * 0.5, y + 0.2, z + Math.sin(a) * 0.5, Math.cos(a) * 0.05, 0.12, Math.sin(a) * 0.05);
+                  com.astra.FxParticles.spawn(new DustParticleOptions(col, 1.6F), x + Math.cos(a) * 0.9, y + 0.1, z + Math.sin(a) * 0.9, 0.0, 0.0, 0.0);
+                  com.astra.FxParticles.spawn(ParticleTypes.END_ROD, x + Math.cos(a) * 0.5, y + 0.2, z + Math.sin(a) * 0.5, Math.cos(a) * 0.05, 0.12, Math.sin(a) * 0.05);
                }
 
                fireworks(level, x, mid + 1.2, z, new FireworkExplosion(Shape.STAR, IntList.of(11032055, 16736181), IntList.of(16777215), false, true));
@@ -606,7 +614,7 @@ public final class KillEffects {
 
    private static void burst(ClientLevel level, RandomSource r, ParticleOptions p, double x, double y, double z, int n, double speed) {
       for (int i = 0; i < n; i++) {
-         level.addParticle(p, x, y, z, gauss(r, speed), gauss(r, speed) + speed * 0.5, gauss(r, speed));
+         com.astra.FxParticles.spawn(p, x, y, z, gauss(r, speed), gauss(r, speed) + speed * 0.5, gauss(r, speed));
       }
    }
 

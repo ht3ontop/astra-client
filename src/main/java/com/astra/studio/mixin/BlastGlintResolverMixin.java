@@ -20,8 +20,17 @@ public abstract class BlastGlintResolverMixin {
    )
    private void astra$markBlast(ItemStackRenderState output, ItemStack stack, ItemDisplayContext context, Level level, ItemOwner owner, int seed, CallbackInfo ci) {
       int kind = BlastGlint.kind(stack);
+      BlastGlint.resolving = kind;
       if (kind != 0) {
          ((BlastGlint.Marked)output).astra$setGlintKind(kind);
       }
+   }
+
+   @Inject(
+      method = {"appendItemLayers"},
+      at = {@At("RETURN")}
+   )
+   private void astra$markDone(ItemStackRenderState output, ItemStack stack, ItemDisplayContext context, Level level, ItemOwner owner, int seed, CallbackInfo ci) {
+      BlastGlint.resolving = 0;
    }
 }

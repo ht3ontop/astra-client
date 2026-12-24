@@ -29,6 +29,12 @@ public final class Lab {
 
    /** Glass or Graphite is picked (Classic is the old menu). */
    public static boolean on() {
+      //#if MC >= 26.3
+      //$$ // Before the first resource load our shader doesn't exist yet on 26.3: draw the classic way until then.
+      //$$ if (!Canvas.compiled()) {
+      //$$    return false;
+      //$$ }
+      //#endif
       return MenuTheme.lab();
    }
 
@@ -121,8 +127,23 @@ public final class Lab {
       c.logo(cx * gs, cy * gs, Math.max(8, Math.round(size * gs)), color);
    }
 
+   private static String facesFont;
+   private static final Atlas.Face[] FACES = new Atlas.Face[WEIGHTS.length];
+
+   /** The font file for a weight, remembered (this ran for every piece of text, building a string each time). */
    private static Atlas.Face face(int weight) {
-      return Atlas.Face.load(d().font + WEIGHTS[weight]);
+      String font = d().font;
+      if (!font.equals(facesFont)) {
+         java.util.Arrays.fill(FACES, null);
+         facesFont = font;
+      }
+
+      Atlas.Face f = FACES[weight];
+      if (f == null) {
+         FACES[weight] = f = Atlas.Face.load(font + WEIGHTS[weight]);
+      }
+
+      return f;
    }
 
    /** Text with its capitals centred on cy. Returns the x after the text. */

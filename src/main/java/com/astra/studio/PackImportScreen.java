@@ -50,6 +50,9 @@ public class PackImportScreen extends ScaledScreen {
    private int by2;
    private float leftScroll;
    private float rightScroll;
+   private final com.astra.gui.Glide leftGlide = new com.astra.gui.Glide();
+   private final com.astra.gui.Glide rightGlide = new com.astra.gui.Glide();
+
    private int leftContent;
    private int rightContent;
    private int listY1;
@@ -123,7 +126,9 @@ public class PackImportScreen extends ScaledScreen {
       this.found = List.of();
       this.chosen.clear();
       this.leftScroll = 0.0F;
+      this.leftGlide.jump(0);
       Thread t = new Thread(() -> {
+
          String error = null;
 
          List<PackImporter.Found> result;
@@ -327,9 +332,11 @@ public class PackImportScreen extends ScaledScreen {
          );
       } else {
          ctx.enableScissor(this.lx1, this.listY1, this.lx2, this.by2);
+         // Smooth scrolling: the rows glide (the click areas are made from the same drawn place).
+         int leftDrawn = this.leftGlide.follow(Math.round(this.leftScroll));
 
          for (int i = 0; i < this.zips.size(); i++) {
-            int y = this.listY1 + i * 18 - Math.round(this.leftScroll);
+            int y = this.listY1 + i * 18 - leftDrawn;
             if (y + 16 >= this.listY1 && y <= this.by2) {
                Path zip = this.zips.get(i);
                boolean hover = inside(mx, my, this.lx1, Math.max(y, this.listY1), this.lx2, Math.min(y + 16, this.by2));
@@ -346,7 +353,7 @@ public class PackImportScreen extends ScaledScreen {
          }
 
          ctx.disableScissor();
-         this.scrollbar(ctx, this.lx2 - 3, this.listY1, this.by2, this.leftScroll, this.leftContent, mx, my);
+         this.scrollbar(ctx, this.lx2 - 3, this.listY1, this.by2, leftDrawn, this.leftContent, mx, my);
       }
    }
 
@@ -406,12 +413,14 @@ public class PackImportScreen extends ScaledScreen {
       this.leftContent = rows * 18;
       this.leftScroll = clamp(this.leftScroll, this.leftContent - listH);
       ctx.enableScissor(this.lx1, this.listY1, this.lx2, listY2);
+      // Smooth scrolling: the rows glide (the click areas are made from the same drawn place).
+      int leftDrawn = this.leftGlide.follow(Math.round(this.leftScroll));
 
       for (int i = 0; i < this.found.size(); i++) {
          PackImporter.Found f = this.found.get(i);
          int x1 = this.lx1 + i % 2 * (half + 4);
          int x2 = x1 + half - (i % 2 == 1 ? 5 : 0);
-         int y = this.listY1 + i / 2 * 18 - Math.round(this.leftScroll);
+         int y = this.listY1 + i / 2 * 18 - leftDrawn;
          if (y + 16 >= this.listY1 && y <= listY2) {
             boolean on = this.chosen.contains(f.category());
             boolean hover = inside(mx, my, x1, Math.max(y, this.listY1), x2, Math.min(y + 16, listY2));
@@ -440,7 +449,7 @@ public class PackImportScreen extends ScaledScreen {
       }
 
       ctx.disableScissor();
-      this.scrollbar(ctx, this.lx2 - 3, this.listY1, listY2, this.leftScroll, this.leftContent, mx, my);
+      this.scrollbar(ctx, this.lx2 - 3, this.listY1, listY2, leftDrawn, this.leftContent, mx, my);
       int count = this.chosen.size();
       String label = count == 0
          ? Lang.t("Tick at least one", "Mindestens eins ankreuzen")
@@ -483,10 +492,12 @@ public class PackImportScreen extends ScaledScreen {
          }
       } else {
          ctx.enableScissor(this.rx1, y1, this.rx2, this.by2);
+         // Smooth scrolling: the rows glide (the click areas are made from the same drawn place).
+         int rightDrawn = this.rightGlide.follow(Math.round(this.rightScroll));
 
          for (int i = 0; i < list.size(); i++) {
             PackImporter.Imported imp = list.get(i);
-            int y = y1 + i * 20 - Math.round(this.rightScroll);
+            int y = y1 + i * 20 - rightDrawn;
             if (y + 16 >= y1 && y <= this.by2) {
                boolean hover = inside(mx, my, this.rx1, Math.max(y, y1), this.rx2, Math.min(y + 16 + 2, this.by2));
                Theme.round(ctx, this.rx1, y, this.rx2 - 5, y + 16 + 2, hover ? Theme.CARD_HOVER : Theme.CARD);
@@ -536,7 +547,7 @@ public class PackImportScreen extends ScaledScreen {
          }
 
          ctx.disableScissor();
-         this.scrollbar(ctx, this.rx2 - 3, y1, this.by2, this.rightScroll, this.rightContent, mx, my);
+         this.scrollbar(ctx, this.rx2 - 3, y1, this.by2, rightDrawn, this.rightContent, mx, my);
       }
    }
 

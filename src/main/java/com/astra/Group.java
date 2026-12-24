@@ -100,6 +100,7 @@ public enum Group {
    MOD_FREELOOK("Freelook", () -> Items.SPYGLASS),
    MOD_LOOT_BEAMS("Loot Beams", () -> Items.BEACON),
    MOD_SATURATION("Color Saturation", () -> Items.RED_DYE),
+   MOD_SILVER_MOMENT("Silver Moment", () -> Items.IRON_INGOT),
    MOD_NUM_ENCHANTS("Numerical Enchantments", () -> Items.ENCHANTED_BOOK),
    MOD_MOUNT_OPACITY("Mount Opacity", () -> Items.SADDLE),
    MOD_DARK_GRAPH("Dark Graph", () -> Items.BLACK_DYE),
@@ -114,7 +115,6 @@ public enum Group {
    MOD_EFFECT_BARS("Status Effect Bars", () -> Items.POTION),
    MOD_SKIN_LAYERS("3D Skin Layers", () -> Items.PLAYER_HEAD),
    MOD_DYN_LIGHTS("Dynamic Lights", () -> Items.TORCH),
-   MOD_TARGET_HUD("Target HUD", () -> Items.TARGET),
    MOD_COMBO("Combo Counter", () -> Items.BLAZE_POWDER),
    MOD_COOLDOWN_HUD("Cooldown HUD", () -> Items.CLOCK),
    MOD_LOW_HEALTH("Low Health Warning", () -> Items.REDSTONE),
@@ -123,7 +123,6 @@ public enum Group {
    MOD_TOOLTIP_SCROLL("Tooltip Scroll", () -> Items.PAPER),
    MOD_CURSOR_CENTER("Cursor Center Fix", () -> Items.COMPASS),
    PACK_SKY("Pack Skies", () -> Items.SPYGLASS),
-   STYLE_CLOUD("Style Cloud", () -> Items.NAUTILUS_SHELL),
    FIGHT_PRESETS("Fight Presets", () -> Items.DIAMOND_SWORD),
    EFFECTS_HITBOXES("Hitboxes", () -> Items.ARMOR_STAND),
    HITBOX_ENTITIES("Hitboxes › Each entity", () -> Items.ARMOR_STAND),
@@ -238,6 +237,8 @@ public enum Group {
    MOD_DEATH_FX("Death Effects", () -> Items.SKELETON_SKULL),
    MOD_SMOOTH_HOTBAR("Smooth Hotbar", () -> Items.CHEST),
    MOD_TRIM_GLOW("Trim Glow", () -> Items.SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE),
+   MOD_CRYSTAL_3D("3D Crystals", () -> Items.END_CRYSTAL),
+   MOD_ARMOR_GLINT("Armor Glint", () -> Items.DIAMOND_CHESTPLATE),
    MOD_ITEM_SHADOWS("Item Shadows", () -> Items.BLACK_DYE),
    /** A settings page of an add-on (com.astra.api.Addons): its title and icon are set when it opens. */
    ADDON("Add-on", () -> Items.BOOK);
@@ -253,7 +254,7 @@ public enum Group {
 
    public boolean isPanel() {
       return this == CONFIGS || this == MY_PACKS || this == ITEMS || this == ANIMATIONS || this == BLOCKS || this.isEffects() || this.cosmeticKind() != null
-         || this == THEME || this == VIP || this == SPOTIFY || this == SOUNDS || this == PHOTO || this == FRIENDS || this == ACCOUNT || this == GROUPS || this == EMOTES || this == SKIN || this == DEBUG || this == CLIENT_KITS || this == ADDON || this == PACK_SKY || this == STYLE_CLOUD || this == STYLE_COMBOS || this == MOD_EFFECT_COMBOS || this == CUSTOM_LOOK || this == FIGHT_PRESETS || this == CREATOR_CODE || this == MOD_AUTO_TEXT || this == MOD_COMMAND_KEYS || this == MOD_MUSIC || this == MOD_BROWSER || this == MOD_WAYPOINTS || this == MOD_WATCH || this == MOD_DROP_GUARD || this == MOD_HOLO || this == MOD_TRAILS || this == HITBOX_ENTITIES || this.studio();
+         || this == THEME || this == VIP || this == SPOTIFY || this == SOUNDS || this == PHOTO || this == FRIENDS || this == ACCOUNT || this == GROUPS || this == EMOTES || this == SKIN || this == DEBUG || this == CLIENT_KITS || this == ADDON || this == PACK_SKY || this == STYLE_COMBOS || this == MOD_EFFECT_COMBOS || this == CUSTOM_LOOK || this == FIGHT_PRESETS || this == CREATOR_CODE || this == MOD_AUTO_TEXT || this == MOD_COMMAND_KEYS || this == MOD_MUSIC || this == MOD_BROWSER || this == MOD_WAYPOINTS || this == MOD_WATCH || this == MOD_DROP_GUARD || this == MOD_HOLO || this == MOD_TRAILS || this == HITBOX_ENTITIES || this.studio();
    }
 
    /** The studio cosmetic slots of the Wardrobe (More Cosmetics). */

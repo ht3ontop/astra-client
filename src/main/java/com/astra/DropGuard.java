@@ -128,6 +128,32 @@ public final class DropGuard {
       toggleIn(DEFAULT, id);
    }
 
+   /**
+    * Alt + left click on an inventory item: locks or unlocks it in the config that counts here (the default one when
+    * no config covers this server). Only while Drop Guard is on, and not when Inventory Tools' slot locks own Alt + click.
+    * True = the click was used.
+    */
+   public static boolean altClick(ItemStack stack) {
+      if (!Effects.dropGuard || stack.isEmpty() || Effects.invTools && Effects.invToolsLocks) {
+         return false;
+      }
+
+      Profile p = current();
+      if (p == null) {
+         p = DEFAULT;
+      }
+
+      String id = id(stack.getItem());
+      toggleIn(p, id);
+      var mc = net.minecraft.client.Minecraft.getInstance();
+      if (mc.player != null) {
+         boolean on = p.items.contains(id);
+         mc.player.displayClientMessage(Component.literal("Drop Guard: " + stack.getHoverName().getString() + (on ? " locked" : " unlocked")), true);
+      }
+
+      return true;
+   }
+
    /** Q (or Ctrl+Q) with this item in the hand: true = don't throw it. */
    public static boolean blocks(Player player, ItemStack stack) {
       if (!isLocked(stack)) {

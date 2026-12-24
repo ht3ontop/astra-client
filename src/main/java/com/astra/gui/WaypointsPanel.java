@@ -13,6 +13,7 @@ final class WaypointsPanel extends PanelBase {
    private static String name = "";
    private EditBox field;
    private int scroll;
+   private final Glide glide = new Glide();
 
    WaypointsPanel(AstraScreen screen, Font font) {
       super(screen, font);
@@ -55,12 +56,19 @@ final class WaypointsPanel extends PanelBase {
          return;
       }
 
-      int y = this.y + 90;
-      int rows = Math.max(1, (this.bottom - y) / 20);
+      int top = this.y + 90;
+      int rows = Math.max(1, (this.bottom - top) / 20);
       this.scroll = Math.max(0, Math.min(this.scroll, list.size() - rows));
-      for (int i = this.scroll; i < list.size() && y + 18 <= this.bottom; i++) {
+      // Smooth scrolling: rows glide, cut off at the edges of the list.
+      int drawn = this.beginList(ctx, this.glide, this.scroll, 20, top, top + rows * 20);
+      for (int i = Math.max(0, drawn / 20); i < list.size(); i++) {
+         int y = top + i * 20 - drawn;
+         if (y >= top + rows * 20) {
+            break;
+         }
+
          Waypoints.Point p = list.get(i);
-         AstraScreen.round(ctx, this.x, y, this.w, 18, MenuTheme.card());
+         roundBox(ctx, this.x, y, this.w, 18, MenuTheme.card());
          ctx.fill(this.x + 4, y + 5, this.x + 12, y + 13, 0xFF000000 | p.color);
          this.hit(this.x + 2, y + 2, 12, 14, () -> Waypoints.cycleColour(p));
          String dim = p.dim.substring(p.dim.indexOf(':') + 1).replace("the_", "");
@@ -70,8 +78,9 @@ final class WaypointsPanel extends PanelBase {
             Waypoints.save();
          });
          this.button(ctx, this.x + this.w - 58, y + 1, 56, 16, "Delete", mx, my, false, () -> Waypoints.remove(p));
-         y += 20;
       }
+
+      this.endList(ctx);
    }
 
    @Override

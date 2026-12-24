@@ -35,6 +35,10 @@ public class ScreenshotsScreen extends Screen {
    private List<Path> files = List.of();
    private Path open;
    private int scroll;
+   private final Glide glide = new Glide();
+   /** The scroll as drawn last frame, in pixels. */
+   private int drawn;
+
    private String message = "";
 
    private record Thumb(Identifier id, int w, int h) {
@@ -220,7 +224,21 @@ public class ScreenshotsScreen extends Screen {
    @Override
    public void render(GuiGraphics ctx, int mx, int my, float delta) {
       super.render(ctx, mx, my, delta);
-      ctx.drawCenteredString(this.font, this.title, this.width / 2, 10, -1);
+      boolean lab = com.astra.gui.lab.Lab.on();
+      if (lab) {
+         LabUi.frame();
+         com.astra.gui.lab.Lab.begin(ctx);
+         LabUi.centered(com.astra.gui.lab.Lab.BOLD, 10.0F, this.title.getString(), this.width / 2.0F, 13.0F, com.astra.gui.lab.Lab.d().text);
+         if (this.open == null && this.files.isEmpty()) {
+            LabUi.well(com.astra.gui.lab.Icon.CAMERA, this.width / 2.0F - 16.0F, this.height / 2.0F - 40.0F, 32.0F, false);
+            LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 8.0F, "No screenshots yet (F2 takes one)", this.width / 2.0F, this.height / 2.0F + 4.0F, com.astra.gui.lab.Lab.d().muted);
+         }
+
+         com.astra.gui.lab.Lab.end();
+      } else {
+         ctx.drawCenteredString(this.font, this.title, this.width / 2, 10, -1);
+      }
+
       if (this.open != null) {
          int maxW = this.width - 40;
          int maxH = this.height - 70;
@@ -241,11 +259,23 @@ public class ScreenshotsScreen extends Screen {
             Gui.texture(ctx, t.id, (this.width - w) / 2, 26, w, h, w, h, -1);
          }
 
+         String caption = this.open.getFileName() + (this.message.isEmpty() ? "" : "  -  " + this.message);
+         if (lab) {
+            com.astra.gui.lab.Lab.begin(ctx);
+            LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 7.2F, caption, this.width / 2.0F, this.height - 38.0F, com.astra.gui.lab.Lab.d().muted);
+            com.astra.gui.lab.Lab.end();
+            return;
+         }
+
          ctx.drawCenteredString(this.font, Component.literal(this.open.getFileName() + (this.message.isEmpty() ? "" : "  ·  " + this.message)), this.width / 2, this.height - 42, MenuTheme.subtext());
          return;
       }
 
       if (this.files.isEmpty()) {
+         if (lab) {
+            return;
+         }
+
          ctx.drawCenteredString(this.font, Component.literal("No screenshots yet (F2 takes one)"), this.width / 2, this.height / 2, MenuTheme.subtext());
          return;
       }
@@ -254,15 +284,28 @@ public class ScreenshotsScreen extends Screen {
       int w = this.tileW();
       int h = w * 9 / 16;
       ctx.enableScissor(0, 24, this.width, this.height - 34);
+      // Smooth scrolling: the tiles glide; clicks use the same drawn place.
+      this.drawn = this.glide.follow(this.scroll);
       for (int i = 0; i < this.files.size(); i++) {
          int x = 20 + i % cols * (w + 8);
-         int y = 26 + i / cols * (h + 8) - this.scroll;
+         int y = 26 + i / cols * (h + 8) - this.drawn;
          if (y + h < 24 || y > this.height - 34) {
             continue;
          }
 
          boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
-         ctx.fill(x - 1, y - 1, x + w + 1, y + h + 1, hover ? 0xFFFFFFFF : 0x40FFFFFF);
+         if (lab) {
+            com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+            float hv = LabUi.hover("shot" + i, hover && my >= 24 && my < this.height - 34);
+            com.astra.gui.lab.Lab.begin(ctx);
+            com.astra.gui.lab.Lab.shadow(x - 3, y - 3, w + 6, h + 6, 7.0F, 6.0F + 4.0F * hv, d.softShadow, false);
+            com.astra.gui.lab.Lab.rect(x - 3, y - 3, w + 6, h + 6, 7.0F, com.astra.gui.lab.Lab.mix(d.card, d.cardHover, hv), d.cardLow);
+            com.astra.gui.lab.Lab.border(x - 3, y - 3, w + 6, h + 6, 7.0F, 1.0F + hv * 0.5F, com.astra.gui.lab.Lab.mix(d.cardLine, d.accent, hv), d.cardLineLow);
+            com.astra.gui.lab.Lab.end();
+         } else {
+            ctx.fill(x - 1, y - 1, x + w + 1, y + h + 1, hover ? 0xFFFFFFFF : 0x40FFFFFF);
+         }
+
          Thumb t = this.thumb(this.files.get(i));
          if (t != null) {
             Gui.texture(ctx, t.id, x, y, w, h, w, h, -1);
@@ -288,8 +331,8 @@ public class ScreenshotsScreen extends Screen {
          int h = w * 9 / 16;
          for (int i = 0; i < this.files.size(); i++) {
             int x = 20 + i % cols * (w + 8);
-            int y = 26 + i / cols * (h + 8) - this.scroll;
-            if (mx >= x && mx < x + w && my >= y && my < y + h && my < this.height - 34) {
+            int y = 26 + i / cols * (h + 8) - this.drawn;
+            if (mx >= x && mx < x + w && my >= y && my < y + h && my >= 24 && my < this.height - 34) {
                this.open = this.files.get(i);
                this.rebuildWidgets();
                return true;

@@ -15,6 +15,7 @@ final class EffectCombosPanel extends PanelBase {
    private EditBox name;
    private String typed = "";
    private int scroll;
+   private final Glide glide = new Glide();
    private String confirmDelete;
    private long confirmAt;
    private String message;
@@ -32,10 +33,10 @@ final class EffectCombosPanel extends PanelBase {
 
    @Override
    protected void draw(GuiGraphics ctx, int mx, int my) {
-      ctx.drawString(this.font, net.minecraft.network.chat.Component.literal("Effect Combos").withStyle(net.minecraft.ChatFormatting.BOLD), this.x, this.y + 2, MenuTheme.text(), false);
+      this.bold(ctx, "Effect Combos", this.x, this.y + 2, MenuTheme.text());
       this.text(ctx, this.fit("Trails, renders, kill and mace effects together, on with one click", this.w), this.x, this.y + 15, MenuTheme.subtext());
       // The save card: what is on now goes under a name.
-      AstraScreen.round(ctx, this.x, this.y + 32, this.w, 44, MenuTheme.card());
+      roundBox(ctx, this.x, this.y + 32, this.w, 44, MenuTheme.card());
       this.text(ctx, "SAVE YOUR EFFECTS AS THEY ARE NOW", this.x + 9, this.y + 38, MenuTheme.subtext());
       this.button(ctx, this.x + this.w - 73, this.y + 50, 64, 18, "Save", mx, my, true, this::saveNew);
       if (this.message != null) {
@@ -53,10 +54,10 @@ final class EffectCombosPanel extends PanelBase {
          // Nothing saved yet: show how it works instead of an empty page.
          String[][] steps = {{"1", "Pick your effects", "Trails, renders, kill and mace effects, totem particles"}, {"2", "Name it", "Type a name in the box above"}, {"3", "Press Save", "Then switch whole effect setups with one click"}};
          for (String[] st : steps) {
-            AstraScreen.round(ctx, this.x, top, this.w, 30, MenuTheme.card());
-            AstraScreen.round(ctx, this.x + 6, top + 5, 20, 20, AstraScreen.withAlpha(MenuTheme.accent(), 0x40));
-            ctx.drawString(this.font, net.minecraft.network.chat.Component.literal(st[0]).withStyle(net.minecraft.ChatFormatting.BOLD), this.x + 14, top + 11, MenuTheme.accent() | 0xFF000000, false);
-            ctx.drawString(this.font, net.minecraft.network.chat.Component.literal(st[1]).withStyle(net.minecraft.ChatFormatting.BOLD), this.x + 34, top + 6, MenuTheme.text(), false);
+            roundBox(ctx, this.x, top, this.w, 30, MenuTheme.card());
+            roundBox(ctx, this.x + 6, top + 5, 20, 20, AstraScreen.withAlpha(MenuTheme.accent(), 0x40));
+            this.bold(ctx, st[0], this.x + 14, top + 11, MenuTheme.accent() | 0xFF000000);
+            this.bold(ctx, st[1], this.x + 34, top + 6, MenuTheme.text());
             this.text(ctx, this.fit(st[2], this.w - 40), this.x + 34, top + 17, MenuTheme.subtext());
             top += 34;
          }
@@ -70,23 +71,25 @@ final class EffectCombosPanel extends PanelBase {
 
       int visible = Math.max(1, (this.bottom - top) / rowH);
       this.scroll = Math.max(0, Math.min(this.scroll, names.size() - visible));
-      for (int i = this.scroll; i < names.size() && i < this.scroll + visible; i++) {
+      // Smooth scrolling: rows glide, cut off at the edges of the list.
+      int drawn = this.beginList(ctx, this.glide, this.scroll, rowH, top, top + visible * rowH);
+      for (int i = drawn / rowH; i < names.size() && i <= drawn / rowH + visible; i++) {
          String n = names.get(i);
-         int ry = top + (i - this.scroll) * rowH;
-         boolean hover = over(mx, my, this.x, ry, this.w, boxH);
+         int ry = top + i * rowH - drawn;
+         boolean hover = over(mx, my, this.x, ry, this.w, boxH) && this.inList(my);
          if (hover) {
             HoverSound.hover("combo:" + n);
          }
 
-         AstraScreen.round(ctx, this.x, ry, this.w, boxH, hover ? MenuTheme.cardHover() : MenuTheme.card());
+         roundBox(ctx, this.x, ry, this.w, boxH, hover ? MenuTheme.cardHover() : MenuTheme.card());
          String count = EffectCombos.summary(n);
          int rgb = 0xFF000000 | java.awt.Color.HSBtoRGB(Math.floorMod(n.hashCode(), 360) / 360.0F, 0.5F, 0.95F);
-         AstraScreen.round(ctx, this.x + 6, ry + 6, 20, 20, AstraScreen.withAlpha(rgb, 0x30));
+         roundBox(ctx, this.x + 6, ry + 6, 20, 20, AstraScreen.withAlpha(rgb, 0x30));
          String initial = n.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
-         ctx.drawString(this.font, net.minecraft.network.chat.Component.literal(initial).withStyle(net.minecraft.ChatFormatting.BOLD), this.x + 16 - this.font.width(initial) / 2, ry + 12, rgb, false);
+         this.boldCentered(ctx, initial, this.x + 16 - this.font.width(initial) / 2, this.x + 16, ry + 12, rgb);
          int by = ry + 6;
          int nameW = (compact ? this.w : this.w - 170) - 40;
-         ctx.drawString(this.font, net.minecraft.network.chat.Component.literal(this.fit(n, nameW)).withStyle(net.minecraft.ChatFormatting.BOLD), this.x + 34, ry + 7, MenuTheme.text(), false);
+         this.bold(ctx, this.fit(n, nameW), this.x + 34, ry + 7, MenuTheme.text());
          this.text(ctx, this.fit(count, nameW), this.x + 34, ry + 18, MenuTheme.subtext());
          if (compact) {
             by = ry + 28;
@@ -104,9 +107,10 @@ final class EffectCombosPanel extends PanelBase {
          this.button(ctx, bx, by, 42, 16, "Use", mx, my, true, () -> this.use(n));
       }
 
+      this.endList(ctx);
       if (names.size() > visible) {
          int barH = Math.max(10, (this.bottom - top) * visible / names.size());
-         int barY = top + (this.bottom - top - barH) * this.scroll / Math.max(1, names.size() - visible);
+         int barY = top + (this.bottom - top - barH) * drawn / Math.max(1, (names.size() - visible) * rowH);
          ctx.fill(this.x + this.w + 2, barY, this.x + this.w + 4, barY + barH, 0x80FFFFFF);
       }
    }

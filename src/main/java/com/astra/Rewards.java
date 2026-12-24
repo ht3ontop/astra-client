@@ -17,12 +17,15 @@ public final class Rewards {
    private static volatile String application = "";
    private static volatile boolean loaded;
    private static volatile long lastRefresh;
+   /** Counts account switches: an answer that was asked for by the previous account is dropped. */
+   private static volatile int account;
 
    private Rewards() {
    }
 
    /** Another account is signed in: its daily reward state is asked for again. */
    public static void reloadForAccount() {
+      account++;
       streak = 0;
       canClaim = false;
       invites = 0;
@@ -65,7 +68,12 @@ public final class Rewards {
       }
 
       lastRefresh = now;
-      Shop.call("/api/rewards/state", new JsonObject()).thenAccept(Rewards::apply).exceptionally(e -> null);
+      int asked = account;
+      Shop.call("/api/rewards/state", new JsonObject()).thenAccept(o -> {
+         if (asked == account) {
+            apply(o);
+         }
+      }).exceptionally(e -> null);
    }
 
    private static void apply(JsonObject o) {

@@ -19,6 +19,8 @@ final class StudioCosmeticsPanel extends PanelBase {
    private static final int CH = 86;
    private final Cosmetics.Slot slot;
    private int scroll;
+   private final Glide glide = new Glide();
+
    private long lockedAt;
 
    StudioCosmeticsPanel(AstraScreen screen, Font font, Group group) {
@@ -71,29 +73,36 @@ final class StudioCosmeticsPanel extends PanelBase {
       String picked = Cosmetics.selectedId(this.slot);
       float time = Util.getMillis() / 1000.0F;
       int top = this.y + 18;
-      ctx.enableScissor(this.x - 2, top - 2, this.x + this.w + 2, this.bottom);
-      for (int r = 0; r < this.rowsShown() + 1; r++) {
+      // Smooth scrolling: card rows glide; drawing and clicks are cut at the grid's edges.
+      int drawn = this.beginList(ctx, this.glide, this.scroll, CH + 6, top - 2, this.bottom);
+      int first = drawn / (CH + 6);
+      for (int r = 0; r < this.rowsShown() + 2; r++) {
          for (int c = 0; c < cols; c++) {
-            int i = (this.scroll + r) * cols + c;
+            int i = (first + r) * cols + c;
             if (i > all.size()) {
                break;
             }
 
             int x = this.x + c * (CW + 6);
-            int y = top + r * (CH + 6);
+            int y = top + (first + r) * (CH + 6) - drawn;
             if (y > this.bottom) {
                break;
             }
 
             Cosmetics.Def def = i == 0 ? null : all.get(i - 1);
             boolean sel = def == null ? picked == null || picked.isEmpty() : def.id().equals(picked);
-            boolean hov = over(mx, my, x, y, CW, CH) && my < this.bottom;
-            AstraScreen.round(ctx, x, y, CW, CH, hov ? MenuTheme.cardHover() : MenuTheme.card());
+            boolean hov = over(mx, my, x, y, CW, CH) && this.inList(my);
+
+            roundBox(ctx, x, y, CW, CH, hov ? MenuTheme.cardHover() : MenuTheme.card());
             // the card preview stage every style and cosmetic card shares (docs/previews.md)
             CardPreview.stage(ctx, x + 3, y + 3, CW - 6, CH - 19, hov ? 1.0F : 0.0F, sel, MenuTheme.accent(), true);
             if (def == null) {
                ctx.drawCenteredString(this.font, "✕", x + CW / 2, y + 30, MenuTheme.subtext());
+               if (com.astra.gui.lab.Lab.on()) {
+               this.textCentered(ctx, "None", x + CW / 2 - this.font.width("None") / 2, x + CW / 2.0F, y + CH - 13, MenuTheme.text());
+            } else {
                ctx.drawCenteredString(this.font, "None", x + CW / 2, y + CH - 13, MenuTheme.text());
+            }
             } else {
                int bx1 = Math.max(x + 3, this.x);
                int by1 = Math.max(y + 3, top);
@@ -108,18 +117,21 @@ final class StudioCosmeticsPanel extends PanelBase {
                      // a preview that can't draw still leaves its card
                   }
                   ctx.disableScissor();
-                  ctx.enableScissor(this.x - 2, top - 2, this.x + this.w + 2, this.bottom);
                }
 
                String name = this.fit(def.en(), CW - 6);
+               if (com.astra.gui.lab.Lab.on()) {
+               this.textCentered(ctx, name, x + CW / 2 - this.font.width(name) / 2, x + CW / 2.0F, y + CH - 13, sel ? 0xFFFFFFFF : MenuTheme.text());
+            } else {
                ctx.drawCenteredString(this.font, name, x + CW / 2, y + CH - 13, sel ? 0xFFFFFFFF : MenuTheme.text());
+            }
                if (MediaCosmetics.locked(def)) {
-                  AstraScreen.round(ctx, x + 3, y + 3, 34, 11, 0xC0101014);
-                  ctx.drawString(this.font, "Astra+", x + 5, y + 5, 0xFFFFD25C, false);
+                  roundBox(ctx, x + 3, y + 3, 34, 11, 0xC0101014);
+                  this.text(ctx, "Astra+", x + 5, y + 5, 0xFFFFD25C);
                }
             }
 
-            AstraScreen.outline(ctx, x, y, CW, CH, sel ? MenuTheme.accent() | 0xFF000000 : (hov ? 0x50FFFFFF : 0x20FFFFFF));
+            outlineBox(ctx, x, y, CW, CH, sel ? MenuTheme.accent() | 0xFF000000 : (hov ? 0x50FFFFFF : 0x20FFFFFF));
             if (my < this.bottom && y + CH > top) {
                Cosmetics.Def d = def;
                this.hit(x, Math.max(y, top), CW, Math.min(y + CH, this.bottom) - Math.max(y, top), () -> this.pick(d));
@@ -127,7 +139,7 @@ final class StudioCosmeticsPanel extends PanelBase {
          }
       }
 
-      ctx.disableScissor();
+      this.endList(ctx);
    }
 
    private void pick(Cosmetics.Def def) {

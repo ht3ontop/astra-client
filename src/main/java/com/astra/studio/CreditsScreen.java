@@ -30,6 +30,8 @@ public class CreditsScreen extends ScaledScreen {
    private int ph;
    private int visibleRows;
    private int scroll;
+   private final com.astra.gui.Glide glide = new com.astra.gui.Glide();
+
 
    public CreditsScreen(Screen parent) {
       super(Component.literal("Astra - Credits"));
@@ -91,9 +93,12 @@ public class CreditsScreen extends ScaledScreen {
          ctx.drawString(this.font, Lang.t("No credits yet.", "Noch keine Credits."), this.px + 14, ly + 7, -6511697, false);
       }
 
-      for (int i = 0; i < this.visibleRows && this.scroll + i < this.credits.size(); i++) {
-         CreditsScreen.Credit c = this.credits.get(this.scroll + i);
-         int y1 = ly + i * 24;
+      // Smooth scrolling: the rows glide, cut off at the list's edges.
+      int drawn = this.glide.follow(this.scroll * 24);
+      ctx.enableScissor(this.px + 8, ly, this.px + this.pw - 8, ly + this.visibleRows * 24);
+      for (int i = drawn / 24; i <= drawn / 24 + this.visibleRows && i < this.credits.size(); i++) {
+         CreditsScreen.Credit c = this.credits.get(i);
+         int y1 = ly + i * 24 - drawn;
          int y2 = y1 + 24 - 4;
          Theme.round(ctx, this.px + 12, y1, this.px + this.pw - 12, y2, Theme.CARD);
          ctx.fill(this.px + 12, y1 + 4, this.px + 14, y2 - 4, Theme.ACCENT_A);
@@ -103,6 +108,7 @@ public class CreditsScreen extends ScaledScreen {
          Theme.smallText(ctx, this.font, note, this.px + this.pw - 20 - this.font.width(note) * 0.75F, y1 + 7, -10525067, 0.75F, false);
       }
 
+      ctx.disableScissor();
       if (this.credits.size() > this.visibleRows) {
          Theme.smallText(
             ctx,

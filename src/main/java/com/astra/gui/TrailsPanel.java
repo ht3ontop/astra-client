@@ -23,6 +23,9 @@ final class TrailsPanel extends PanelBase {
    private static final int[] LENGTH_POINTS = {30, 60, 110};
    private static float gridScroll;
    private static int moreScroll;
+   private static final Glide GRID_GLIDE = new Glide();
+   private static final Glide MORE_GLIDE = new Glide();
+
    private static Effects.KillEffect lastKill = Effects.KillEffect.POPUP;
 
    private ColourPopup popup;
@@ -69,9 +72,9 @@ final class TrailsPanel extends PanelBase {
    }
 
    private void toggle(GuiGraphics ctx, int x, int y, boolean on, Runnable flip) {
-      AstraScreen.round(ctx, x, y, 22, 11, on ? AstraScreen.withAlpha(MenuTheme.accent(), 230) : 0x40FFFFFF);
+      roundBox(ctx, x, y, 22, 11, on ? AstraScreen.withAlpha(MenuTheme.accent(), 230) : 0x40FFFFFF);
       int kx = on ? x + 12 : x + 1;
-      AstraScreen.round(ctx, kx, y + 1, 9, 9, on ? 0xFFFFFFFF : 0xFFB0B4C0);
+      roundBox(ctx, kx, y + 1, 9, 9, on ? 0xFFFFFFFF : 0xFFB0B4C0);
       this.hit(x - 2, y - 2, 26, 15, () -> this.act(flip));
    }
 
@@ -81,11 +84,11 @@ final class TrailsPanel extends PanelBase {
    }
 
    private void sliderBar(GuiGraphics ctx, int x, int cy, int w, double min, double max, double snap, double value, DoubleConsumer set) {
-      AstraScreen.round(ctx, x, cy - 2, w, 4, 0x40FFFFFF);
+      roundBox(ctx, x, cy - 2, w, 4, 0x40FFFFFF);
       float f = (float)Math.max(0.0, Math.min(1.0, (value - min) / (max - min)));
-      AstraScreen.round(ctx, x, cy - 2, Math.max(4, Math.round(w * f)), 4, AstraScreen.withAlpha(MenuTheme.accent(), 230));
+      roundBox(ctx, x, cy - 2, Math.max(4, Math.round(w * f)), 4, AstraScreen.withAlpha(MenuTheme.accent(), 230));
       int kx = x + Math.round(w * f);
-      AstraScreen.round(ctx, kx - 4, cy - 4, 8, 8, 0xFFFFFFFF);
+      roundBox(ctx, kx - 4, cy - 4, 8, 8, 0xFFFFFFFF);
       Slider s = new Slider(x, w, min, max, snap, set);
       this.hit(x - 4, cy - 7, w + 8, 14, () -> {
          this.drag = s;
@@ -207,19 +210,19 @@ final class TrailsPanel extends PanelBase {
       this.hoverTile = -1;
       // Tab bar.
       int tw = 52;
-      AstraScreen.round(ctx, this.x, this.y, tw * TABS.length + 4, 18, card());
+      roundBox(ctx, this.x, this.y, tw * TABS.length + 4, 18, card());
       for (int i = 0; i < TABS.length; i++) {
          int tx = this.x + 2 + i * tw;
          boolean sel = Trails.panelTab == i;
          boolean hov = over(mx, my, tx, this.y + 2, tw, 14);
          if (sel) {
-            AstraScreen.round(ctx, tx, this.y + 2, tw, 14, AstraScreen.withAlpha(MenuTheme.accent(), 70));
+            roundBox(ctx, tx, this.y + 2, tw, 14, AstraScreen.withAlpha(MenuTheme.accent(), 70));
          }
 
          int tcol = sel ? MenuTheme.text() : hov ? MenuTheme.text() : MenuTheme.subtext();
          int labelX = tx + (tw - this.font.width(TABS[i]) - (i < 3 ? 6 : 0)) / 2 + (i < 3 ? 6 : 0);
          if (i < 3) {
-            AstraScreen.round(ctx, labelX - 7, this.y + 7, 4, 4, tabOn(i) ? MenuTheme.accent() : 0x50FFFFFF);
+            roundBox(ctx, labelX - 7, this.y + 7, 4, 4, tabOn(i) ? MenuTheme.accent() : 0x50FFFFFF);
          }
 
          this.text(ctx, TABS[i], labelX, this.y + 5, tcol);
@@ -227,6 +230,8 @@ final class TrailsPanel extends PanelBase {
          this.hit(tx, this.y + 2, tw, 14, () -> {
             Trails.panelTab = idx;
             gridScroll = 0;
+            GRID_GLIDE.jump(0);
+
             this.popup = null;
          });
       }
@@ -261,7 +266,7 @@ final class TrailsPanel extends PanelBase {
    private void rowLabel(GuiGraphics ctx, int y, String label, String sub, int mx, int my) {
       int h = this.rowH - 1;
       if (over(mx, my, this.x - 4, y, this.w + 8, h)) {
-         AstraScreen.round(ctx, this.x - 4, y, this.w + 8, h, 0x0DFFFFFF);
+         roundBox(ctx, this.x - 4, y, this.w + 8, h, 0x0DFFFFFF);
       }
 
       if (this.rowH >= 25) {
@@ -284,11 +289,11 @@ final class TrailsPanel extends PanelBase {
          boolean sel = i == selected;
          boolean hov = over(mx, my, sx - 3, cy - sw / 2 - 3, sw + 6, sw + 6);
          if (sel || hov) {
-            AstraScreen.round(ctx, sx - 2, cy - sw / 2 - 2, sw + 4, sw + 4, sel ? 0xFFFFFFFF : 0x60FFFFFF);
-            AstraScreen.round(ctx, sx - 1, cy - sw / 2 - 1, sw + 2, sw + 2, 0xFF101018);
+            roundBox(ctx, sx - 2, cy - sw / 2 - 2, sw + 4, sw + 4, sel ? 0xFFFFFFFF : 0x60FFFFFF);
+            roundBox(ctx, sx - 1, cy - sw / 2 - 1, sw + 2, sw + 2, 0xFF101018);
          }
 
-         AstraScreen.round(ctx, sx, cy - sw / 2, sw, sw, 0xFF000000 | Trails.paletteRgb(i));
+         roundBox(ctx, sx, cy - sw / 2, sw, sw, 0xFF000000 | Trails.paletteRgb(i));
          int idx = i;
          this.hit(sx - 3, cy - sw / 2 - 3, sw + 6, sw + 6, () -> pick.accept(idx));
       }
@@ -298,9 +303,9 @@ final class TrailsPanel extends PanelBase {
 
    private void trailTab(GuiGraphics ctx, int mx, int my, int top) {
       int avail = this.bottom - 14 - top;
-      int ph = avail >= 190 ? 36 : 26;
+      int ph = avail >= 190 ? 46 : 32;
       this.rowH = Math.max(18, Math.min(25, (avail - ph - 6) / 5));
-      AstraScreen.round(ctx, this.x, top, this.w, ph, card());
+      roundBox(ctx, this.x, top, this.w, ph, card());
       ctx.enableScissor(this.x + 1, top + 1, this.x + this.w - 1, top + ph - 1);
       this.trailPreview(ctx, this.x, top, this.w, ph);
       ctx.disableScissor();
@@ -345,13 +350,13 @@ final class TrailsPanel extends PanelBase {
       }
 
       int x0 = rightX - total;
-      AstraScreen.round(ctx, x0, cy - 8, total, 16, card());
+      roundBox(ctx, x0, cy - 8, total, 16, card());
       int sx = x0 + 2;
       for (int i = 0; i < names.length; i++) {
          boolean sel = i == selected;
          boolean hov = over(mx, my, sx, cy - 6, ws[i], 12);
          if (sel) {
-            AstraScreen.round(ctx, sx, cy - 6, ws[i], 12, AstraScreen.withAlpha(MenuTheme.accent(), 90));
+            roundBox(ctx, sx, cy - 6, ws[i], 12, AstraScreen.withAlpha(MenuTheme.accent(), 90));
          }
 
          this.text(ctx, names[i], sx + 6, cy - 4, sel || hov ? MenuTheme.text() : MenuTheme.subtext());
@@ -361,34 +366,43 @@ final class TrailsPanel extends PanelBase {
       }
    }
 
-   /** Three glowing strands waving towards the tail, in the trail's colour; dim when no trail is switched on. */
+   /**
+    * Three glowing strands waving towards the tail, in the trail's colours, as soft light (one glow every couple of
+    * pixels, not hundreds of square dots); with a soft lit backdrop. Off: still shown, dimmed, with an "Off" chip.
+    */
    private void trailPreview(GuiGraphics c, int x, int y, int w, int h) {
       boolean enabled = Trails.on && (Trails.selfTrail || Trails.playerTrail);
       float t = (System.currentTimeMillis() % 100000L) / 1000.0F;
-      float headX = x + w * 0.82F;
-      float cy = y + h / 2.0F;
-      float len = w * 0.78F * Math.max(0.25F, Math.min(1.0F, Trails.length / 110.0F));
-      float op = (float)Trails.opacity * (enabled ? 1.0F : 0.25F);
-      for (int pass = 0; pass < 2; pass++) {
-         for (int j = 0; j < 3; j++) {
-            for (float d = 0; d < len; d += 1.0F) {
-               float u = d / len;
-               float amp = 2.0F + 10.0F * (float)Math.pow(u, 0.8);
-               float wave = (float)Math.sin(d * 0.09F - t * 3.2F + j * 2.094F) * (0.8F + 0.35F * (float)Math.sin(d * 0.03F + j * 2.1F));
-               float py = cy + wave * amp + (float)Math.sin(d * 0.02F - t) * 2.0F * u;
-               float a = (float)Math.pow(1.0F - u, 1.6) * Math.min(1.0F, d / 10.0F) * op;
-               int rgb = Trails.colourMode == 2 ? java.awt.Color.HSBtoRGB((u * 0.8F + t * 0.25F) % 1.0F, 0.8F, 1.0F) : mix(Trails.colour1, Trails.colour2, u);
-               if (pass == 0) {
-                  dot(c, headX - d, py, 3.2F, a * 0.1F, rgb);
-               } else {
-                  dot(c, headX - d, py, 1.5F, a * 0.9F, rgb);
-               }
-            }
+      float headX = x + w * 0.84F + (float)Math.sin(t * 1.7F) * 3.0F;
+      float cy = y + h / 2.0F + (float)Math.sin(t * 2.3F) * 1.5F;
+      float len = w * 0.8F * Math.max(0.25F, Math.min(1.0F, Trails.length / 110.0F));
+      float op = (float)Math.max(0.25, Trails.opacity);
+      c.fillGradient(x + 1, y + 1, x + w - 1, y + h - 1, 0x60070910, 0x60101420);
+      FxDraw.oval(c, headX - len * 0.4F, cy, len * 0.6F, h * 0.6F, 0.12F * op, Trails.colour1);
+      float amp0 = h * 0.28F;
+      for (int j = 0; j < 3; j++) {
+         // a smooth ribbon: soft beams between points every few pixels
+         float lx = headX;
+         float ly = cy;
+         for (float d = 5.0F; d < len; d += 5.0F) {
+            float u = d / len;
+            float amp = 1.5F + amp0 * (float)Math.pow(u, 0.8);
+            float wave = (float)Math.sin(d * 0.09F - t * 3.2F + j * 2.094F) * (0.8F + 0.35F * (float)Math.sin(d * 0.03F + j * 2.1F));
+            float px = headX - d;
+            float py = cy + wave * amp + (float)Math.sin(d * 0.02F - t) * 2.0F * u;
+            float a = (float)Math.pow(1.0F - u, 1.4) * op;
+            int rgb = Trails.colourMode == 2 ? java.awt.Color.HSBtoRGB((u * 0.8F + t * 0.25F) % 1.0F, 0.8F, 1.0F) : mix(Trails.colour1, Trails.colour2, u);
+            FxDraw.beam(c, lx, ly, px, py, 1.6F * (1.0F - u * 0.5F), a * 0.9F, rgb);
+            lx = px;
+            ly = py;
          }
       }
 
-      dot(c, headX + 3, cy, 6.0F, enabled ? 0.16F : 0.06F, 0xFFFFFF);
-      dot(c, headX + 3, cy, 3.0F, enabled ? 0.82F : 0.27F, 0xFFFFFF);
+      FxDraw.glow(c, headX + 2, cy, 9.0F, 0.35F, Trails.colour1);
+      FxDraw.glow(c, headX + 2, cy, 3.0F, 0.95F, 0xFFFFFF);
+      if (!enabled) {
+         FxDraw.off(c, this.font, x + 1, y + 1, x + w - 1, y + h - 1);
+      }
    }
 
    // ----- Kill / Mace tabs
@@ -412,6 +426,7 @@ final class TrailsPanel extends PanelBase {
          case ANVIL -> "anvil";
          case TORNADO -> "tornado";
          case ICE_STATUE, FROST -> "freeze";
+         case OBSIDIAN_CUT -> "glasscut";
          default -> "";
       };
    }
@@ -427,7 +442,7 @@ final class TrailsPanel extends PanelBase {
       return b.toString();
    }
 
-   private static final String[] MACE_ICONS = {"ring", "freeze", "lightning", "blackhole", "meteor", "crater", "anime", "gravity", "shatter", "meteor", "damage"};
+   private static final String[] MACE_ICONS = {"ring", "freeze", "lightning", "blackhole", "meteor", "crater", "anime", "gravity", "shatter", "meteor", "damage", "moon"};
 
    private void effectTab(GuiGraphics ctx, int mx, int my, int top) {
       boolean kill = Trails.panelTab == 1;
@@ -478,10 +493,12 @@ final class TrailsPanel extends PanelBase {
       ctx.enableScissor(gx - 2, gy, gx + gw + 2, gy + gh);
       float t = (System.currentTimeMillis() % 3000L) / 3000.0F;
       int rgb = kill ? Effects.killColor : Effects.maceColor;
+      // Smooth scrolling: the tiles glide (clicks use the same drawn place).
+      int gridDrawn = GRID_GLIDE.follow(Math.round(gridScroll));
       for (int i = 0; i < tiles.size(); i++) {
          Tile tile = tiles.get(i);
          int tx = gx + (i % cols) * step;
-         int ty = gy + (i / cols) * step - Math.round(gridScroll);
+         int ty = gy + (i / cols) * step - gridDrawn;
          if (ty + ts < gy || ty > gy + gh) {
             continue;
          }
@@ -492,9 +509,9 @@ final class TrailsPanel extends PanelBase {
             this.hoverTile = i;
          }
 
-         AstraScreen.round(ctx, tx, ty, ts, ts, tile.selected ? AstraScreen.withAlpha(MenuTheme.accent(), 80) : hov ? 0x26FFFFFF : card());
+         roundBox(ctx, tx, ty, ts, ts, tile.selected ? AstraScreen.withAlpha(MenuTheme.accent(), 80) : hov ? 0x26FFFFFF : card());
          if (tile.selected) {
-            AstraScreen.outline(ctx, tx, ty, ts, ts, AstraScreen.withAlpha(MenuTheme.accent(), 220));
+            outlineBox(ctx, tx, ty, ts, ts, AstraScreen.withAlpha(MenuTheme.accent(), 220));
          }
 
          ctx.enableScissor(tx + 1, Math.max(ty + 1, gy), tx + ts - 1, Math.min(ty + ts - 1, gy + gh));
@@ -540,11 +557,11 @@ final class TrailsPanel extends PanelBase {
          int col = custom ? cur : Trails.paletteRgb(i);
          boolean on = custom ? sel < 0 : i == sel;
          if (on || over(mx, my, sx - 3, sy - 3, sw + 6, sw + 6)) {
-            AstraScreen.round(ctx, sx - 2, sy - 2, sw + 4, sw + 4, on ? 0xFFFFFFFF : 0x60FFFFFF);
-            AstraScreen.round(ctx, sx - 1, sy - 1, sw + 2, sw + 2, 0xFF101018);
+            roundBox(ctx, sx - 2, sy - 2, sw + 4, sw + 4, on ? 0xFFFFFFFF : 0x60FFFFFF);
+            roundBox(ctx, sx - 1, sy - 1, sw + 2, sw + 2, 0xFF101018);
          }
 
-         AstraScreen.round(ctx, sx, sy, sw, sw, 0xFF000000 | col);
+         roundBox(ctx, sx, sy, sw, sw, 0xFF000000 | col);
          int idx = i;
          this.hit(sx - 3, sy - 3, sw + 6, sw + 6, () -> {
             if (idx < 6) {
@@ -642,8 +659,8 @@ final class TrailsPanel extends PanelBase {
 
       this.text(ctx, label, this.x, y + 5, MenuTheme.text());
       int sx = this.x + this.w - 26;
-      AstraScreen.round(ctx, sx, y + 3, 22, 12, 0x60FFFFFF);
-      AstraScreen.round(ctx, sx + 1, y + 4, 20, 10, 0xFF000000 | get.getAsInt());
+      roundBox(ctx, sx, y + 3, 22, 12, 0x60FFFFFF);
+      roundBox(ctx, sx + 1, y + 4, 20, 10, 0xFF000000 | get.getAsInt());
       this.hit(sx, y + 3, 22, 12, () -> this.popup = new ColourPopup(label, get.getAsInt(), (int)this.clickX - 100, (int)this.clickY + 10, this.x, this.x + this.w, this.y, this.bottom + 30, c -> {
          set.accept(c);
          Effects.save();
@@ -653,8 +670,9 @@ final class TrailsPanel extends PanelBase {
    private void moreTab(GuiGraphics ctx, int mx, int my, int top) {
       this.moreTop = top;
       int area = this.bottom - 14 - top;
-      this.moreY = top - moreScroll;
-      ctx.enableScissor(this.x - 4, top, this.x + this.w + 4, this.bottom - 14);
+      // Smooth scrolling: the column glides; drawing and clicks are cut at its edges.
+      int moreDrawn = this.beginListPx(ctx, MORE_GLIDE, moreScroll, top, this.bottom - 14);
+      this.moreY = top - moreDrawn;
       this.heading(ctx, "Targets");
       this.toggleRow(ctx, mx, my, "Last target only", "", () -> Trails.targetOnly, () -> Trails.targetOnly = !Trails.targetOnly);
       this.heading(ctx, "Colour");
@@ -708,8 +726,8 @@ final class TrailsPanel extends PanelBase {
       this.sliderRow(ctx, mx, my, "Mace size", 50, 200, 5, "%.0f%%", () -> Effects.maceSize, v -> Effects.maceSize = (int)Math.round(v));
       this.toggleRow(ctx, mx, my, "Mace boom (heavy smash)", "", () -> Effects.maceBoom, () -> Effects.maceBoom = !Effects.maceBoom);
       this.toggleRow(ctx, mx, my, "Minecraft particles instead", "", () -> Effects.vanillaFx, () -> Effects.vanillaFx = !Effects.vanillaFx);
-      ctx.disableScissor();
-      int contentH = this.moreY + moreScroll - top;
+      this.endList(ctx);
+      int contentH = this.moreY + moreDrawn - top;
       moreScroll = Math.max(0, Math.min(moreScroll, Math.max(0, contentH - area)));
    }
 
@@ -742,7 +760,7 @@ final class TrailsPanel extends PanelBase {
          }
          case "popup" -> {
             float y = cy + s * 0.2F - t * s * 0.4F;
-            AstraScreen.round(c, Math.round(cx - s * 0.22F), Math.round(y - 2), Math.round(s * 0.44F), 4, AstraScreen.withAlpha(rgb, Math.round(230 * (1 - t * t))));
+            roundBox(c, Math.round(cx - s * 0.22F), Math.round(y - 2), Math.round(s * 0.44F), 4, AstraScreen.withAlpha(rgb, Math.round(230 * (1 - t * t))));
          }
          case "soul" -> {
             for (int i = 0; i < 3; i++) {
@@ -750,7 +768,7 @@ final class TrailsPanel extends PanelBase {
             }
          }
          case "ufo" -> {
-            AstraScreen.round(c, Math.round(cx - s * 0.28F), Math.round(cy - s * 0.34F), Math.round(s * 0.56F), 4, AstraScreen.withAlpha(rgb, 230));
+            roundBox(c, Math.round(cx - s * 0.28F), Math.round(cy - s * 0.34F), Math.round(s * 0.56F), 4, AstraScreen.withAlpha(rgb, 230));
             float a = 0.4F + 0.3F * (float)Math.sin(t * 18);
             for (int i = 0; i < 5; i++) {
                dot(c, cx, cy - s * 0.2F + i * s * 0.13F, 2.0F + i * 0.9F, a, light);
@@ -778,7 +796,7 @@ final class TrailsPanel extends PanelBase {
          }
          case "grave" -> {
             float h = s * 0.4F * Math.min(1.0F, t * 3);
-            AstraScreen.round(c, Math.round(cx - s * 0.14F), Math.round(cy + s * 0.3F - h), Math.round(s * 0.28F), Math.max(1, Math.round(h)), AstraScreen.withAlpha(rgb, 210));
+            roundBox(c, Math.round(cx - s * 0.14F), Math.round(cy + s * 0.3F - h), Math.round(s * 0.28F), Math.max(1, Math.round(h)), AstraScreen.withAlpha(rgb, 210));
          }
          case "snap" -> {
             for (int i = 0; i < 14; i++) {
@@ -795,7 +813,7 @@ final class TrailsPanel extends PanelBase {
          }
          case "anvil" -> {
             float y = cy - s * 0.4F + Math.min(1.0F, t * 2) * s * 0.62F;
-            AstraScreen.round(c, Math.round(cx - s * 0.16F), Math.round(y - s * 0.08F), Math.round(s * 0.32F), Math.round(s * 0.16F), AstraScreen.withAlpha(rgb, 230));
+            roundBox(c, Math.round(cx - s * 0.16F), Math.round(y - s * 0.08F), Math.round(s * 0.32F), Math.round(s * 0.16F), AstraScreen.withAlpha(rgb, 230));
             if (t > 0.5F) {
                ring(c, cx, cy + s * 0.3F, (t - 0.5F) * s * 0.7F, 0.4F, 12, 1 - (t - 0.5F) * 2, light);
             }
@@ -843,6 +861,28 @@ final class TrailsPanel extends PanelBase {
          case "gravity" -> {
             ring(c, cx, cy, (0.4F - 0.3F * t) * s, 0.6F, 14, 1 - t * 0.5F, rgb);
             ring(c, cx, cy, (0.15F + 0.25F * t) * s, 0.6F, 10, 1 - t, light);
+         }
+         case "moon" -> {
+            // Moonfall: a crescent drops, then lies down as a flat ring.
+            float o = Math.max(0.0F, Math.min(1.0F, (t - 0.35F) / 0.35F));
+            float drop = Math.min(1.0F, t / 0.25F);
+            float r = s * 0.34F;
+            float yc = cy - s * 0.25F * (1 - drop);
+            for (int i = 0; i < 16; i++) {
+               double q = -Math.PI / 2 - 0.38 * (1 - o) + (i / 15.0 - 0.5) * (Math.PI * (1.22 + 0.78 * o));
+               dot(c, cx + (float)Math.cos(q) * r, yc - (float)Math.sin(q) * r * (1 - o * 0.7F), 2.4F, 1 - Math.max(0.0F, t - 0.75F) * 4, i % 3 == 0 ? rgb : light);
+            }
+         }
+         case "glasscut" -> {
+            // Obsidian Cut: a dark figure, a gold line runs through, the halves part.
+            float p = Math.max(0.0F, t - 0.5F) * s * 0.3F;
+            int dark = 0x2A3246;
+            roundBox(c, Math.round(cx - s * 0.12F - p), Math.round(cy - s * 0.38F - p), Math.round(s * 0.24F), Math.round(s * 0.36F), AstraScreen.withAlpha(dark, 230));
+            roundBox(c, Math.round(cx - s * 0.12F + p), Math.round(cy + p * 0.5F), Math.round(s * 0.24F), Math.round(s * 0.38F), AstraScreen.withAlpha(dark, 230));
+            float run = Math.min(1.0F, t * 2.2F);
+            for (int i = 0; i < 8 * run; i++) {
+               dot(c, cx + s * 0.2F - i * s * 0.055F, cy - s * 0.1F + i * s * 0.03F, 1.6F, 1.0F, 0xF3C873);
+            }
          }
          case "damage" -> {
             String n = "37";

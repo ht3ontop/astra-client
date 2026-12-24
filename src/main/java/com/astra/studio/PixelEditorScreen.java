@@ -143,6 +143,8 @@ public class PixelEditorScreen extends ScaledScreen {
    private boolean messageError;
    private long messageUntil;
    private float listScroll;
+   private final com.astra.gui.Glide listGlide = new com.astra.gui.Glide();
+
    private int[] shapeBase;
    private int shapeX0;
    private int shapeY0;
@@ -1108,10 +1110,12 @@ public class PixelEditorScreen extends ScaledScreen {
       float max = Math.max(0, TARGETS.size() * rowH - (listY2 - listY1));
       this.listScroll = Math.max(0.0F, Math.min(max, this.listScroll));
       ctx.enableScissor(this.lx1, listY1, this.lx2, listY2);
+      // Smooth scrolling: the rows glide (the click areas are made from the same drawn place).
+      int listDrawn = this.listGlide.follow(Math.round(this.listScroll));
 
       for (int i = 0; i < TARGETS.size(); i++) {
          PixelEditorScreen.Target t = TARGETS.get(i);
-         int y = listY1 + i * rowH - Math.round(this.listScroll);
+         int y = listY1 + i * rowH - listDrawn;
          if (y + rowH >= listY1 && y <= listY2) {
             boolean sel = t == this.target;
             boolean hover = mx >= this.lx1 && mx < this.lx2 && my >= y && my < y + rowH && my >= listY1 && my < listY2;

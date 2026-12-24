@@ -119,7 +119,7 @@ public final class Badges {
          return Component.object(new net.minecraft.network.chat.contents.objects.PlayerSprite(net.minecraft.world.item.component.ResolvableProfile.createUnresolved(head), true));
       }
 
-      // The coloured "A": a rank first (Owner purple, Administrator red, Bug Hunter green, Media pink),
+      // The coloured "A": a rank first (Owner red, Administrator blue, Bug Hunter green, Media pink),
       // then VIP (yellow with a plus), else purple.
       PlayerRanks.Rank rank = PlayerRanks.top(id);
       if (rank != null) {
@@ -309,6 +309,11 @@ public final class Badges {
          triedFor = c.getUser().getProfileId();
          register(c.getUser(), !Stats.badgeEnabled());
       }
+   }
+
+   /** When this game last asked the backend to register the account (any reason). */
+   static long lastRegisterAt() {
+      return lastRegister;
    }
 
    public static void registerSoon() {
@@ -550,7 +555,7 @@ public final class Badges {
    }
 
    /**
-    * Signs "astra-badge|uuid|time|action" with the chat key Mojang gave this account, so the backend
+    * Signs "medc-badge|uuid|time|action" with the chat key Mojang gave this account, so the backend
     * can tell the request really comes from that player. Null when the account has no key (offline).
     * Blocks for up to five seconds: call it off the render thread.
     */
@@ -562,7 +567,9 @@ public final class Badges {
          }
 
          Data data = keys.get().publicKey().data();
-         String payload = "astra-badge|" + uuid + "|" + System.currentTimeMillis() + "|" + action;
+         // "medc-badge" is the protocol name the backend checks (proof_ok); the 1.40 rename to "astra-badge" made
+         // every signed request fail with "Mojang signature didn't check out" on a backend that can verify signatures.
+         String payload = "medc-badge|" + uuid + "|" + System.currentTimeMillis() + "|" + action;
          Signature sig = Signature.getInstance("SHA256withRSA");
          sig.initSign(keys.get().privateKey());
          sig.update(payload.getBytes(StandardCharsets.UTF_8));

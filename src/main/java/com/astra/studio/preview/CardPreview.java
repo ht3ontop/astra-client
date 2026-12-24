@@ -8,7 +8,7 @@ import net.minecraft.resources.Identifier;
 
 /**
  * Card preview: the one look every style tile and every cosmetic tile in the client shares, wherever the item
- * comes from (Astra's own styles and cosmetics, the studio catalog, the Style Cloud). See docs/previews.md.
+ * comes from (Astra's own styles and cosmetics, the studio catalog). See docs/previews.md.
  *
  * <ul>
  *   <li>{@link #stage}: the box behind the item (dark gradient, accent glow on the picked / hovered card, a soft light).</li>

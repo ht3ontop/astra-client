@@ -112,7 +112,7 @@ public final class AutoText {
       for (int i = 0; i < SLOTS; i++) {
          int key = KEY[i];
          boolean down = key >= 0 && com.astra.compat.Keys.down(key);
-         if (down && !WAS_DOWN[i] && now - LAST[i] > 1000L && !TEXT[i].isBlank()) {
+         if (down && !WAS_DOWN[i] && now - LAST[i] > 1000L && !TEXT[i].isBlank() && KeyCombo.isClean(key)) {
             LAST[i] = now;
             send(TEXT[i]);
          }

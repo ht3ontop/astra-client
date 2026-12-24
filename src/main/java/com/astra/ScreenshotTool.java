@@ -350,13 +350,16 @@ public final class ScreenshotTool {
          return false;
       }
 
+      // Straight onto the Windows clipboard (JNA, in-process): no helper program.
       try {
-         String path = png.toAbsolutePath().toString().replace("'", "''");
-         Process p = new ProcessBuilder("powershell", "-NoProfile", "-NonInteractive", "-STA", "-WindowStyle", "Hidden", "-Command",
-            "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; [Windows.Forms.Clipboard]::SetImage([Drawing.Image]::FromFile('" + path + "'))")
-            .redirectErrorStream(true)
-            .start();
-         return p.waitFor() == 0;
+         byte[] bytes = java.nio.file.Files.readAllBytes(png);
+         java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes));
+         if (img == null) {
+            return false;
+         }
+
+         // the game window owns the clipboard entry (Windows wants an owner window to accept the data)
+         return com.astra.win.WinClipboard.write(img, bytes, com.astra.win.WinClipboard.gameWindow());
       } catch (Exception e) {
          AstraClient.LOGGER.info("Couldn't copy the screenshot: {}", e.toString());
          return false;

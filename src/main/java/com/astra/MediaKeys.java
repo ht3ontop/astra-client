@@ -67,7 +67,7 @@ public final class MediaKeys {
       long now = System.currentTimeMillis();
       for (int i = 0; i < 3; i++) {
          boolean down = keys[i] >= 0 && com.astra.compat.Keys.down(keys[i]);
-         if (down && !WAS[i] && now - last > 300L) {
+         if (down && !WAS[i] && now - last > 300L && KeyCombo.isClean(keys[i])) {
             last = now;
             press(vks[i]);
          }

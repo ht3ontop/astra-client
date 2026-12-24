@@ -26,7 +26,7 @@ import net.minecraft.resources.Identifier;
 
 /**
  * the animated capes (Crimson, Vortex, Great Wave ...): 36 pictures of the cape's outside each, downloaded once as a
- * zip from the style cloud (checked against its SHA-256), then played at 12 pictures a second on an HD cape sheet.
+ * zip from Astra's server (/api/sc/capes/, checked against its SHA-256), then played at 12 pictures a second on an HD cape sheet.
  * Only capes someone is wearing or looking at are animated.
  */
 public final class AnimCapes {
@@ -58,12 +58,35 @@ public final class AnimCapes {
    private static final Map<String, Cape> READY = new ConcurrentHashMap<>();
    private static final Set<String> LOADING = ConcurrentHashMap.newKeySet();
    private static final Map<String, Long> FAILED = new ConcurrentHashMap<>();
+   /**
+    * Downloads and decodes run here, not in the shared common pool: 17 capes downloading at once (up to two
+    * minutes each) used to block every other common-pool task in the game.
+    */
+   private static final java.util.concurrent.ExecutorService LOADER = java.util.concurrent.Executors.newFixedThreadPool(2, r -> {
+      Thread t = new Thread(r, "Astra animated cape");
+      t.setDaemon(true);
+      t.setPriority(Thread.NORM_PRIORITY - 1);
+      return t;
+   });
 
    private AnimCapes() {
    }
 
+   private static final java.util.regex.Pattern KEY = java.util.regex.Pattern.compile("[a-z0-9_]{1,40}");
+   private static final java.util.regex.Pattern SHA = java.util.regex.Pattern.compile("[0-9a-f]{64}");
+
+   /** Only a plain cape name and a SHA-256 from the cosmetics list: anything else is never asked for. */
    public static boolean is(com.astra.Cosmetics.Cosmetic c) {
-      return c != null && c.data().has("anim_cape");
+      return c != null && isData(c.data());
+   }
+
+   public static boolean isData(com.google.gson.JsonObject d) {
+      try {
+         return d != null && d.has("anim_cape") && KEY.matcher(d.get("anim_cape").getAsString()).matches()
+            && d.has("sha256") && SHA.matcher(d.get("sha256").getAsString()).matches() && d.has("size");
+      } catch (Exception e) {
+         return false;
+      }
    }
 
    private static Path folder(String key) {
@@ -87,7 +110,7 @@ public final class AnimCapes {
       if (LOADING.add(key)) {
          String sha = c.data().get("sha256").getAsString();
          long size = c.data().get("size").getAsLong();
-         CompletableFuture.supplyAsync(() -> load(key, sha, size)).whenComplete((frames, err) -> Minecraft.getInstance().execute(() -> {
+         CompletableFuture.supplyAsync(() -> load(key, sha, size), LOADER).whenComplete((frames, err) -> Minecraft.getInstance().execute(() -> {
             LOADING.remove(key);
             if (err != null || frames == null) {
                FAILED.put(key, System.currentTimeMillis());

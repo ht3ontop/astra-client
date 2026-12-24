@@ -29,6 +29,7 @@ final class HitboxEntitiesPanel extends PanelBase {
    static EntityType<?> selected = EntityType.PLAYER;
    private static String query = "";
    private int scroll;
+   private final Glide glide = new Glide();
    private EditBox search;
    private static final Map<EntityType<?>, java.util.Optional<LivingEntity>> MODELS = new HashMap<>();
    private static Object modelsLevel;
@@ -44,6 +45,8 @@ final class HitboxEntitiesPanel extends PanelBase {
       this.search.setResponder(s -> {
          query = s;
          this.scroll = 0;
+         this.glide.jump(0);
+
       });
    }
 
@@ -82,13 +85,15 @@ final class HitboxEntitiesPanel extends PanelBase {
       int rowH = 16;
       int rows = Math.max(1, (this.bottom - top - 18) / rowH);
       this.scroll = Math.max(0, Math.min(this.scroll, Math.max(0, list.size() - rows)));
-      for (int i = 0; i < rows && this.scroll + i < list.size(); i++) {
-         EntityType<?> t = list.get(this.scroll + i);
+      // Smooth scrolling: rows glide, cut off at the edges of the list.
+      int drawn = this.beginList(ctx, this.glide, this.scroll, rowH, top, top + rows * rowH);
+      for (int i = drawn / rowH; i <= drawn / rowH + rows && i < list.size(); i++) {
+         EntityType<?> t = list.get(i);
          HitboxSettings.Entry e = HitboxSettings.get(t);
-         int ry = top + i * rowH;
+         int ry = top + i * rowH - drawn;
          boolean sel = t == selected;
-         boolean hover = over(mx, my, this.x, ry, lw, rowH - 1);
-         AstraScreen.round(ctx, this.x, ry, lw, rowH - 1, sel ? AstraScreen.withAlpha(MenuTheme.accent(), 110) : hover ? MenuTheme.cardHover() : MenuTheme.card());
+         boolean hover = over(mx, my, this.x, ry, lw, rowH - 1) && this.inList(my);
+         roundBox(ctx, this.x, ry, lw, rowH - 1, sel ? AstraScreen.withAlpha(MenuTheme.accent(), 110) : hover ? MenuTheme.cardHover() : MenuTheme.card());
          ItemStack egg = com.astra.compat.Stacks.egg(t);
          if (!egg.isEmpty()) {
             com.astra.compat.Gui.push(ctx);
@@ -107,6 +112,7 @@ final class HitboxEntitiesPanel extends PanelBase {
          this.hit(this.x + lw - 16, ry, 16, rowH - 1, () -> HitboxSettings.set(t, new HitboxSettings.Entry(!e.shown(), e.color(), e.size())));
       }
 
+      this.endList(ctx);
       // Show / hide everything in the list (what the search found).
       int by = this.bottom - 15;
       this.button(ctx, this.x, by, lw / 2 - 2, 14, "Show all", mx, my, false, () -> list.forEach(t -> {
@@ -138,7 +144,7 @@ final class HitboxEntitiesPanel extends PanelBase {
       int sx = px + 40;
       this.button(ctx, sx, sy, 16, 14, "−", mx, my, false, () -> HitboxSettings.set(selected, new HitboxSettings.Entry(e.shown(), e.color(), Math.max(10, e.size() - 10))));
       String pct = e.size() + "%";
-      this.text(ctx, pct, sx + 20 + (34 - this.font.width(pct)) / 2, sy + 3, MenuTheme.text());
+      this.textCentered(ctx, pct, sx + 20 + (34 - this.font.width(pct)) / 2, sx + 20 + (34) / 2.0F, sy + 3, MenuTheme.text());
       this.button(ctx, sx + 58, sy, 16, 14, "+", mx, my, false, () -> HitboxSettings.set(selected, new HitboxSettings.Entry(e.shown(), e.color(), Math.min(400, e.size() + 10))));
       // Colour: the general one, or one of the palette.
       int ky = sy + 18;
@@ -161,7 +167,7 @@ final class HitboxEntitiesPanel extends PanelBase {
 
    /** The entity (in a world) inside its hitbox as F3+B draws it, seen from the front. */
    private void preview(GuiGraphics ctx, EntityType<?> type, HitboxSettings.Entry e, int x0, int y0, int x1, int y1) {
-      AstraScreen.round(ctx, x0, y0, x1 - x0, y1 - y0, 0x30000000);
+      roundBox(ctx, x0, y0, x1 - x0, y1 - y0, 0x30000000);
       var dims = type.getDimensions();
       float f = e.size() / 100.0F;
       float w = Math.max(0.1F, dims.width());
@@ -182,7 +188,7 @@ final class HitboxEntitiesPanel extends PanelBase {
 
       if (!e.shown()) {
          String hidden = "Hidden";
-         this.text(ctx, hidden, cx - this.font.width(hidden) / 2, y0 + 4, MenuTheme.subtext());
+         this.textCentered(ctx, hidden, cx - this.font.width(hidden) / 2, cx, y0 + 4, MenuTheme.subtext());
          return;
       }
 

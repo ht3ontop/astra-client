@@ -10,6 +10,7 @@ import com.astra.studio.config.ModConfig;
 import com.astra.studio.mixin.GameNarratorAccessor;
 import com.astra.studio.ui.Lang;
 import com.astra.studio.ui.ScaledScreen;
+import com.astra.studio.ui.StudioText;
 import com.astra.studio.ui.Theme;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -549,7 +550,15 @@ public class TourScreen extends Screen {
       ctx.nextStratum();
       ctx.pose().pushMatrix();
       ctx.pose().scale(this.scale, this.scale);
-      this.renderOverlay(ctx, (int)(mouseX / this.scale), (int)(mouseY / this.scale));
+      Theme.pushLab();
+      StudioText.enter(this.scale);
+      try {
+         this.renderOverlay(ctx, (int)(mouseX / this.scale), (int)(mouseY / this.scale));
+      } finally {
+         StudioText.exit();
+         Theme.popLab();
+      }
+
       ctx.pose().popMatrix();
    }
 

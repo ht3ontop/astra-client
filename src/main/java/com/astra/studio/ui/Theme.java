@@ -81,6 +81,65 @@ public final class Theme {
       }
    }
 
+   private static int[] saved;
+
+   /**
+    * The new menu look (Glass / Graphite) for the studio screens: round corners and the new colours while one
+    * frame is drawn; {@link #popLab} puts the studio's own settings back.
+    */
+   public static void pushLab() {
+      if (saved != null || !com.astra.gui.lab.Lab.on()) {
+         return;
+      }
+
+      saved = new int[]{PANEL, PANEL_EDGE, SIDEBAR, ITEM_HOVER, ITEM_SELECTED, CARD, CARD_HOVER, CARD_EDGE, PREVIEW_TOP, PREVIEW_BOTTOM, FIELD,
+         ACCENT_A, ACCENT_B, ACCENT_SOFT, CORNERS, Float.floatToIntBits(GLASS), SHADOWS ? 1 : 0};
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      CORNERS = 2;
+      PANEL = Math.max(0xDC, d.window >>> 24) << 24 | d.window & 0xFFFFFF;
+      PANEL_EDGE = d.windowLine;
+      SIDEBAR = d.panel;
+      ITEM_HOVER = d.cardHover;
+      ITEM_SELECTED = d.selected;
+      CARD = d.card;
+      CARD_HOVER = d.cardHover;
+      CARD_EDGE = d.cardLine;
+      PREVIEW_TOP = d.panel;
+      PREVIEW_BOTTOM = d.panelLow;
+      FIELD = d.control;
+      ACCENT_A = 0xFF000000 | d.accent;
+      ACCENT_B = lerpColor(ACCENT_A, 0xFFFFFFFF, 0.25F);
+      ACCENT_SOFT = lerpColor(ACCENT_A, -1, 0.55F);
+      GLASS = 0.0F;
+      SHADOWS = true;
+   }
+
+   public static void popLab() {
+      if (saved == null) {
+         return;
+      }
+
+      int[] v = saved;
+      saved = null;
+      PANEL = v[0];
+      PANEL_EDGE = v[1];
+      SIDEBAR = v[2];
+      ITEM_HOVER = v[3];
+      ITEM_SELECTED = v[4];
+      CARD = v[5];
+      CARD_HOVER = v[6];
+      CARD_EDGE = v[7];
+      PREVIEW_TOP = v[8];
+      PREVIEW_BOTTOM = v[9];
+      FIELD = v[10];
+      ACCENT_A = v[11];
+      ACCENT_B = v[12];
+      ACCENT_SOFT = v[13];
+      CORNERS = v[14];
+      GLASS = Float.intBitsToFloat(v[15]);
+      SHADOWS = v[16] == 1;
+   }
+
    private static int scaleAlpha(int color, float factor) {
       int a = Math.round((color >>> 24) * factor);
       return Math.max(0, Math.min(255, a)) << 24 | color & 16777215;
@@ -348,6 +407,7 @@ public final class Theme {
    }
 
    public static boolean pill(GuiGraphics ctx, int x1, int y1, int x2, int y2, int color) {
+      StudioText.fill(ctx, x1, y1, x2, y2, color);
       int w = x2 - x1;
       int n = y2 - y1;
       int c = (n + 1) / 2;
@@ -555,6 +615,7 @@ public final class Theme {
    }
 
    public static void roundFill(GuiGraphics ctx, int x1, int y1, int x2, int y2, int r, int color, boolean top, boolean bottom) {
+      StudioText.fill(ctx, x1, y1, x2, y2, color);
       r = Math.max(0, Math.min(r, Math.min(x2 - x1, y2 - y1) / 2));
       int w = x2 - x1;
       if (r >= 1 && r <= 16 && w <= 1024 && !legacyForTest) {
@@ -613,6 +674,12 @@ public final class Theme {
 
    public static void label(GuiGraphics ctx, Font tr, String text, int x, int y, int color) {
       ctx.fillGradient(x, y, x + 2, y + 8, ACCENT_A, ACCENT_B);
+      if (StudioText.active()) {
+         // new look: section headings in the bold menu font
+         ctx.drawString(tr, net.minecraft.network.chat.Component.literal(text).withStyle(net.minecraft.ChatFormatting.BOLD), x + 6, y, color, false);
+         return;
+      }
+
       ctx.drawString(tr, text, x + 6, y, color, false);
    }
 
@@ -639,6 +706,12 @@ public final class Theme {
    }
 
    public static void gradientText(GuiGraphics ctx, Font tr, String text, int x, int y, int left, int right) {
+      if (StudioText.active()) {
+         // new look: one bold word in the accent colour (letter by letter would space it out)
+         ctx.drawString(tr, net.minecraft.network.chat.Component.literal(text).withStyle(net.minecraft.ChatFormatting.BOLD), x, y, left, false);
+         return;
+      }
+
       int total = Math.max(1, tr.width(text));
       int cx = x;
 

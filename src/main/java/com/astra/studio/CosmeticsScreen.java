@@ -99,6 +99,8 @@ public class CosmeticsScreen extends ScaledScreen {
    private int hatW;
    private int hatH;
    private int hatScroll;
+   private final com.astra.gui.Glide hatGlide = new com.astra.gui.Glide();
+
 
    private static boolean choosingSecond() {
       return tab == Cosmetics.Slot.PET && petSecond;
@@ -859,11 +861,13 @@ public class CosmeticsScreen extends ScaledScreen {
       this.hatScroll = Math.max(0, Math.min(Math.max(0, contentH - (bottom - top)), this.hatScroll));
       float time = (float)Util.getMillis() / 1000.0F;
       ctx.enableScissor(this.hatX + 2, top, this.hatX + this.hatW - 2, bottom);
+      // Smooth scrolling: the cells glide (the click areas are made from the same drawn place).
+      int hatDrawn = this.hatGlide.follow(this.hatScroll);
 
       for (int ix = 0; ix < cells.size(); ix++) {
          CosmeticsScreen.HatCell cell = cells.get(ix);
          int bx = this.hatX + 8 + cx[ix];
-         int by = top + cy[ix] - this.hatScroll;
+         int by = top + cy[ix] - hatDrawn;
          if (cell.kind() == 0) {
             if (by + headH >= top && by <= bottom) {
                this.heading(ctx, cell.text(), this.hatX, by + 3, this.hatW);
@@ -924,7 +928,7 @@ public class CosmeticsScreen extends ScaledScreen {
       int view = bottom - top;
       if (contentH > view) {
          int barH = Math.max(12, view * view / contentH);
-         int barY = top + Math.round((view - barH) * ((float)this.hatScroll / Math.max(1, contentH - view)));
+         int barY = top + Math.round((view - barH) * ((float)hatDrawn / Math.max(1, contentH - view)));
          ctx.fill(this.hatX + this.hatW - 5, barY, this.hatX + this.hatW - 3, barY + barH, Theme.ACCENT_A);
       }
    }

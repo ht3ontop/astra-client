@@ -6,16 +6,11 @@ import java.awt.Toolkit;
 import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.image.BufferedImage;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
@@ -114,65 +109,38 @@ public final class ClipboardImage {
       return null;
    }
 
+   /** Windows: the picture (or copied image files) straight from the Windows clipboard, no helper program. */
    private static ClipboardImage.Result windows() throws Exception {
-      Path png = Files.createTempFile("astra-clipboard", ".png");
-      synchronized (TEMP) {
-         TEMP.add(png);
+      com.astra.win.WinClipboard.Content c = com.astra.win.WinClipboard.read();
+      List<Path> files = new ArrayList<>();
+      if (c.png() != null) {
+         Path png = Files.createTempFile("astra-clipboard", ".png");
+         synchronized (TEMP) {
+            TEMP.add(png);
+         }
+
+         Files.write(png, c.png());
+         files.add(png);
       }
 
-      String target = png.toAbsolutePath().toString().replace("'", "''");
-      String script = "[Console]::OutputEncoding=[Text.Encoding]::UTF8\nAdd-Type -AssemblyName System.Windows.Forms,System.Drawing\nif ([System.Windows.Forms.Clipboard]::ContainsImage()) {\n  $i=[System.Windows.Forms.Clipboard]::GetImage(); $i.Save('"
-         + target
-         + "',[System.Drawing.Imaging.ImageFormat]::Png); 'IMG'\n} elseif ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {\n  foreach ($f in [System.Windows.Forms.Clipboard]::GetFileDropList()) { 'FILE ' + $f }\n}\n";
-      String encoded = Base64.getEncoder().encodeToString(script.getBytes(StandardCharsets.UTF_16LE));
-      Process p = new ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-STA", "-EncodedCommand", encoded).redirectErrorStream(true).start();
-      p.getOutputStream().close();
-      List<String> lines = new ArrayList<>();
-      BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8));
-
-      String line;
-      try {
-         while ((line = r.readLine()) != null) {
-            lines.add(line.strip().replace("\ufeff", ""));
-         }
-      } catch (Throwable var12) {
+      for (String f : c.files()) {
          try {
-            r.close();
-         } catch (Throwable var10) {
-            var12.addSuppressed(var10);
-         }
-
-         throw var12;
-      }
-
-      r.close();
-      if (!p.waitFor(15L, TimeUnit.SECONDS)) {
-         p.destroyForcibly();
-         return new ClipboardImage.Result(List.of(), Lang.t("The clipboard took too long.", "Die Zwischenablage hat zu lange gebraucht."));
-      } else {
-         List<Path> files = new ArrayList<>();
-
-         for (String l : lines) {
-            if (l.equals("IMG") && Files.size(png) > 0L) {
-               files.add(png);
-            } else if (l.startsWith("FILE ")) {
-               String f = l.substring(5);
-               if (isImageName(f) && Files.isRegularFile(Path.of(f))) {
-                  files.add(Path.of(f));
-               }
+            if (isImageName(f) && Files.isRegularFile(Path.of(f))) {
+               files.add(Path.of(f));
             }
+         } catch (RuntimeException var9) {
          }
-
-         return files.isEmpty()
-            ? new ClipboardImage.Result(
-               List.of(),
-               Lang.t(
-                  "No image in the clipboard. Copy an image first (e.g. right-click → Copy image).",
-                  "Kein Bild in der Zwischenablage. Kopier erst ein Bild (z. B. Rechtsklick → Bild kopieren)."
-               )
-            )
-            : new ClipboardImage.Result(files, null);
       }
+
+      return files.isEmpty()
+         ? new ClipboardImage.Result(
+            List.of(),
+            Lang.t(
+               "No image in the clipboard. Copy an image first (e.g. right-click → Copy image).",
+               "Kein Bild in der Zwischenablage. Kopier erst ein Bild (z. B. Rechtsklick → Bild kopieren)."
+            )
+         )
+         : new ClipboardImage.Result(files, null);
    }
 
    private static ClipboardImage.Result awt() throws Exception {

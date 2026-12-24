@@ -31,6 +31,9 @@ final class GroupsPanel extends PanelBase {
    /** When the selection changed: a group just joined may take a moment to show up in the list. */
    private static long selectedAt;
    private int pickScroll;
+   private final Glide pickGlide = new Glide();
+   private final Glide chatGlide = new Glide();
+
    private static String createText = "";
    private static String chatText = "";
    private static String renameText = "";
@@ -109,6 +112,8 @@ final class GroupsPanel extends PanelBase {
          renaming = false;
          this.chatScroll = 0;
          this.pickScroll = 0;
+         this.chatGlide.jump(0);
+         this.pickGlide.jump(0);
          message = "";
       }
 
@@ -197,7 +202,7 @@ final class GroupsPanel extends PanelBase {
                break;
             }
 
-            AstraScreen.round(ctx, this.x, ly, lw, 24, AstraScreen.withAlpha(AMBER, 0x22));
+            roundBox(ctx, this.x, ly, lw, 24, AstraScreen.withAlpha(AMBER, 0x22));
             this.text(ctx, this.fit(inv.name(), lw - 50), this.x + 6, ly + 3, MenuTheme.text());
             String from = (inv.fromName().isEmpty() ? "" : "from " + inv.fromName() + " · ") + inv.members() + (inv.members() == 1 ? " member" : " members");
             this.text(ctx, this.fit(from, lw - 50), this.x + 6, ly + 13, AMBER);
@@ -229,7 +234,7 @@ final class GroupsPanel extends PanelBase {
 
          boolean sel = g.id().equals(selected);
          boolean hover = over(mx, my, this.x, ly, lw, 24);
-         AstraScreen.round(ctx, this.x, ly, lw, 24, sel ? AstraScreen.withAlpha(MenuTheme.accent(), 90) : hover ? MenuTheme.cardHover() : MenuTheme.card());
+         roundBox(ctx, this.x, ly, lw, 24, sel ? AstraScreen.withAlpha(MenuTheme.accent(), 90) : hover ? MenuTheme.cardHover() : MenuTheme.card());
          long on = g.onlineCount();
          ctx.fill(this.x + 5, ly + 9, this.x + 10, ly + 14, on > 1 ? 0xFF4ADE80 : 0xFF6B7280);
          this.text(ctx, this.fit(g.name(), lw - 40), this.x + 14, ly + 3, MenuTheme.text());
@@ -238,7 +243,7 @@ final class GroupsPanel extends PanelBase {
          if (unread > 0) {
             String n = String.valueOf(unread);
             int bw = this.font.width(n) + 6;
-            AstraScreen.round(ctx, this.x + lw - bw - 4, ly + 4, bw, 11, 0xFFE11D48);
+            roundBox(ctx, this.x + lw - bw - 4, ly + 4, bw, 11, 0xFFE11D48);
             this.text(ctx, n, this.x + lw - bw - 1, ly + 6, 0xFFFFFFFF);
          }
 
@@ -261,7 +266,7 @@ final class GroupsPanel extends PanelBase {
    private void drawRight(GuiGraphics ctx, int mx, int my, int lw) {
       int rx = this.x + lw + 10;
       int rw = this.w - lw - 10;
-      AstraScreen.round(ctx, rx, this.y, rw, this.bottom - this.y, 0x30000000);
+      roundBox(ctx, rx, this.y, rw, this.bottom - this.y, 0x30000000);
       SocialGroups.GroupInfo g = SocialGroups.find(selected);
       if (g == null) {
          this.chatField.visible = false;
@@ -269,7 +274,7 @@ final class GroupsPanel extends PanelBase {
          List<String> lines = this.wrap("Pick a group on the left, or create one. Invite friends, see who's online and chat together.", rw - 20);
          int ty = (this.y + this.bottom) / 2 - lines.size() * 5;
          for (String line : lines) {
-            this.text(ctx, line, rx + (rw - this.font.width(line)) / 2, ty, MenuTheme.subtext());
+            this.textCentered(ctx, line, rx + (rw - this.font.width(line)) / 2, rx + (rw) / 2.0F, ty, MenuTheme.subtext());
             ty += 10;
          }
 
@@ -299,7 +304,7 @@ final class GroupsPanel extends PanelBase {
          }
       });
       if (armed) {
-         AstraScreen.outline(ctx, bx, this.y + 4, this.buttonWidth(leave), 16, AstraScreen.withAlpha(RED, 0xC0));
+         outlineBox(ctx, bx, this.y + 4, this.buttonWidth(leave), 16, AstraScreen.withAlpha(RED, 0xC0));
       }
 
       String inv = picking ? "Done" : "+ Invite";
@@ -308,6 +313,9 @@ final class GroupsPanel extends PanelBase {
          picking = !picking;
          this.chatScroll = 0;
          this.pickScroll = 0;
+         this.chatGlide.jump(0);
+         this.pickGlide.jump(0);
+
       });
       if (owner && !renaming) {
          String rn = "Rename";
@@ -364,7 +372,7 @@ final class GroupsPanel extends PanelBase {
    /** The members column: online first with a green dot, the owner with a star, open invites in amber. */
    private void drawMembers(GuiGraphics ctx, int mx, int my, SocialGroups.GroupInfo g, int cx, int cw, UUID me) {
       int top = this.y + 28;
-      AstraScreen.round(ctx, cx, top, cw, this.bottom - 4 - top, 0x22000000);
+      roundBox(ctx, cx, top, cw, this.bottom - 4 - top, 0x22000000);
       int y = top + 5;
       this.text(ctx, "Members", cx + 6, y, MenuTheme.subtext());
       y += 13;
@@ -410,23 +418,26 @@ final class GroupsPanel extends PanelBase {
       int x = rx + 6;
       int w = cw - 12;
       this.text(ctx, this.fit("Invite friends to \"" + g.name() + "\" — they have to accept", w), x, top + 2, MenuTheme.subtext());
-      int y = top + 16 - this.pickScroll;
       List<Social.Friend> friends = Social.friends();
       List<Social.Friend> outside = friends.stream().filter(f -> g.members().stream().noneMatch(m -> m.uuid().equals(f.uuid()))).toList();
       int shown = outside.size();
+      // Smooth scrolling: the friend list glides, cut off at its top and bottom.
+      this.pickScroll = Math.min(this.pickScroll, Math.max(0, shown * 26 - (this.bottom - 4 - top - 16)));
+      int drawn = this.beginListPx(ctx, this.pickGlide, this.pickScroll, top + 14, this.bottom - 4);
+      int y = top + 16 - drawn;
       for (Social.Friend f : outside) {
          boolean invited = g.invited().stream().anyMatch(i -> i.uuid().equals(f.uuid()));
-         if (y < top + 14) {
+         if (y + 24 <= top + 14) {
             y += 26;
             continue;
          }
 
-         if (y + 24 > this.bottom - 4) {
+         if (y >= this.bottom - 4) {
             break;
          }
 
-         boolean hover = over(mx, my, x, y, w, 24);
-         AstraScreen.round(ctx, x, y, w, 24, hover ? MenuTheme.cardHover() : MenuTheme.card());
+         boolean hover = over(mx, my, x, y, w, 24) && this.inList(my);
+         roundBox(ctx, x, y, w, 24, hover ? MenuTheme.cardHover() : MenuTheme.card());
          ctx.fill(x + 5, y + 9, x + 10, y + 14, f.online() ? 0xFF4ADE80 : 0xFF6B7280);
          this.text(ctx, this.fit(f.name(), w - 90), x + 14, y + 3, MenuTheme.text());
          this.text(ctx, this.fit(f.online() ? f.status() : "offline", w - 90), x + 14, y + 13, MenuTheme.subtext());
@@ -442,7 +453,7 @@ final class GroupsPanel extends PanelBase {
          y += 26;
       }
 
-      this.pickScroll = Math.min(this.pickScroll, Math.max(0, shown * 26 - (this.bottom - 4 - top - 16)));
+      this.endList(ctx);
       if (shown == 0) {
          String hint = friends.isEmpty() ? "You have no friends to invite yet — add them in the Friends tab first." : "All your friends are in this group already.";
          int ty = top + 18;
@@ -482,16 +493,20 @@ final class GroupsPanel extends PanelBase {
 
       int maxScroll = Math.max(0, lines.size() * 10 - (bottomY - top));
       this.chatScroll = Math.min(this.chatScroll, maxScroll);
-      int y = bottomY + this.chatScroll;
+      // Smooth scrolling: the chat glides, cut off at its top and bottom.
+      int drawn = this.beginListPx(ctx, this.chatGlide, this.chatScroll, top, bottomY);
+      int y = bottomY + drawn;
       for (int i = lines.size() - 1; i >= 0 && y > top; i--) {
          Line l = lines.get(i);
          y -= 10;
-         if (y < top || y + 10 > bottomY) {
+         if (y + 10 <= top || y >= bottomY) {
             continue;
          }
 
          this.text(ctx, l.text, rx + 8, y, l.color);
       }
+
+      this.endList(ctx);
 
       if (msgs.isEmpty()) {
          this.text(ctx, this.fit("No messages yet — say hi to the group!", cw - 16), rx + 8, bottomY - 12, MenuTheme.subtext());

@@ -25,15 +25,3 @@ ports/*/addon/build/
 ports/*/addon/.gradle/
 addon/build/
 addon/.gradle/
-variants/
-deploy/*.json
-deploy/*.pem
-docs/chat-export.md
-tools/_wings_highres_backup/
-*.pem
-.env
-START-PROMPT.md
-backend/SERVER-DOKUMENTATION.md
-docs/next-session.md
-docs/ASTRA-PROJEKT.md
-tools/EMOTE-GUIDE.md

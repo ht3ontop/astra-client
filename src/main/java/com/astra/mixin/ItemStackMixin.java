@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public class ItemStackMixin {
    @ModifyReturnValue(method = "hasFoil", at = @At("RETURN"))
    private boolean astra$noGlint(boolean original) {
-      return original && !AstraConfig.get(Toggle.NO_GLINT);
+      // Glint off: Blast Prot / Prot gear with its own glint colour (Visuals > Armor Glint) still shines.
+      return original && (!AstraConfig.get(Toggle.NO_GLINT) || com.astra.studio.glow.BlastGlint.kind((ItemStack)(Object)this) != 0);
    }
 }

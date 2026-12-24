@@ -164,12 +164,12 @@ public final class ReplacedModsGate implements PreLaunchEntrypoint {
 
    /**
     * Switches the mods off the way launchers do: "name.jar" becomes "name.jar.disabled" (nothing is
-    * deleted; rename it back to use it again). A file Windows won't let go of yet is renamed by a
-    * small script right after the game has closed. Returns how many mods are off (or will be).
+    * deleted; rename it back to use it again). A file Windows won't let go of yet is renamed by Astra's
+    * small Java helper right after the game has closed (AfterExit). Returns how many mods are off (or will be).
     */
    static int disable(Map<String, List<Path>> files) {
       int done = 0;
-      StringBuilder later = new StringBuilder();
+      List<String[]> later = new java.util.ArrayList<>();
       for (List<Path> list : files.values()) {
          boolean ok = !list.isEmpty();
          for (Path p : list) {
@@ -177,7 +177,7 @@ public final class ReplacedModsGate implements PreLaunchEntrypoint {
             try {
                Files.move(p, to, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             } catch (Exception e) {
-               later.append("move /Y \"").append(p).append("\" \"").append(to).append("\" >nul 2>&1\r\n");
+               later.add(new String[]{"move", p.toString(), to.toString()});
             }
          }
 
@@ -186,11 +186,9 @@ public final class ReplacedModsGate implements PreLaunchEntrypoint {
          }
       }
 
-      if (later.length() > 0) {
+      if (!later.isEmpty()) {
          try {
-            Path script = Files.createTempFile("astra-disable-mods", ".cmd");
-            Files.writeString(script, "@echo off\r\ntimeout /t 3 /nobreak >nul\r\n" + later + "del \"%~f0\"\r\n", StandardCharsets.UTF_8);
-            new ProcessBuilder("cmd", "/c", "start", "\"\"", "/min", script.toString()).start();
+            AfterExit.run(later);
          } catch (Exception e) {
             System.out.println("[astra] couldn't switch mods off: " + e);
          }
@@ -710,11 +708,7 @@ public final class ReplacedModsGate implements PreLaunchEntrypoint {
       JPanel content = panel(found, () -> {
          try {
             Desktop.getDesktop().open(mods.toFile());
-         } catch (Exception e) {
-            try {
-               new ProcessBuilder(List.of("explorer.exe", mods.toString())).start();
-            } catch (Exception ignored) {
-            }
+         } catch (Exception ignored) {
          }
       }, quit, () -> disable(files));
       // drag the window anywhere

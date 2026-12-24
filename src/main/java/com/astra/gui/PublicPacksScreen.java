@@ -57,9 +57,51 @@ public class PublicPacksScreen extends Screen {
       return true;
    }
 
+   private final long openedAt = System.currentTimeMillis();
+
+   @Override
+   public void renderBackground(GuiGraphics ctx, int mx, int my, float delta) {
+      super.renderBackground(ctx, mx, my, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         int left = Math.max(10, this.width / 2 - 170);
+         int w = Math.min(340, this.width - 20);
+         LabUi.sheet(ctx, left - 10.0F, 2.0F, w + 20.0F, this.height - 4.0F, this.openedAt);
+         List<PublicPacks.Entry> all = PublicPacks.entries();
+         com.astra.gui.lab.Lab.begin(ctx);
+         for (int i = 0; i < this.rows && this.scroll + i < all.size(); i++) {
+            int y = 34 + i * ROW;
+            LabUi.card(left - 4.0F, y - 1.0F, w + 8.0F, 20.0F, LabUi.hover("pack" + i, LabUi.over(mx, my, left - 4.0F, y - 1.0F, w + 8.0F, 20.0F)));
+         }
+
+         com.astra.gui.lab.Lab.end();
+      }
+   }
+
    @Override
    public void render(GuiGraphics ctx, int mx, int my, float delta) {
       super.render(ctx, mx, my, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         LabUi.frame();
+         com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+         List<PublicPacks.Entry> all = PublicPacks.entries();
+         String st = PublicPacks.status();
+         int left = Math.max(10, this.width / 2 - 170);
+         int w = Math.min(340, this.width - 20);
+         com.astra.gui.lab.Lab.begin(ctx);
+         LabUi.heading(this.width / 2.0F, 12.0F, this.title.getString(), st.isEmpty() ? all.size() + " packs - installed ones show up in your styles" : st);
+         for (int i = 0; i < this.rows && this.scroll + i < all.size(); i++) {
+            PublicPacks.Entry e = all.get(this.scroll + i);
+            int y = 34 + i * ROW;
+            boolean have = PublicPacks.installed(e);
+            com.astra.gui.lab.Lab.icon(have ? com.astra.gui.lab.Icon.CHECK : com.astra.gui.lab.Icon.LAYERS, left + 5.0F, y + 9.0F, 8.0F, d.iconStroke, have ? 0xFF7CFF8A : d.wellIcon);
+            com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 7.8F, com.astra.gui.lab.Lab.fit(com.astra.gui.lab.Lab.MEDIUM, 7.8F, e.name(), w - 160.0F), left + 15.0F, y + 9.0F, have ? 0xFF7CFF8A : d.text);
+            com.astra.gui.lab.Lab.text(com.astra.gui.lab.Lab.MEDIUM, 6.8F, String.format(java.util.Locale.ROOT, "%.1f MB", e.size() / 1e6), left + w - 130.0F, y + 9.0F, d.muted);
+         }
+
+         com.astra.gui.lab.Lab.end();
+         return;
+      }
+
       ctx.drawCenteredString(this.font, this.title, this.width / 2, 10, -1);
       List<PublicPacks.Entry> all = PublicPacks.entries();
       String st = PublicPacks.status();

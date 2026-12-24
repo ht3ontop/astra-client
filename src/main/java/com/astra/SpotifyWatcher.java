@@ -3,9 +3,7 @@ package com.astra;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
-import java.io.InputStreamReader;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpRequest;
@@ -18,34 +16,13 @@ import java.util.Locale;
  * What Spotify is playing, read from the Windows media session (the one behind the volume-key popup):
  * artist, title, position and length. No Spotify account, no API key, no login.
  *
- * One PowerShell reads it every three seconds and keeps running (started once, only while the
- * overlay or song sharing is on, stopped when they're off); in between the position is carried
- * forward from the clock.
- * The album cover can't be read from the session under Windows PowerShell 5.1 (the stream it hands
- * out can't be opened from a script), so it is looked up once per song in the iTunes search instead.
+ * Read every three seconds straight from Windows (WinRT media sessions through the JNA that ships with
+ * Minecraft, see {@link com.astra.win.WinMedia}), only while the overlay or song sharing is on; in
+ * between the position is carried forward from the clock. The cover comes from the session too; when
+ * the player hands out none, it is looked up once per song in the iTunes search.
  */
 public final class SpotifyWatcher {
    private static final long POLL_MILLIS = 3000L;
-   private static final String SCRIPT = String.join(
-      "\n",
-      "$ErrorActionPreference='Stop'",
-      "Add-Type -AssemblyName System.Runtime.WindowsRuntime",
-      "$m=([System.WindowsRuntimeSystemExtensions].GetMethods()|Where-Object{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'})[0]",
-      "function Await($op,$t){$k=$m.MakeGenericMethod($t).Invoke($null,@($op));$k.Wait(-1)|Out-Null;$k.Result}",
-      "$T=[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime]",
-      "$mgr=Await ($T::RequestAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager])",
-      "foreach($s in $mgr.GetSessions()){",
-      "  if($s.SourceAppUserModelId -notlike '*Spotify*'){continue}",
-      "  $p=Await ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])",
-      "  $t=$s.GetTimelineProperties()",
-      "  Write-Output \"ARTIST=$($p.Artist)\"",
-      "  Write-Output \"TITLE=$($p.Title)\"",
-      "  Write-Output \"POS=$([int]$t.Position.TotalSeconds)\"",
-      "  Write-Output \"END=$([int]$t.EndTime.TotalSeconds)\"",
-      "  Write-Output \"PLAYING=$($s.GetPlaybackInfo().PlaybackStatus -eq 'Playing')\"",
-      "  break",
-      "}"
-   );
 
    public record Track(String artist, String title, int positionSeconds, int lengthSeconds, boolean playing) {
       String key() {
@@ -137,12 +114,13 @@ public final class SpotifyWatcher {
       while (true) {
          try {
             if (SpotifyOverlay.enabled || Extras.shareSong() && Vip.active() || PauseCards.wantsMusic()) {
-               Track read = read();
+               byte[][] thumb = new byte[1][];
+               Track read = read(thumb);
                Track before = track;
                if (read != null && (before == null || !before.key().equals(read.key()))) {
                   changedAtMillis = System.currentTimeMillis();
                   if (SpotifyOverlay.covers) {
-                     fetchCover(read);
+                     fetchCover(read, thumb[0]);
                   }
                }
 
@@ -150,12 +128,12 @@ public final class SpotifyWatcher {
                readAtMillis = System.currentTimeMillis();
             } else {
                track = null;
-               stopReader();
-               Thread.sleep(POLL_MILLIS);
             }
+
+            Thread.sleep(POLL_MILLIS);
          } catch (InterruptedException e) {
             return;
-         } catch (Exception e) {
+         } catch (Throwable e) {
             AstraClient.LOGGER.debug("Couldn't read the Spotify session: {}", e.toString());
             track = null;
             try {
@@ -167,49 +145,24 @@ public final class SpotifyWatcher {
       }
    }
 
-   private static Process reader;
-   private static boolean hooked;
-   private static BufferedReader readerOut;
-
-   /** One reading from the PowerShell that keeps running (it prints "@@" after each one). */
-   private static Track read() throws Exception {
-      if (reader == null || !reader.isAlive()) {
-         int split = SCRIPT.indexOf("foreach(");
-         // It ends by itself as soon as the game is gone (also after a crash), never runs on alone.
-         long game = ProcessHandle.current().pid();
-         String loop = SCRIPT.substring(0, split) + "while($true){if(-not (Get-Process -Id " + game + " -ErrorAction SilentlyContinue)){exit}\ntry{\n"
-            + SCRIPT.substring(split) + "\n}catch{}\nWrite-Output '@@'\n[Console]::Out.Flush()\nStart-Sleep -Milliseconds " + POLL_MILLIS + "\n}";
-         reader = new ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", loop).redirectErrorStream(true).start();
-         if (!hooked) {
-            hooked = true;
-            Runtime.getRuntime().addShutdownHook(new Thread(SpotifyWatcher::stopReader, "Astra spotify stop"));
+   /** One reading of the Spotify session (null when Spotify plays nothing); its cover bytes go into {@code thumb[0]}. */
+   private static Track read(byte[][] thumb) {
+      Track before = track;
+      for (com.astra.win.WinMedia.Session s : com.astra.win.WinMedia.sessions(
+         s -> s.app().contains("Spotify") && SpotifyOverlay.covers && (before == null || !before.key().equals(s.artist() + "\u0000" + s.title()))
+      )) {
+         if (!s.app().contains("Spotify") || s.title().isEmpty()) {
+            continue;
          }
-         readerOut = new BufferedReader(new InputStreamReader(reader.getInputStream(), StandardCharsets.UTF_8));
+
+         thumb[0] = s.thumbnail();
+         return new Track(s.artist(), s.title(), (int)s.position(), (int)s.duration(), s.playing());
       }
 
-      StringBuilder out = new StringBuilder();
-      String line;
-      while ((line = readerOut.readLine()) != null && !line.equals("@@")) {
-         out.append(line).append('\n');
-      }
-
-      if (line == null) {
-         stopReader();
-         throw new IllegalStateException("the reader stopped");
-      }
-
-      return parse(out.toString());
+      return null;
    }
 
-   private static void stopReader() {
-      if (reader != null) {
-         reader.destroy();
-         reader = null;
-         readerOut = null;
-      }
-   }
-
-   /** Public so the game test can check it against real script output. */
+   /** Reads the old "KEY=value" text form (kept for the game test). */
    public static Track parse(String output) {
       String artist = "";
       String title = "";
@@ -245,8 +198,22 @@ public final class SpotifyWatcher {
       }
    }
 
-   /** Looks the song up in the iTunes search and keeps its cover as PNG bytes. */
-   private static void fetchCover(Track t) {
+   /** Keeps the song's cover as PNG bytes: the one from the media session, else looked up in the iTunes search. */
+   private static void fetchCover(Track t, byte[] fromSession) {
+      if (fromSession != null) {
+         try {
+            java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(fromSession));
+            if (img != null) {
+               ByteArrayOutputStream png = new ByteArrayOutputStream();
+               javax.imageio.ImageIO.write(img, "png", png);
+               coverFor = t.key();
+               coverPng = png.toByteArray();
+               return;
+            }
+         } catch (Exception ignored) {
+         }
+      }
+
       try {
          String q = URLEncoder.encode(t.artist() + " " + t.title(), StandardCharsets.UTF_8);
          HttpRequest req = HttpRequest.newBuilder(URI.create("https://itunes.apple.com/search?media=music&entity=song&limit=1&term=" + q))

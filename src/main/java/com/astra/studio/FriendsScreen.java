@@ -52,6 +52,23 @@ public class FriendsScreen extends ScaledScreen {
    private int ph;
    private int listScroll;
    private int chatScroll;
+   private final com.astra.gui.Glide listGlide = new com.astra.gui.Glide();
+   private final com.astra.gui.Glide chatGlide = new com.astra.gui.Glide();
+
+   /** Cuts the click areas added since {@code from} to {@code top..bottom} (a scrolled list). */
+   private void clipHots(int from, int top, int bottom) {
+      for (int k = this.hots.size() - 1; k >= from; k--) {
+         FriendsScreen.Hot h = this.hots.get(k);
+         int a = Math.max(h.y1(), top);
+         int b = Math.min(h.y2(), bottom);
+         if (b <= a) {
+            this.hots.remove(k);
+         } else {
+            this.hots.set(k, new FriendsScreen.Hot(h.x1(), a, h.x2(), b, h.action()));
+         }
+      }
+   }
+
    private List<FriendsScreen.Line> lines = List.of();
    private String linesFor = "";
 
@@ -189,14 +206,20 @@ public class FriendsScreen extends ScaledScreen {
       int fit = Math.max(1, (bottom - top - 4) / 18);
       this.listScroll = Math.max(0, Math.min(this.listScroll, people.size() - fit));
 
-      for (int i = this.listScroll; i < people.size() && i < this.listScroll + fit; i++) {
-         this.row(ctx, people.get(i), x1 + 2, top + 2 + (i - this.listScroll) * 18, x2 - 2, mx, my, kinds.get(i));
+      // Smooth scrolling: the rows glide; their click areas are cut to what can be seen.
+      int listDrawn = this.listGlide.follow(this.listScroll * 18);
+      int hotsBefore = this.hots.size();
+      ctx.enableScissor(x1, top + 2, x2, top + 2 + fit * 18);
+      for (int i = listDrawn / 18; i < people.size() && i <= listDrawn / 18 + fit; i++) {
+         this.row(ctx, people.get(i), x1 + 2, top + 2 + i * 18 - listDrawn, x2 - 2, mx, my, kinds.get(i));
       }
 
+      ctx.disableScissor();
+      this.clipHots(hotsBefore, top + 2, top + 2 + fit * 18);
       if (people.size() > fit) {
          int h = bottom - top - 4;
          int bar = Math.max(10, h * fit / people.size());
-         int by = top + 2 + (h - bar) * this.listScroll / (people.size() - fit);
+         int by = top + 2 + (h - bar) * listDrawn / ((people.size() - fit) * 18);
          ctx.fill(x2 - 2, by, x2 - 1, by + bar, Theme.withAlpha(-1, 0.35F));
       }
 
@@ -364,9 +387,13 @@ public class FriendsScreen extends ScaledScreen {
          this.build(p.id(), x2 - x1 - 16);
          int fit = Math.max(1, (y2 - y1 - 6) / 10);
          this.chatScroll = Math.max(0, Math.min(this.chatScroll, this.lines.size() - fit));
-         int to = this.lines.size() - this.chatScroll;
-         int from = Math.max(0, to - fit);
-         int y = y2 - 3 - (to - from) * 10;
+         // Smooth scrolling: the messages glide, cut off at the chat's edges.
+         int chatDrawn = this.chatGlide.follow(this.chatScroll * 10);
+         int to = Math.min(this.lines.size(), this.lines.size() - chatDrawn / 10 + 1);
+         int from = Math.max(0, to - fit - 2);
+         int y = y2 - 3 - (this.lines.size() - from) * 10 + chatDrawn;
+         ctx.enableScissor(x1, y2 - 3 - fit * 10 - 1, x2, y2 - 3);
+
 
          for (int i = from; i < to; y += 10) {
             FriendsScreen.Line l = this.lines.get(i);
@@ -383,6 +410,7 @@ public class FriendsScreen extends ScaledScreen {
             i++;
          }
 
+         ctx.disableScissor();
          if (this.lines.isEmpty()) {
             String s = Lang.t("Say hello! Messages are deleted after 3 days.", "Sag hallo! Nachrichten werden nach 3 Tagen gelöscht.");
             Theme.smallText(
@@ -435,6 +463,7 @@ public class FriendsScreen extends ScaledScreen {
    private void open(UUID id) {
       this.chat = id;
       this.chatScroll = 0;
+      this.chatGlide.jump(0);
       this.sure = "";
       this.textBox.visible = true;
       this.focus(this.textBox);

@@ -76,8 +76,14 @@ public final class Addons {
       }
 
       for (Predicate<Entity> p : GLOW) {
-         if (p.test(e)) {
-            return true;
+         try {
+            if (p.test(e)) {
+               return true;
+            }
+         } catch (Throwable t) {
+            // an add-on's own bug must not crash the frame (asked for every entity while drawing): it is dropped
+            GLOW.remove(p);
+            AstraClient.LOGGER.error("An Astra add-on's glow check failed and was turned off", t);
          }
       }
 

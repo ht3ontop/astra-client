@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
+import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import net.fabricmc.loader.api.FabricLoader;
@@ -196,12 +197,19 @@ public final class AutoUpdate {
                            AstraClient.LOGGER.info("Update {} downloaded, it's used from the next start", version);
                            Minecraft mc = Minecraft.getInstance();
                            mc.execute(
-                              () -> SystemToast.add(
+                              () -> {
+                                 if (com.astra.gui.lab.Lab.on()) {
+                                    com.astra.gui.AstraToast.show(null, "Astra " + version + " downloaded", "It's used next time you start Minecraft");
+                                    return;
+                                 }
+
+                                 SystemToast.add(
                                  mc.getToastManager(),
                                  SystemToastId.PERIODIC_NOTIFICATION,
                                  Component.literal("Astra " + version + " downloaded").withStyle(ChatFormatting.LIGHT_PURPLE),
                                  Component.literal("It's used next time you start Minecraft")
-                              )
+                              );
+                              }
                            );
                         } catch (Exception e) {
                            AstraClient.LOGGER.warn("Couldn't download the update: {}", e.toString());
@@ -223,6 +231,7 @@ public final class AutoUpdate {
 
    /** Old "astra-X.jar.update" files that were never installed (a launcher that closes the game hard skips the swap). */
    private static void cleanLeftovers() {
+      AfterExit.cleanup();
       Path current = ownJar();
       if (current == null) {
          return;
@@ -282,20 +291,9 @@ public final class AutoUpdate {
                   () -> {
                      try {
                         if (System.getProperty("os.name", "").toLowerCase().contains("win")) {
-                           String script = "@echo off\r\nfor /l %%i in (1,1,40) do (if exist \""
-                              + current
-                              + "\" (del /f /q \""
-                              + current
-                              + "\" >nul 2>&1 & ping -n 2 127.0.0.1 >nul))\r\nif not exist \""
-                              + current
-                              + "\" move /y \""
-                              + pending
-                              + "\" \""
-                              + target
-                              + "\" >nul\r\ndel \"%~f0\"\r\n";
-                           Path bat = Files.createTempFile("astra-update", ".cmd");
-                           Files.writeString(bat, script, Charset.defaultCharset());
-                           new ProcessBuilder("cmd", "/c", bat.toString()).start();
+                           // Windows keeps the running jar locked until the game is gone: a small Java helper
+                           // (AfterExit / FileSwapper) deletes the old jar and puts the new one in its place then
+                           AfterExit.run(List.of(new String[]{"delete", current.toString()}, new String[]{"move", pending.toString(), target.toString()}));
                         } else {
                            Files.deleteIfExists(current);
                            Files.move(pending, target, StandardCopyOption.REPLACE_EXISTING);

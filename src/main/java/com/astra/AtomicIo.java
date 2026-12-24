@@ -95,10 +95,29 @@ public final class AtomicIo {
       }
 
       // One lock per file: two different files never wait for each other.
-      synchronized (LOCKS.computeIfAbsent(target.toAbsolutePath().normalize(), k -> new Object())) {
+      Path key = target.toAbsolutePath().normalize();
+      synchronized (LOCKS.computeIfAbsent(key, k -> new Object())) {
          WRITES.incrementAndGet();
          WRITTEN.merge(String.valueOf(target.getFileName()), 1, Integer::sum);
+         // An older copy still waiting for the background writer must not land on top of this newer one.
+         PENDING.remove(key);
          return writeNow(target, data);
+      }
+   }
+
+   /**
+    * A settings file that couldn't be read is kept as "name.broken" before the defaults are saved over it, so
+    * one bad value (or a hand edit) never throws every setting away for good.
+    */
+   public static void keepBroken(Path file) {
+      try {
+         if (Files.isRegularFile(file)) {
+            Path copy = file.resolveSibling(file.getFileName() + ".broken");
+            Files.copy(file, copy, StandardCopyOption.REPLACE_EXISTING);
+            AstraClient.LOGGER.warn("Kept the unreadable {} as {}", file.getFileName(), copy.getFileName());
+         }
+      } catch (Exception e) {
+         AstraClient.LOGGER.warn("Couldn't keep a copy of {}: {}", file.getFileName(), e.toString());
       }
    }
 
@@ -115,11 +134,37 @@ public final class AtomicIo {
          }
 
       }
-      try {
-         Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-      } catch (AtomicMoveNotSupportedException e) {
-         Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+      // Windows refuses to replace a file another program has open for a moment (a virus scanner, the search
+      // indexer, the setup sync or a second game reading it): "AccessDeniedException ... .tmp -> ...". The save
+      // used to be lost then; now it waits a moment and tries again.
+      for (int attempt = 0; ; attempt++) {
+         try {
+            try {
+               Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+               Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+            return target;
+         } catch (java.nio.file.AccessDeniedException e) {
+            if (attempt >= MOVE_RETRIES.length) {
+               throw e;
+            }
+         } catch (java.nio.file.FileSystemException e) {
+            // "being used by another process" is a plain FileSystemException
+            if (attempt >= MOVE_RETRIES.length || e instanceof java.nio.file.NoSuchFileException) {
+               throw e;
+            }
+         }
+
+         try {
+            Thread.sleep(MOVE_RETRIES[attempt]);
+         } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new IOException("interrupted while saving " + target.getFileName(), ie);
+         }
       }
-      return target;
    }
+
+   /** Waits (ms) between tries when Windows has the file locked: about a third of a second in all. */
+   private static final long[] MOVE_RETRIES = {15L, 40L, 90L, 180L};
 }

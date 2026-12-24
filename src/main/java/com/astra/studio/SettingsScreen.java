@@ -2241,7 +2241,8 @@ public class SettingsScreen extends ScaledScreen {
       pill(ctx, x, y, x + w, y + h, Theme.lerpColor(hover ? -12959922 : -14012870, hover ? Theme.ACCENT_B : Theme.ACCENT_A, t));
       int k = h - 4;
       int kx = x + 2 + Math.round((w - 4 - k) * t);
-      pill(ctx, kx, y + 2, kx + k, y + 2 + k, -1);
+      int knob = com.astra.gui.lab.Lab.on() ? Theme.lerpColor(com.astra.gui.lab.Lab.d().knobOff, com.astra.gui.lab.Lab.d().knobOn, t) : -1;
+      pill(ctx, kx, y + 2, kx + k, y + 2 + k, knob);
    }
 
    private static void scrollbar(GuiGraphics ctx, int x, int top, int bottom, float scroll, float max, boolean hover) {
@@ -5475,7 +5476,7 @@ public class SettingsScreen extends ScaledScreen {
 
          float t = (float)(Util.getMillis() % 3000L) / 3000.0F;
          int target = (int)(t * 9.0F) % 9;
-         float sx = c.smoothHotbar ? SmoothHotbar.x(bx + target * 20) : bx + target * 20;
+         float sx = c.smoothHotbar ? bx + com.astra.HotbarGlide.PREVIEW.step(target, Util.getMillis(), c.smoothHotbarSpeed) * 20.0F : bx + target * 20;
          Theme.outline(ctx, Math.round(sx) - 1, y + 2, Math.round(sx) + 19, y + 22, -1);
       }
 

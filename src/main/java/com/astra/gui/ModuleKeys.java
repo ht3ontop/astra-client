@@ -44,7 +44,7 @@ public final class ModuleKeys {
 
       for (MenuShell.Module m : MenuShell.modules()) {
          KeyMapping k = KEYS.get(m.name());
-         while (k != null && k.consumeClick()) {
+         while (k != null && com.astra.KeyCombo.consumeClick(k)) {
             if (m.toggles() && mc.screen == null) {
                boolean on = !m.on().getAsBoolean();
                m.set().accept(on);

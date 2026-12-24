@@ -181,7 +181,7 @@ public final class Waypoints {
 
    public static void tick(Minecraft mc) {
       if (addKey != null) {
-         while (addKey.consumeClick()) {
+         while (com.astra.KeyCombo.consumeClick(addKey)) {
             if (Effects.waypoints) {
                Point p = add(null);
                if (p != null) {

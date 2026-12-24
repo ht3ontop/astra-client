@@ -73,7 +73,7 @@ public final class ChatExtras {
 
    /** Every client tick: the hide-chat key. */
    public static void tick(Minecraft mc) {
-      while (hideKey != null && hideKey.consumeClick()) {
+      while (hideKey != null && com.astra.KeyCombo.consumeClick(hideKey)) {
          // Like Better Chat Hide: hidden chat stays hidden in game, but opening it (T) shows it as usual.
          Effects.chatHidden = !Effects.chatHidden;
          Effects.save();

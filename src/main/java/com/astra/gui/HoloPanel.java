@@ -29,7 +29,7 @@ final class HoloPanel extends PanelBase {
 
    @Override
    protected void draw(GuiGraphics ctx, int mx, int my) {
-      ctx.drawString(this.font, Component.literal("Hologram Text").withStyle(ChatFormatting.BOLD), this.x, this.y + 2, MenuTheme.text(), false);
+      this.bold(ctx, "Hologram Text", this.x, this.y + 2, MenuTheme.text());
       this.text(ctx, this.fit("A glowing text floating above your nametag. Everyone with Astra sees it.", this.w), this.x, this.y + 16, MenuTheme.subtext());
       boolean allowed = Ranks.media("Hologram Text");
       this.button(ctx, this.x + this.w - 118, this.y + 33, 58, 18, "Save", mx, my, allowed, this::save);
@@ -58,7 +58,7 @@ final class HoloPanel extends PanelBase {
       top += 26;
       this.text(ctx, "PREVIEW", this.x + 2, top, MenuTheme.subtext());
       top += 14;
-      AstraScreen.round(ctx, this.x, top, this.w, 52, MenuTheme.card());
+      roundBox(ctx, this.x, top, this.w, 52, MenuTheme.card());
       String shown = this.text.isBlank() ? "twitch.tv/example" : this.text.strip();
       double t = System.currentTimeMillis() / 1000.0;
       int lx = this.x + this.w / 2 - this.font.width(shown) * 2 / 2;

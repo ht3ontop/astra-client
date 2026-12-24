@@ -36,7 +36,6 @@ public final class MemoryTrim {
    /** Frees the menu pictures now. Game thread. */
    public static void free() {
       com.astra.gui.GuiMemory.free();
-      com.astra.styles.StyleCloud.freeMemory();
       Social.freeMemory();
       AstraClient.LOGGER.info("Low Memory Mode: freed the menu pictures");
    }

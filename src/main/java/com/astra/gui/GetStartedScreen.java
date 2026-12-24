@@ -87,6 +87,8 @@ public class GetStartedScreen extends Screen {
    }
 
    private void go(int p) {
+      this.dir = p >= this.page ? 1 : -1;
+      this.changedAt = System.currentTimeMillis();
       this.page = Math.max(0, Math.min(pages().size() - 1, p));
       this.rebuildWidgets();
    }
@@ -101,6 +103,11 @@ public class GetStartedScreen extends Screen {
    @Override
    public void renderBackground(GuiGraphics ctx, int mx, int my, float delta) {
       super.renderBackground(ctx, mx, my, delta);
+      if (com.astra.gui.lab.Lab.on()) {
+         this.renderLab(ctx);
+         return;
+      }
+
       Page p = pages().get(this.page);
       int w = Math.min(320, this.width - 40);
       int x = (this.width - w) / 2;
@@ -122,5 +129,69 @@ public class GetStartedScreen extends Screen {
       for (int i = 0; i < n; i++) {
          ctx.fill(dx + i * 10, top + 122, dx + i * 10 + 6, top + 124, i == this.page ? 0xFF000000 | MenuTheme.accent() : 0x50FFFFFF);
       }
+   }
+
+   private static final com.astra.gui.lab.Icon[] ICONS = {
+      com.astra.gui.lab.Icon.LOGO, com.astra.gui.lab.Icon.GRID, com.astra.gui.lab.Icon.SLIDERS, com.astra.gui.lab.Icon.MONITOR,
+      com.astra.gui.lab.Icon.SHIRT, com.astra.gui.lab.Icon.USERS, com.astra.gui.lab.Icon.CHECK
+   };
+   private final long openedAt = System.currentTimeMillis();
+   private long changedAt;
+   private int dir = 1;
+
+   /** Glass / Graphite: one window, an icon well per page, the text sliding in when the page changes. */
+   private void renderLab(GuiGraphics ctx) {
+      LabUi.frame();
+      com.astra.gui.lab.Design d = com.astra.gui.lab.Lab.d();
+      Page p = pages().get(this.page);
+      long now = System.currentTimeMillis();
+      float open = LabUi.ease((now - this.openedAt) / 320.0F);
+      float turn = LabUi.ease((now - this.changedAt) / 300.0F);
+      float w = Math.min(330.0F, this.width - 30.0F);
+      float x = (this.width - w) / 2.0F;
+      float top = this.height / 2.0F - 100.0F;
+      float h = this.height / 2.0F + 50.0F + 32.0F - top;
+      com.astra.gui.lab.Lab.begin(ctx);
+      com.astra.gui.lab.Lab.alpha(open);
+      LabUi.window(x, top + (1.0F - open) * 8.0F, w, h);
+      float cx = this.width / 2.0F;
+      float shift = (1.0F - turn) * 14.0F * this.dir;
+      com.astra.gui.lab.Lab.alpha(open * turn);
+      float well = 34.0F;
+      com.astra.gui.lab.Icon icon = ICONS[Math.min(this.page, ICONS.length - 1)];
+      float wr = Math.min(d.wellRadius * 0.5F, well / 2.0F);
+      com.astra.gui.lab.Lab.rect(cx - well / 2.0F + shift, top + 16.0F, well, well, wr, d.wellOn);
+      com.astra.gui.lab.Lab.border(cx - well / 2.0F + shift, top + 16.0F, well, well, wr, 1.0F, d.wellLine, d.wellLine);
+      if (this.page == 0) {
+         com.astra.gui.lab.Lab.logo(cx + shift, top + 16.0F + well / 2.0F, 18.0F, d.accent);
+      } else {
+         com.astra.gui.lab.Lab.icon(icon, cx + shift, top + 16.0F + well / 2.0F, 16.0F, d.iconStroke, d.wellOnIcon);
+      }
+
+      LabUi.centered(com.astra.gui.lab.Lab.BOLD, 12.0F, p.title(), cx + shift, top + 66.0F, d.text);
+      float y = top + 84.0F;
+      for (String line : LabUi.wrap(com.astra.gui.lab.Lab.MEDIUM, 7.8F, p.text(), w - 40.0F)) {
+         LabUi.centered(com.astra.gui.lab.Lab.MEDIUM, 7.8F, line, cx + shift, y, d.muted);
+         y += 11.0F;
+      }
+
+      com.astra.gui.lab.Lab.alpha(open);
+      int n = pages().size();
+      float dotsY = this.height / 2.0F + 50.0F - 12.0F;
+      float total = 0.0F;
+      float[] ws = new float[n];
+      for (int i = 0; i < n; i++) {
+         ws[i] = 4.0F + 10.0F * com.astra.gui.lab.Lab.anim("tour:dot" + i, i == this.page ? 1.0F : 0.0F, 14.0F);
+         total += ws[i] + (i > 0 ? 4.0F : 0.0F);
+      }
+
+      float dx = cx - total / 2.0F;
+      for (int i = 0; i < n; i++) {
+         float on = (ws[i] - 4.0F) / 10.0F;
+         com.astra.gui.lab.Lab.rect(dx, dotsY - 2.0F, ws[i], 4.0F, 2.0F, com.astra.gui.lab.Lab.mix(d.trackOff, d.accent, on));
+         dx += ws[i] + 4.0F;
+      }
+
+      com.astra.gui.lab.Lab.end();
    }
 }

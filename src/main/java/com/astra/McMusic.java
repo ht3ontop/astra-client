@@ -147,7 +147,7 @@ public final class McMusic {
       long now = System.currentTimeMillis();
       for (int i = 0; i < 2; i++) {
          boolean down = keys[i] >= 0 && com.astra.compat.Keys.down(keys[i]);
-         if (down && !WAS[i] && now - last > 300L) {
+         if (down && !WAS[i] && now - last > 300L && KeyCombo.isClean(keys[i])) {
             last = now;
             if (i == 0) {
                skip();

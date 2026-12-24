@@ -45,6 +45,9 @@ public class CrystalBuilderScreen extends ScaledScreen {
    private final List<StyleCatalog.Style> list = new ArrayList<>();
    private float scroll;
    private float scrollTarget;
+   /** Smooth scrolling at the same speed as the rest of Astra, at any frame rate. */
+   private final long[] glideClock = new long[1];
+
    private String message;
    private boolean messageError;
    private long messageUntil;
@@ -226,7 +229,7 @@ public class CrystalBuilderScreen extends ScaledScreen {
       int rows = (this.list.size() + this.cols - 1) / this.cols;
       float max = Math.max(0, rows * 71 - 5 - (this.gy2 - this.gy1));
       this.scrollTarget = Math.max(0.0F, Math.min(max, this.scrollTarget));
-      this.scroll = this.scroll + (this.scrollTarget - this.scroll) * 0.35F;
+      this.scroll = this.scroll + (this.scrollTarget - this.scroll) * com.astra.gui.Glide.frame(this.glideClock);
       if (Math.abs(this.scrollTarget - this.scroll) < 0.3F) {
          this.scroll = this.scrollTarget;
       }

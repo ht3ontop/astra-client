@@ -109,7 +109,7 @@ final class DropGuardPanel extends PanelBase {
 
    @Override
    protected void draw(GuiGraphics ctx, int mx, int my) {
-      ctx.drawString(this.font, Component.literal("Drop Guard").withStyle(ChatFormatting.BOLD), this.x, this.y + 2, MenuTheme.text(), false);
+      this.bold(ctx, "Drop Guard", this.x, this.y + 2, MenuTheme.text());
       this.text(ctx, this.fit("Q can't throw the items you lock. A config for a server is used automatically.", this.w), this.x, this.y + 15, MenuTheme.subtext());
       int py = this.y + 28;
       int count = DropGuard.all().size();
@@ -185,13 +185,13 @@ final class DropGuardPanel extends PanelBase {
          String id = DropGuard.id(item);
          int ry = top + i * 24;
          boolean hover = over(mx, my, this.x, ry, this.w, 22);
-         AstraScreen.round(ctx, this.x, ry, this.w, 22, hover ? MenuTheme.cardHover() : MenuTheme.card());
+         roundBox(ctx, this.x, ry, this.w, 22, hover ? MenuTheme.cardHover() : MenuTheme.card());
          ctx.renderItem(new ItemStack(item), this.x + 6, ry + 3);
          if (DropGuard.isLockedIn(this.edit(), id)) {
             DropGuard.drawLock(ctx, this.x + 17, ry + 0);
          }
          String name = new ItemStack(item).getHoverName().getString();
-         ctx.drawString(this.font, this.fit(name, this.w - 100), this.x + 28, ry + 7, MenuTheme.text(), false);
+         this.text(ctx, this.fit(name, this.w - 100), this.x + 28, ry + 7, MenuTheme.text());
          boolean on = DropGuard.isLockedIn(this.edit(), id);
          this.button(ctx, this.x + this.w - 66, ry + 3, 60, 16, on ? "Unlock" : "Lock", mx, my, !on, () -> {
             DropGuard.toggleIn(this.edit(), id);
@@ -205,7 +205,7 @@ final class DropGuardPanel extends PanelBase {
       this.text(ctx, "LOCKED ITEMS" + (ids.isEmpty() ? "" : "  ·  " + ids.size()), this.x + 2, top, MenuTheme.subtext());
       top += 14;
       if (ids.isEmpty()) {
-         AstraScreen.round(ctx, this.x, top, this.w, 44, MenuTheme.card());
+         roundBox(ctx, this.x, top, this.w, 44, MenuTheme.card());
          this.text(ctx, this.fit("Nothing locked yet.", this.w - 16), this.x + 10, top + 9, MenuTheme.text());
          this.text(ctx, this.fit("Search an item above, or hold it and press Lock held item.", this.w - 16), this.x + 10, top + 23, MenuTheme.subtext());
          return;
@@ -223,7 +223,7 @@ final class DropGuardPanel extends PanelBase {
          String id = ids.get(i);
          ItemStack st = stack(id);
          boolean hover = over(mx, my, tx, ty, TILE, TILE);
-         AstraScreen.round(ctx, tx, ty, TILE, TILE, hover ? AstraScreen.withAlpha(0xFFFF6B6B, 0x40) : MenuTheme.card());
+         roundBox(ctx, tx, ty, TILE, TILE, hover ? AstraScreen.withAlpha(0xFFFF6B6B, 0x40) : MenuTheme.card());
          if (!st.isEmpty()) {
             ctx.renderItem(st, tx + (TILE - 16) / 2, ty + (TILE - 16) / 2);
          }

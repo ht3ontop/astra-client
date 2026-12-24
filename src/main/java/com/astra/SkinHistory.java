@@ -156,6 +156,7 @@ public final class SkinHistory {
          }
       } catch (Exception e) {
          AstraClient.LOGGER.warn("Couldn't read skin_history.json: {}", e.toString());
+         AtomicIo.keepBroken(file());
       }
    }
 

@@ -17,8 +17,8 @@ import net.minecraft.resources.Identifier;
 public final class PlayerRanks {
    /** Highest first. */
    public enum Rank {
-      OWNER("Owner", "", 0xB228FF, ""),
-      ADMIN("Administrator", "", 0xFF4048, ""),
+      OWNER("Owner", "", 0xFF5A64, ""),
+      ADMIN("Administrator", "", 0x4CC3FF, ""),
       BUG_HUNTER("Bug Hunter", "", 0x48D860, ""),
       MEDIA("Media", "", 0xFF6FB5, "");
 
