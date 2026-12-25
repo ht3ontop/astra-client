@@ -203,27 +203,25 @@ public final class GlassMenus {
    }
 
    /**
-    * The title screen's buttons, as small as the escape menu's (20 px high, half the column wide):
-    * Singleplayer | Multiplayer, Astra menu | Mods, then [language] Options | Quit Game [accessibility].
+    * The title screen's buttons in Minecraft's own arrangement (a 200 px column, rows 24 px apart):
+    * Singleplayer, Multiplayer, Astra menu | Mods, then [language] Options... | Quit Game [accessibility].
+    * They keep Astra's button look (AbstractButtonMixin).
     */
    private static void layoutTitle(TitleScreen screen, Button astra) {
       List<AbstractWidget> all = widgets(screen);
-      int w = columnWidth(screen);
-      // Leave room on both sides for the wardrobe card (like the escape menu).
-      if (com.astra.gui.TitleWardrobe.shown()) {
-         w = Math.max(200, Math.min(w, screen.width - 2 * (com.astra.gui.TitleWardrobe.CARD_W + 16)));
-      }
-      int x = (screen.width - w) / 2;
-      int half = (w - GAP) / 2;
+      int w = 200;
+      int x = screen.width / 2 - 100;
+      int half = 98;
       int right = x + w - half;
       int y = titleTop(screen);
       int top = y;
       List<AbstractWidget> mine = new ArrayList<>();
       AbstractWidget single = find(all, "menu.singleplayer");
       AbstractWidget multi = find(all, "menu.multiplayer");
-      place(single, x, y, half);
-      place(multi, right, y, half);
-      y += H + GAP;
+      place(single, x, y, w);
+      int row2 = y + 24;
+      place(multi, x, row2, w);
+      int row3 = row2 + 24;
       hide(find(all, "menu.online"));
       // The old corner button is not needed with this one; the copyright line is drawn smaller (titleLogo).
       for (AbstractWidget o : all) {
@@ -233,15 +231,17 @@ public final class GlassMenus {
          }
       }
 
+      // Astra menu | Mods where Realms is in Minecraft (Mod Menu's own spot).
       AbstractWidget mods = findMods(all);
       if (mods != null) {
-         place(astra, x, y, half);
-         place(mods, right, y, half);
+         place(astra, x, row3, half);
+         place(mods, right, row3, half);
       } else {
-         place(astra, x, y, w);
+         place(astra, x, row3, w);
       }
 
-      y += H + GAP + 4;
+      // Options row 12 px lower, like Minecraft's; the icon buttons sit outside the column, 4 px from it.
+      y = row3 + 36;
       AbstractWidget lang = findIcon(all, "language");
       AbstractWidget access = findIcon(all, "accessibility");
       //#if MC >= 26.1
@@ -250,40 +250,36 @@ public final class GlassMenus {
       //#else
       AbstractWidget friends = null;
       //#endif
-      // Options | Quit Game keep the middle line of the rows above; the icon buttons sit at the ends.
-      int left = x;
       if (lang != null) {
-         lang.setPosition(left, y);
-         left += H + GAP;
+         lang.setPosition(x - 24, y);
       }
 
-      int end = x + w;
-      if (friends != null) {
-         end -= H;
-         friends.setPosition(end, y);
-         end -= GAP;
-      }
-
+      int end = x + w + 4;
       if (access != null) {
-         end -= H;
          access.setPosition(end, y);
-         end -= GAP;
+         end += H + 4;
+      }
+
+      if (friends != null) {
+         friends.setPosition(end, y);
+         end += H + 4;
       }
 
       AbstractWidget options = find(all, "menu.options");
       AbstractWidget quit = find(all, "menu.quit");
-      place(options, left, y, x + half - left);
-      place(quit, right, y, end - right);
+      place(options, x, y, half);
+      place(quit, right, y, half);
       for (AbstractWidget o : new AbstractWidget[]{single, multi, astra, mods, lang, access, friends, options, quit}) {
          if (o != null) {
             mine.add(o);
          }
       }
 
-      tidyStrays(screen, mine, x, top, w, y + H);
-      // The wardrobe card keeps room for you in your skin: with the shorter column it reaches up beside the logo.
+      // Other mods' icons in a strip right of the block (past the accessibility icon), one per row.
+      lineUpStrays(screen, mine, x, Math.max(w, end - 4 - x), new int[]{top, row2, row3, y}, x + w + 4);
+      // The wardrobe card on the left keeps room for you in your skin: it reaches up beside the logo.
       int cardTop = Math.max(40, Math.min(top, y + H - 108));
-      com.astra.gui.TitleWardrobe.layoutLeft(screen, x, cardTop, y + H);
+      com.astra.gui.TitleWardrobe.layoutLeft(screen, lang != null ? x - 24 : x, cardTop, y + H);
    }
 
    /**
@@ -325,6 +321,66 @@ public final class GlassMenus {
             }
          }
       }
+   }
+
+   /**
+    * Title screen: small icon buttons of other mods (In-Game Account Switcher, ToadLib's config button...) that sit on
+    * the column or just beside it go into a neat strip right of it, one per button row (same height and top edge as the
+    * row), in the order they were on screen. More icons than rows continue below; with no room on the right they
+    * stay where they are unless they cover a button (then the old free-spot search moves them).
+    */
+   private static void lineUpStrays(Screen screen, List<AbstractWidget> mine, int x, int w, int[] rows, int sx) {
+      int bottom = rows[rows.length - 1] + H;
+      List<AbstractWidget> strays = new ArrayList<>();
+      for (AbstractWidget s : widgets(screen)) {
+         if (!s.visible || mine.contains(s) || s.getWidth() > 24 || s.getHeight() > 24) {
+            continue;
+         }
+
+         // On the column, or within a short reach of its right edge and between its top and bottom row.
+         boolean near = s.getX() < x + w + 40 && s.getX() + s.getWidth() > x - 4 && s.getY() + s.getHeight() > rows[0] - 12 && s.getY() < bottom + 12;
+         if (near) {
+            strays.add(s);
+         }
+      }
+
+      if (strays.isEmpty()) {
+         return;
+      }
+
+      strays.sort((a, b) -> a.getY() != b.getY() ? Integer.compare(a.getY(), b.getY()) : Integer.compare(a.getX(), b.getX()));
+      int slot = 0;
+      List<AbstractWidget> left = new ArrayList<>();
+      for (AbstractWidget s : strays) {
+         int sy = slot < rows.length ? rows[slot] : bottom + GAP + (slot - rows.length) * (H + GAP);
+         // Slots taken by the column's own icons (accessibility in the last row) are skipped.
+         while (slotTaken(mine, sx, sy)) {
+            slot++;
+            sy = slot < rows.length ? rows[slot] : bottom + GAP + (slot - rows.length) * (H + GAP);
+         }
+         if (sx + s.getWidth() > screen.width - 2 || sy + s.getHeight() > screen.height - 2) {
+            left.add(s);
+            continue;
+         }
+
+         // Centred in the 20 px row when the icon is smaller.
+         s.setPosition(sx + (H - s.getWidth()) / 2, sy + (H - s.getHeight()) / 2);
+         slot++;
+      }
+
+      if (!left.isEmpty()) {
+         tidyStrays(screen, mine, x, rows[0], w, bottom);
+      }
+   }
+
+   private static boolean slotTaken(List<AbstractWidget> mine, int x, int y) {
+      for (AbstractWidget m : mine) {
+         if (m.visible && overlaps(x, y, H, H, m)) {
+            return true;
+         }
+      }
+
+      return false;
    }
 
    private static boolean overlaps(int x, int y, int w, int h, AbstractWidget o) {

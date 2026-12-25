@@ -573,6 +573,89 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          return;
       }
 
+      // ASTRA_ONLY=titlevanilla: the title screen (vanilla buttons, other mods' icon buttons lined up) in all three looks at
+      // 1280x720 and 854x480. Run with ASTRA_EXTRA_MODS=<folder with IAS, ToadLib, Mod Menu> to see the player's real mods.
+      if ("titlevanilla".equals(only())) {
+         context.waitFor(client -> client.getOverlay() == null);
+         String[] looks = {"glass", "graphite", "classic"};
+         for (int[] size : new int[][]{{1280, 720}, {854, 480}}) {
+            for (int look = 0; look < 3; look++) {
+               int lk = look;
+               context.runOnClient(client -> {
+                  client.getWindow().setWindowed(size[0], size[1]);
+                  client.options.guiScale().set(0);
+                  client.resizeDisplay();
+                  com.astra.MenuTheme.menuLook = lk;
+                  com.astra.Effects.customTitle = true;
+                  com.astra.Effects.titleWardrobe = true;
+                  client.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+                  if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("modmenu")) {
+                     // Like Mod Menu: "Mods" in place of Realms.
+                     var list = net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(client.screen);
+                     for (int i = 0; i < list.size(); i++) {
+                        if (list.get(i) instanceof net.minecraft.client.gui.components.AbstractWidget r && com.astra.GlassMenus.key(r).equals("menu.online")) {
+                           list.set(i, net.minecraft.client.gui.components.Button.builder(net.minecraft.network.chat.Component.literal("Mods"), b -> { })
+                              .bounds(r.getX(), r.getY(), r.getWidth(), r.getHeight()).build());
+                           break;
+                        }
+                     }
+                  }
+                  if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("toadlib")) {
+                     // Like ToadLib's config button (a 20x20 icon at Minecraft's old spot right of the first row).
+                     var screen = client.screen;
+                     net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(screen).add(
+                        new net.minecraft.client.gui.components.Button.Builder(net.minecraft.network.chat.Component.literal("T"), b -> { })
+                           .bounds(screen.width / 2 + 104, screen.height / 4 + 48, 20, 20).build());
+                  }
+                  if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("ias")) {
+                     // Like In-Game Account Switcher (not in the test game): its 20x20 button at width/2+104, height/4+72
+                     // (moved right past any widget it would sit in) and its "Current Account" line at height/4+164.
+                     var screen = client.screen;
+                     var list = net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(screen);
+                     int bx = screen.width / 2 + 104;
+                     int by = screen.height / 4 + 72;
+                     for (int i = 0; i < 64; i++) {
+                        boolean moved = false;
+                        for (var o : list) {
+                           int x0 = o.getX() - 4, y0 = o.getY() - 4, x1 = o.getX() + o.getWidth() + 4, y1 = o.getY() + o.getHeight() + 4;
+                           if (bx >= x0 && by >= y0 && bx + 20 <= x1 && by + 20 <= y1) {
+                              bx = Math.max(bx, x1);
+                              moved = true;
+                           }
+                        }
+                        if (!moved) {
+                           break;
+                        }
+                     }
+                     list.add(new net.minecraft.client.gui.components.Button.Builder(net.minecraft.network.chat.Component.literal("\u21c4"), b -> { })
+                        .bounds(bx, by, 20, 20).build());
+                     net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register((s, ctx, mx, my, d) -> {
+                        String t = "Current Account: " + client.getUser().getName();
+                        ctx.drawString(client.font, t, (s.width - client.font.width(t)) / 2, s.height / 4 + 164, 0xFFCC8888);
+                     });
+                  }
+               });
+               context.waitTicks(60);
+               context.runOnClient(client -> {
+                  for (var e : net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(client.screen)) {
+                     if (e instanceof net.minecraft.client.gui.components.AbstractWidget w && w.visible) {
+                        System.out.println("[astra-test] titlevanilla " + size[0] + " " + looks[lk] + " widget '" + w.getMessage().getString() + "' "
+                           + w.getClass().getName() + " " + w.getX() + "," + w.getY() + " " + w.getWidth() + "x" + w.getHeight());
+                     }
+                  }
+               });
+               context.takeScreenshot("titlevanilla-" + size[0] + "-" + looks[look]);
+            }
+         }
+
+         context.runOnClient(client -> {
+            com.astra.MenuTheme.menuLook = 0;
+            client.getWindow().setWindowed(1280, 720);
+            client.resizeDisplay();
+         });
+         return;
+      }
+
       // ASTRA_ONLY=titlesmall: the title screen's buttons as small as the escape menu's, in every look, with and
       // without the wardrobe card, with a late "Mods" button (like Mod Menu) and a foreign icon button; then the escape menu.
       if ("titlesmall".equals(only())) {

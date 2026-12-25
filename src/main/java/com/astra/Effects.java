@@ -706,7 +706,7 @@ public final class Effects {
    public static boolean crystal3d = false;
    /** Armor Glint: Blast Protection and Protection gear get their own glint colour. */
    public static boolean armorGlintBlast = false;
-   public static int armorGlintBlastColor = 0xFF2B2B;
+   public static int armorGlintBlastColor = 0xFF0000;
    public static boolean armorGlintProt = false;
    public static int armorGlintProtColor = 0x3D7BFF;
    /** Smooth Hotbar: the selection frame glides between slots; speed 0-100. */
@@ -1500,6 +1500,7 @@ public final class Effects {
       crystal3d = bool(o, "crystal_3d", crystal3d);
       armorGlintBlast = bool(o, "armor_glint_blast", armorGlintBlast);
       armorGlintBlastColor = color(o, "armor_glint_blast_color", armorGlintBlastColor);
+      if ((armorGlintBlastColor & 0xFFFFFF) == 0xFF2B2B) { armorGlintBlastColor = 0xFF0000; } // old default, now a stronger red
       armorGlintProt = bool(o, "armor_glint_prot", armorGlintProt);
       armorGlintProtColor = color(o, "armor_glint_prot_color", armorGlintProtColor);
       smoothHotbar = bool(o, "smooth_hotbar", smoothHotbar);

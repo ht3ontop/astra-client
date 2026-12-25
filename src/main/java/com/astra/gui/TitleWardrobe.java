@@ -32,10 +32,16 @@ public final class TitleWardrobe {
    /** x, y, w, h of the card, or null when there's no room (the button column sits left of it). */
    private static int[] card(Screen screen, int colRight, int top, int bottom) {
       int x = layLeft ? colRight - 10 - CARD_W : colRight + 10;
-      if (!shown() || x + CARD_W > screen.width - 4 || x < 4) {
+      int w = CARD_W;
+      if (layLeft && x < 4) {
+         // Small windows: the card on the left gets narrower instead of vanishing (down to 64 px).
+         w -= 4 - x;
+         x = 4;
+      }
+      if (!shown() || x + w > screen.width - 4 || x < 4 || w < 64) {
          return null;
       }
-      return new int[]{x, top, CARD_W, bottom - top};
+      return new int[]{x, top, w, bottom - top};
    }
 
    private static boolean laidOut;
