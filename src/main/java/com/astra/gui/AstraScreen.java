@@ -3894,19 +3894,36 @@ public class AstraScreen extends AstraBaseScreen {
 
       float t = Math.min(1.0F, (now - this.slideStart) / 150_000_000.0F);
       float ease = 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t);
+      // The quick tour on top: the menu under it gets no hover (the mouse belongs to the tour's box).
+      boolean tour = QuickTour.on(this);
+      int tmx = mouseX;
+      int tmy = mouseY;
+      if (tour) {
+         mouseX = -10000;
+         mouseY = -10000;
+      }
+
       // Menu Animations does the opening instead
       if (t >= 1.0F || com.astra.MenuAnim.handles(this)) {
          this.renderInner(ctx, mouseX, mouseY, delta);
-         return;
+      } else {
+         Gui.push(ctx);
+         Gui.translate(ctx, 0.0F, (1.0F - ease) * 8.0F);
+         try {
+            this.renderInner(ctx, mouseX, mouseY, delta);
+         } finally {
+            Gui.pop(ctx);
+         }
       }
 
-      Gui.push(ctx);
-      Gui.translate(ctx, 0.0F, (1.0F - ease) * 8.0F);
-      try {
-         this.renderInner(ctx, mouseX, mouseY, delta);
-      } finally {
-         Gui.pop(ctx);
+      if (tour) {
+         QuickTour.render(this, ctx, tmx, tmy);
       }
+   }
+
+   /** The quick tour asks the shell where its pages, search and cards are. */
+   MenuShell shellForTour() {
+      return this.shell;
    }
 
    private void renderInner(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
@@ -5303,6 +5320,10 @@ public class AstraScreen extends AstraBaseScreen {
 
    @Override
    protected boolean onClick(AstraBaseScreen.Ptr click, boolean doubled) {
+      if (QuickTour.on(this)) {
+         return QuickTour.click(this, click.x(), click.y());
+      }
+
       if (this.overPreview(click.x(), click.y())) {
          if (click.button() == 2) {
             previewZoom = 1.0F;
@@ -5537,6 +5558,10 @@ public class AstraScreen extends AstraBaseScreen {
 
    @Override
    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+      if (QuickTour.on(this)) {
+         return true;
+      }
+
       if (this.shell != null && MenuShell.overLookTabs(mouseX, mouseY)) {
          // Looks tab row: the wheel moves the tabs sideways, the page below stays where it is.
          MenuShell.scrollLookTabs(horizontal, vertical);
@@ -5617,6 +5642,10 @@ public class AstraScreen extends AstraBaseScreen {
 
    @Override
    protected boolean onKey(AstraBaseScreen.Key input) {
+      if (QuickTour.on(this)) {
+         return QuickTour.key(this, input.key());
+      }
+
       if (this.moduleSearch != null && this.moduleSearch.isOpen()) {
          boolean[] handled = new boolean[1];
          ModuleSearch.Entry hit = this.moduleSearch.key(input, handled);

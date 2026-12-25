@@ -99,6 +99,10 @@ public final class MenuShell {
    }
 
    static Nav nav = Nav.MODULES;
+   /** Quick tour: where each page's tab, the search box and the cards were drawn last (x, y, w, h; w 0 = not shown). */
+   static final float[][] TOUR_NAV = new float[Nav.values().length][4];
+   static final float[] TOUR_SEARCH = new float[4];
+   static final float[] TOUR_CARDS = new float[4];
    /** A module's (or wardrobe slot's) own page is open. */
    static boolean detail;
    static String detailName = "";
@@ -695,15 +699,24 @@ public final class MenuShell {
       List<Nav> navs = navs();
       int step = this.navStep(navs.size());
       int tx0 = this.fx0 + this.tabsLeft(font);
+      for (float[] r : TOUR_NAV) {
+         r[2] = 0.0F;
+      }
+
+      TOUR_SEARCH[2] = 0.0F;
+      TOUR_CARDS[2] = 0.0F;
       for (Nav n : Lab.on() ? List.<Nav>of() : navs) {
          Nav target = n;
+         Hit h;
          if (topLayout()) {
             int w = font.width(n.label) + this.tabPad(font);
-            this.hits.add(new Hit(tx0, this.fy0 - TABS, w, TABS - 4, () -> this.go(target)));
+            this.hits.add(h = new Hit(tx0, this.fy0 - TABS, w, TABS - 4, () -> this.go(target)));
             tx0 += w + this.tabGap(font);
          } else {
-            this.hits.add(new Hit(this.fx0 + 8, ny, side() - 16, Math.min(NAV_H, step - 2), () -> this.go(target)));
+            this.hits.add(h = new Hit(this.fx0 + 8, ny, side() - 16, Math.min(NAV_H, step - 2), () -> this.go(target)));
          }
+
+         tourSet(TOUR_NAV[n.ordinal()], h.x(), h.y(), h.w(), h.h());
 
          ny += step;
       }
@@ -830,6 +843,43 @@ public final class MenuShell {
 
    public static String navName() {
       return nav.name();
+   }
+
+   private static void tourSet(float[] r, float x, float y, float w, float h) {
+      r[0] = x;
+      r[1] = y;
+      r[2] = w;
+      r[3] = h;
+   }
+
+   /**
+    * Quick tour: the box a step points at, in GUI units (x, y, w, h) written into out (no allocation).
+    * 0 = the page bar (top bar or sidebar), 1 = the page itself, 2 = the search box, 3 = the cards.
+    */
+   void tourBox(int what, float[] out) {
+      boolean lab = Lab.on();
+      if (what == 2 && lab && TOUR_SEARCH[2] > 0.0F) {
+         tourSet(out, TOUR_SEARCH[0], TOUR_SEARCH[1], TOUR_SEARCH[2], TOUR_SEARCH[3]);
+      } else if (what == 2 && !lab && this.search != null) {
+         tourSet(out, this.contentX0(), this.fy0 + 7, this.search.getWidth() + 34, 24);
+      } else if (what == 3 && lab && TOUR_CARDS[2] > 0.0F) {
+         tourSet(out, TOUR_CARDS[0], TOUR_CARDS[1], TOUR_CARDS[2], TOUR_CARDS[3]);
+      } else if (what == 3 && !lab && grid()) {
+         int y = this.contentY0();
+         tourSet(out, this.contentX0() - 4, y - 4, this.gridRight() - this.contentX0() + 8, this.fy1 - 6 - y);
+      } else if (what == 0) {
+         if (lab) {
+            tourSet(out, this.fx0 + LAB_P, this.fy0 - LAB_NAV + LAB_P, this.fx1 - this.fx0 - 2.0F * LAB_P, LAB_NAV - LAB_P - 4.0F);
+         } else if (topLayout()) {
+            tourSet(out, this.fx0, this.fy0 - TABS, this.fx1 - this.fx0, TABS - 4);
+         } else {
+            tourSet(out, this.fx0, this.fy0, side(), this.fy1 - this.fy0);
+         }
+      } else if (lab) {
+         tourSet(out, this.fx0 + LAB_P, this.fy0, this.fx1 - this.fx0 - 2.0F * LAB_P, this.fy1 - this.fy0 - LAB_P);
+      } else {
+         tourSet(out, this.fx0 + side(), this.fy0, this.fx1 - this.fx0 - side(), this.fy1 - this.fy0);
+      }
    }
 
    /** For the game test: switch tabs exactly like clicking one. */
@@ -1471,10 +1521,11 @@ public final class MenuShell {
             () -> com.astra.compat.Links.uri(com.astra.Backend.URL + "/#safe")),
          new Setting("Report a bug", "Something broken? The admins read every report", null, null, "Report", () -> report("bug", "Report a bug")),
          new Setting("Suggest something", "An idea for Astra", null, null, "Suggest", () -> report("idea", "Your suggestion")),
-         new Setting("Get started", "The short tour through Astra", null, null, "Start", () -> {
+         new Setting("Quick start guide", "The five cards from your first start: menu, modules, looks, wardrobe and help", null, null, "Open", () -> {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
             mc.setScreen(new GetStartedScreen(mc.screen));
          }),
+         new Setting("Take the tour", "A walk through this menu, page by page", null, null, "Start", () -> QuickTour.start(net.minecraft.client.Minecraft.getInstance().screen)),
          new Setting("What's new", "The changes of every update", null, null, "Open", () -> {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
             mc.setScreen(new ChangelogScreen(mc.screen));
@@ -3280,6 +3331,7 @@ public final class MenuShell {
 
          Lab.text(active ? Lab.SEMIBOLD : Lab.MEDIUM, size, n.label, tx, cy, color);
          this.labHit(xs[i], cy - ih / 2.0F, ws[i], ih, null, () -> this.go(n));
+         tourSet(TOUR_NAV[n.ordinal()], xs[i], cy - ih / 2.0F, ws[i], ih);
       }
 
       Lab.end();
@@ -3344,6 +3396,7 @@ public final class MenuShell {
       this.labSearch(left + barW + 6.0F, rowY, inner - barW - 6.0F, rowH, mx, my);
       float listY = rowY + rowH + 7.0F;
       float listH = this.fy0 + ph - 3.0F - listY;
+      tourSet(TOUR_CARDS, left, listY, inner, listH - 4.0F);
       this.labCards(left, listY, inner, listH, px0, pw, mx, my);
       this.labScrollbar(px0 + pw - pad / 2.0F - 1.5F, listY, listH - 6.0F, mx, my);
       if (labSortOpen) {
@@ -3418,6 +3471,7 @@ public final class MenuShell {
    }
 
    private void labSearch(float x, float y, float w, float h, int mx, int my) {
+      tourSet(TOUR_SEARCH, x, y, w, h);
       Design d = Lab.d();
       boolean focused = this.search != null && this.search.isFocused();
       float focus = Lab.anim("lab:search", focused ? 1.0F : 0.0F, 14.0F);

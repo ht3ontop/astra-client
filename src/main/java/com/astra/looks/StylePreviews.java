@@ -1037,6 +1037,20 @@ public final class StylePreviews {
         StylePreviews.blitAffine(ctx, t, 0, v, t.width(), t.width(), x1, y1 - height, x2 - x1, y2 - y1, 0.0f, height, color);
     }
 
+    private static final java.util.Map<String, Identifier[]> VANILLA_ARMOR = new java.util.HashMap<String, Identifier[]>();
+
+    /** Minecraft's own armour sheets of a material: {body, leggings}; null where Minecraft has none (turtle leggings). */
+    private static Identifier[] vanillaArmor(String material) {
+        Identifier[] ids = VANILLA_ARMOR.get(material);
+        if (ids == null) {
+            boolean legs = !material.startsWith("turtle");
+            ids = new Identifier[]{Identifier.withDefaultNamespace("textures/entity/equipment/humanoid/" + material + ".png"),
+                legs ? Identifier.withDefaultNamespace("textures/entity/equipment/humanoid_leggings/" + material + ".png") : null};
+            VANILLA_ARMOR.put(material, ids);
+        }
+        return ids;
+    }
+
     private static void armor(GuiGraphics ctx, String pack, String[] materials, int x, int y, int w, int h, float time, float hover) {
         for (String m : materials) {
             PreviewTextures.Lookup body = PreviewTextures.get(pack, ARMOR + m + ".png");
@@ -1048,7 +1062,12 @@ public final class StylePreviews {
             if (!body.ready() && !legs.ready()) continue;
             int tint = "leather".equals(m) ? -6264769 : -1;
             float scale = Math.min((float)h * 0.96f / 2.0f, (float)w * 0.9f);
-            StylePreviews.model(ctx, ModelPreviewState.Kind.ARMOR, body.ready() ? body.tex().id() : null, legs.ready() ? legs.tex().id() : null, DefaultPlayerSkin.getDefaultTexture(), tint, time, hover, x, y, w, h, scale);
+            // A style with only one sheet (a helmet / chestplate / boots style, or a leggings style): the other pieces
+            // are Minecraft's own of that material, as in the game (before, the bare skin showed: jeans or the shirt).
+            Identifier[] own = StylePreviews.vanillaArmor(m);
+            Identifier bodyId = body.ready() ? body.tex().id() : own[0];
+            Identifier legsId = legs.ready() ? legs.tex().id() : own[1];
+            StylePreviews.model(ctx, ModelPreviewState.Kind.ARMOR, bodyId, legsId, DefaultPlayerSkin.getDefaultTexture(), tint, time, hover, x, y, w, h, scale);
             return;
         }
         StylePreviews.missing(ctx, x, y, w, h);
@@ -1196,6 +1215,12 @@ public final class StylePreviews {
             slim = s.model() == PlayerModelType.SLIM ? 1 : 0;
         }
         StylePreviews.model(ctx, ModelPreviewState.Kind.EMOTE, null, null, skin, slim, time, yaw, x, y, w, h, Math.min((float)h / 2.62f, (float)w / 2.25f), emote);
+    }
+
+    /** Visuals > Armor Glint: a stand-in in diamond armour with the real worn glint of kind 1 (Blast Prot) or 2 (Prot). */
+    public static void armorGlintFigure(GuiGraphics ctx, int kind, int x, int y, int w, int h, float time) {
+        float scale = Math.min((float)h * 0.80f / 2.0f, (float)w * 0.78f);
+        StylePreviews.model(ctx, ModelPreviewState.Kind.ARMOR_GLINT, null, null, DefaultPlayerSkin.getDefaultTexture(), kind, time, 0.0f, x, y, w, h, scale);
     }
 
     private static void model(GuiGraphics ctx, ModelPreviewState.Kind kind, Identifier tex, Identifier tex2, Identifier skin, int tint, float time, float hover, int x, int y, int w, int h, float scale) {

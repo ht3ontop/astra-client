@@ -19,7 +19,9 @@ public record ModelPreviewState(Kind kind, Identifier texture, Identifier textur
         GLINT,
         HIT,
         COSMETIC,
-        EMOTE;
+        EMOTE,
+        /** Visuals > Armor Glint: diamond armour with the Blast Prot (tint 1) or Prot (tint 2) glint, as worn. */
+        ARMOR_GLINT;
 
     }
 }

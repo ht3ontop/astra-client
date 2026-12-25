@@ -1061,6 +1061,22 @@ public final class StylePreviews {
       blitAffine(ctx, t, 0, v, t.width(), t.width(), x1, y1 - height, x2 - x1, y2 - y1, 0.0F, height, color);
    }
 
+   private static final Map<String, String[]> ARMOR_PATHS = new java.util.HashMap<>();
+   private static final Map<String, Identifier[]> VANILLA_ARMOR = new java.util.HashMap<>();
+
+   /** The pack paths of a material's armour sheets {body, leggings}, made once (not every frame). */
+   private static String[] armorPaths(String m) {
+      return ARMOR_PATHS.computeIfAbsent(m, k -> new String[]{
+         "assets/minecraft/textures/entity/equipment/humanoid/" + k + ".png", "assets/minecraft/textures/entity/equipment/humanoid_leggings/" + k + ".png"});
+   }
+
+   /** Minecraft's own armour sheets of a material {body, leggings}; no leggings for turtle. */
+   private static Identifier[] vanillaArmor(String m) {
+      return VANILLA_ARMOR.computeIfAbsent(m, k -> new Identifier[]{
+         Identifier.withDefaultNamespace("textures/entity/equipment/humanoid/" + k + ".png"),
+         k.startsWith("turtle") ? null : Identifier.withDefaultNamespace("textures/entity/equipment/humanoid_leggings/" + k + ".png")});
+   }
+
    private static void armor(GuiGraphics ctx, String pack, String[] materials, int x, int y, int w, int h, float time, float hover) {
       String[] var9 = materials;
       int var10 = materials.length;
@@ -1068,8 +1084,9 @@ public final class StylePreviews {
 
       while (var11 < var10) {
          String m = var9[var11];
-         PreviewTextures.Lookup body = PreviewTextures.get(pack, "assets/minecraft/textures/entity/equipment/humanoid/" + m + ".png");
-         PreviewTextures.Lookup legs = PreviewTextures.get(pack, "assets/minecraft/textures/entity/equipment/humanoid_leggings/" + m + ".png");
+         String[] paths = armorPaths(m);
+         PreviewTextures.Lookup body = PreviewTextures.get(pack, paths[0]);
+         PreviewTextures.Lookup legs = PreviewTextures.get(pack, paths[1]);
          if (!body.loading() && !legs.loading()) {
             if (!body.ready() && !legs.ready()) {
                var11++;
@@ -1081,8 +1098,9 @@ public final class StylePreviews {
             model(
                ctx,
                ModelPreviewState.Kind.ARMOR,
-               body.ready() ? body.tex().id() : null,
-               legs.ready() ? legs.tex().id() : null,
+               // only one sheet in the style: the other pieces are Minecraft's own (before, the bare skin showed)
+               body.ready() ? body.tex().id() : vanillaArmor(m)[0],
+               legs.ready() ? legs.tex().id() : vanillaArmor(m)[1],
                DefaultPlayerSkin.getDefaultTexture(),
                tint,
                time,

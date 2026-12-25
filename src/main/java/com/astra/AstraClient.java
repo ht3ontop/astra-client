@@ -187,72 +187,32 @@ public class AstraClient implements ClientModInitializer {
       });
    }
 
-   /** ./gradlew prodClient: the finished jar in a normal client quits by itself after a while. */
+   /** ./gradlew prodClient: the finished jar enters a fresh world, stays a while and quits by itself (ProdTest). */
    private static void prodTest() {
-      String secs = System.getProperty("astra.prodtest.seconds");
-      if (secs == null) {
-         return;
-      }
+      ProdTest.register();
+   }
 
-      // The longest gap between two client ticks: a freeze or a long hitch shows up here.
-      long[] tick = {0L, 0L};
-      net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-         long now = System.nanoTime();
-         if (tick[0] != 0L && mc.level != null) {
-            tick[1] = Math.max(tick[1], now - tick[0]);
-         }
-
-         tick[0] = now;
-      });
-      ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
-         Thread menus = new Thread(() -> {
-            // Halfway through, walk through every page of the Astra menu once.
-            try {
-               Thread.sleep(Long.parseLong(secs) * 500L);
-               for (String nav : new String[]{"MODULES", "EFFECTS", "LOOKS", "DESIGN", "SETTINGS", "SOCIAL", "WARDROBE", "PROFILES"}) {
-                  mc.execute(() -> {
-                     try {
-                        if (!(mc.screen instanceof com.astra.gui.AstraScreen)) {
-                           mc.setScreen(new com.astra.gui.AstraScreen(null));
-                        }
-
-                        ((com.astra.gui.AstraScreen)mc.screen).goNavForTest(nav);
-                     } catch (Throwable e) {
-                        LOGGER.error("Astra prod test: menu page {} failed", nav, e);
-                     }
-                  });
-                  Thread.sleep(1200L);
-               }
-
-               mc.execute(() -> mc.setScreen(null));
-            } catch (InterruptedException e) {
-            }
-         }, "Astra prod test menus");
-         menus.setDaemon(true);
-         menus.start();
-         Thread t = new Thread(() -> {
-            try {
-               Thread.sleep(Long.parseLong(secs) * 1000L);
-            } catch (InterruptedException e) {
-               return;
-            }
-
-            mc.execute(() -> {
-               // Loads every mixin target once, so a target that's missing in this Minecraft version shows up now.
-               try {
-                  org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit();
-               } catch (Throwable e) {
-                  LOGGER.error("Astra prod test: mixin audit failed", e);
-               }
-
-               LOGGER.info("Astra prod test: longest tick gap in a world {} ms, {} mods loaded", tick[1] / 1_000_000L, FabricLoader.getInstance().getAllMods().size());
-               LOGGER.info("Astra prod test: client started fine, quitting");
-               mc.stop();
-            });
-         }, "Astra prod test");
-         t.setDaemon(true);
-         t.start();
-      });
+   private static void unbindNegativeKeys() {
+      //#if MC >= 26.3
+      //$$ // 26.3+ (SDL) marks "no key" with 0. A key left at -1 (Astra's unbound keys, or "key.keyboard.-1" saved in
+      //$$ // options.txt by an older build) was looked up in SDL's key state array when a world opened
+      //$$ // (KeyMapping.setAll -> IndexOutOfBoundsException) and crashed the game. Unbind those keys properly.
+      //$$ ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
+      //$$    int fixed = 0;
+      //$$    for (net.minecraft.client.KeyMapping km : mc.options.keyMappings) {
+      //$$       com.mojang.blaze3d.platform.InputConstants.Key k = KeyBindingHelper.getBoundKeyOf(km);
+      //$$       if (k.getType() == com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD && k.getValue() < 0) {
+      //$$          km.setKey(com.mojang.blaze3d.platform.InputConstants.UNKNOWN);
+      //$$          fixed++;
+      //$$       }
+      //$$    }
+      //$$    if (fixed > 0) {
+      //$$       net.minecraft.client.KeyMapping.resetMapping();
+      //$$       mc.options.save();
+      //$$       LOGGER.info("Unbound {} keys that were set to -1 (no key is 0 on SDL)", fixed);
+      //$$    }
+      //$$ });
+      //#endif
    }
 
    public void onInitializeClient() {
@@ -286,6 +246,7 @@ public class AstraClient implements ClientModInitializer {
       });
       SkyLyrics.register();
       prodTest();
+      unbindNegativeKeys();
       moduleTicks();
       muteTests();
       // Skin history: the skin you start with (and the one Mojang says you wear).
@@ -435,13 +396,9 @@ public class AstraClient implements ClientModInitializer {
             net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseClick(screen)
                .register((s, click) -> !com.astra.gui.TitleWardrobe.click(s, click.x(), click.y()));
             // (Installed mods Astra now does itself stop the game before it starts: ReplacedModsGate.)
-            if (com.astra.gui.GetStartedScreen.firstTime()) {
-               client.execute(() -> {
-                  if (client.screen == title) {
-                     // First start: pick the colour first (skippable), then the short tour.
-                     client.setScreen(new com.astra.gui.ColourSetupScreen(title, true));
-                  }
-               });
+            if (com.astra.QuickStart.due()) {
+               // First start: the colour (skippable), then the quick start guide; it waits for the notice below.
+               com.astra.QuickStart.onTitle(client, title);
             } else if (Changelog.unseen()) {
                client.execute(() -> {
                   if (client.screen == title) {

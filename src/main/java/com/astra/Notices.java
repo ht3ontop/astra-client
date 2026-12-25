@@ -36,6 +36,8 @@ public final class Notices {
 
    private static boolean fetched;
    private static volatile Notice pending;
+   /** The question to the server is still out (at most a few seconds). */
+   private static volatile boolean asking;
    private static Set<String> seen;
 
    private Notices() {
@@ -108,6 +110,7 @@ public final class Notices {
             .header("content-type", "application/json")
             .POST(BodyPublishers.ofString(body().toString()))
             .build();
+         asking = true;
          Stats.HTTP.sendAsync(req, BodyHandlers.ofString()).thenAccept(r -> {
             if (r.statusCode() != 200) {
                return;
@@ -127,8 +130,9 @@ public final class Notices {
 
             pending = n;
             client.execute(() -> tryShow(client));
-         }).exceptionally(e -> null);
+         }).whenComplete((v, e) -> asking = false).exceptionally(e -> null);
       } catch (Exception e) {
+         asking = false;
          AstraClient.LOGGER.debug("Notice check failed: {}", e.toString());
       }
    }
@@ -151,6 +155,14 @@ public final class Notices {
          j.has("free_text") && j.get("free_text").getAsBoolean(),
          j.has("max_len") ? Math.max(20, Math.min(1000, j.get("max_len").getAsInt())) : 300
       );
+   }
+
+   /**
+    * A notice is on its way or waiting to be shown: other first-start windows (the quick start guide) wait for it,
+    * so the two never open over each other.
+    */
+   public static boolean busy() {
+      return asking || pending != null;
    }
 
    /** Only on the title screen (never in a world), and only once per notice. */

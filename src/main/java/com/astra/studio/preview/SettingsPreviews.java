@@ -203,42 +203,42 @@ public final class SettingsPreviews {
       }
    }
 
+   /** Height of the Blast Prot / Prot glint preview. */
+   public static final int ENCHANT_GLINT_H = 104;
+
+   /**
+    * Blast Prot / Prot glint: three columns (others, Prot, Blast Prot), each a stand-in in worn diamond armour with that
+    * glint as in the world, and next to it the icons (in a world).
+    */
    public static int enchantGlint(GuiGraphics ctx, int x1, int y, int x2) {
-      int h = 60;
+      int h = ENCHANT_GLINT_H;
       ctx.fillGradient(x1, y, x2, y + h, -13946558, -15197146);
       ItemStack[] stacks = enchantStacks();
-      if (stacks != null && stacks.length == 6) {
-         int size = 32;
-         int pairGap = 4;
-         int pairW = 2 * size + pairGap;
-         int gap = Math.max(8, Math.min(28, (x2 - x1 - 3 * pairW) / 4));
-         int left = (x1 + x2) / 2 - (3 * pairW + 2 * gap) / 2;
-         int sy = y + 10;
-         String[] names = new String[]{Lang.t("Others", "Andere"), "Prot", "Blast Prot"};
-
-         for (int p = 0; p < 3; p++) {
-            int px = left + p * (pairW + gap);
-
+      boolean icons = stacks != null && stacks.length == 6;
+      int figW = 46;
+      int colW = figW + (icons ? 38 : 0);
+      int gap = Math.max(6, Math.min(30, (x2 - x1 - 3 * colW) / 4));
+      int left = (x1 + x2) / 2 - (3 * colW + 2 * gap) / 2;
+      float t = (Util.getMillis() % 1000000L) / 1000.0F;
+      for (int p = 0; p < 3; p++) {
+         int px = left + p * (colW + gap);
+         int kind = p == 0 ? 0 : p == 1 ? 2 : 1;
+         com.astra.looks.StylePreviews.armorGlintFigure(ctx, kind, px, y + 8, figW, h - 22, t + p * 1.3F);
+         if (icons) {
             for (int i = 0; i < 2; i++) {
                Matrix3x2fStack m = ctx.pose();
                m.pushMatrix();
-               m.translate(px + i * (size + pairGap), sy);
+               m.translate(px + figW + 4, y + 16 + i * 36);
                m.scale(2.0F, 2.0F);
                ctx.renderItem(stacks[p * 2 + i], 0, 0);
                m.popMatrix();
             }
-
-            caption(ctx, names[p], px, px + pairW, y + h, -10525067);
          }
-      } else {
-         caption(
-            ctx,
-            Lang.t("You see the glint here once you are in a world", "Den Glint siehst du hier, sobald du in einer Welt bist"),
-            x1,
-            x2,
-            y + h / 2 + 5,
-            -10525067
-         );
+         String name = p == 0 ? Lang.t("Others", "Andere") : p == 1 ? "Prot" : "Blast Prot";
+         caption(ctx, name, px, px + colW, y + h - 2, p == 0 ? -10525067 : -1381654);
+      }
+      if (!icons) {
+         caption(ctx, Lang.t("Items show here once you are in a world", "Items siehst du hier, sobald du in einer Welt bist"), x1, x2, y + 12, -10525067);
       }
 
       title(ctx, x1, y);

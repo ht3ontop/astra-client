@@ -123,9 +123,9 @@ final class EffectsPanel {
       // Kill effect / mace pages in a world: a live preview window on the right.
       this.previewKind = null;
       if ((group == Group.EFFECTS_COMBAT || group == Group.EFFECTS_WEAPONS || group == Group.MOD_RENDERS || group == Group.MOD_POP_CHAMS
-         || group == Group.MOD_DEATH_FX || group == Group.MOD_KILLSTREAK)) {
+         || group == Group.MOD_DEATH_FX || group == Group.MOD_KILLSTREAK || group == Group.MOD_ARMOR_GLINT)) {
          this.previewKind = group == Group.EFFECTS_COMBAT ? "kill" : group == Group.MOD_RENDERS ? "render" : group == Group.MOD_POP_CHAMS ? "pop"
-            : group == Group.MOD_DEATH_FX ? "death" : group == Group.MOD_KILLSTREAK ? "streak" : "mace";
+            : group == Group.MOD_DEATH_FX ? "death" : group == Group.MOD_KILLSTREAK ? "streak" : group == Group.MOD_ARMOR_GLINT ? "armorglint" : "mace";
          if (w > 330) {
             // Wide page: the window on the right of the rows.
             int pw = Math.min(170, w * 2 / 5);
@@ -2074,6 +2074,10 @@ final class EffectsPanel {
       AstraScreen.outline(ctx, x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2, com.astra.MenuTheme.edgeSoft());
       // Drawn by Astra (no stand-in in your world).
       String pk = this.previewKind;
+      if (pk.equals("armorglint")) {
+         this.armorGlintPreview(ctx, x0, y0, x1, y1);
+         return;
+      }
       String deathName = "Off";
       if (pk.equals("death")) {
          com.astra.PvpFx.load();
@@ -2110,6 +2114,43 @@ final class EffectsPanel {
          : this.previewKind.equals("streak") ? "Preview · " + com.astra.PvpFx.STREAK_STYLES[com.astra.PvpFx.streakStyle]
          : this.previewKind.equals("kill") ? "Preview · " + Effects.killEffect.label : "Preview · " + Effects.MACE_STYLES[Effects.maceStyle];
       ctx.drawString(this.tr, label, x0 + 4, y1 - 10, 0xFFE6E6F0, false);
+   }
+
+   private static final String[] GLINT_NAMES = {"", "Blast Prot", "Prot"};
+   private static final String[] GLINT_OFF = {"", "Blast Prot: off", "Prot: off"};
+
+   /**
+    * Armor Glint: two stand-ins in netherite armour, Blast Prot on the left and Prot on the right, each with the real worn
+    * glint (same texture, scale and scroll as in the world) in the picked colour. A kind that is off shows Minecraft's glint.
+    */
+   private void armorGlintPreview(GuiGraphics ctx, int x0, int y0, int x1, int y1) {
+      float t = (System.currentTimeMillis() % 1000000L) / 1000.0F;
+      int h = y1 - y0;
+      int mid = (x0 + x1) / 2;
+      int nameY = y1 - 24;
+      ctx.enableScissor(x0, y0, x1, y1);
+      ctx.fillGradient(x0, y0, x1, y1, 0xFF17171F, 0xFF0A0A0F);
+      for (int k = 1; k <= 2; k++) {
+         int hx0 = k == 1 ? x0 : mid;
+         int hx1 = k == 1 ? mid : x1;
+         boolean on = k == 1 ? Effects.armorGlintBlast : Effects.armorGlintProt;
+         boolean own = com.astra.studio.glow.BlastGlint.previewReady(k);
+         int rgb = !on && !own ? 0x8A5CFF : (k == 1 ? Effects.armorGlintBlastColor : Effects.armorGlintProtColor) & 0xFFFFFF;
+         // the piece's colour lights the floor under its stand-in
+         ctx.fillGradient(hx0, y0 + h / 3, hx1, nameY + 2, rgb, 0x44000000 | rgb);
+         ctx.fill(hx0 + 6, nameY + 1, hx1 - 6, nameY + 2, 0x90000000 | rgb);
+         com.astra.looks.StylePreviews.armorGlintFigure(ctx, k, hx0, y0 + 12, hx1 - hx0, nameY - y0 - 12, t + k * 1.7F);
+         String name = on || own ? GLINT_NAMES[k] : GLINT_OFF[k];
+         int r = Math.min(255, (rgb >> 16 & 0xFF) + 70);
+         int g = Math.min(255, (rgb >> 8 & 0xFF) + 70);
+         int b = Math.min(255, (rgb & 0xFF) + 70);
+         int text = on || own ? 0xFF000000 | r << 16 | g << 8 | b : 0xFF8A8A96;
+         ctx.drawString(this.tr, name, (hx0 + hx1) / 2 - this.tr.width(name) / 2, nameY + 4, text, true);
+      }
+      ctx.fill(mid, y0 + 4, mid + 1, nameY, 0x30FFFFFF);
+      ctx.disableScissor();
+      ctx.fill(x0, y1 - 12, x1, y1, 0xA0000000);
+      ctx.drawString(this.tr, "Preview · worn armour", x0 + 4, y1 - 10, 0xFFE6E6F0, false);
    }
 
    List<Component> render(GuiGraphics ctx, int mx, int my, double time) {

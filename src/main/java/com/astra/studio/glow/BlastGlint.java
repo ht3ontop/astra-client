@@ -231,6 +231,32 @@ public final class BlastGlint {
       return kind != 0 ? swap(original, kind) : original;
    }
 
+   /** Previews: the worn-armour glint texture a piece of this kind gets (1 Blast Prot, 2 Prot), Minecraft's glint when that kind is off. */
+   public static Identifier previewArmorTexture(int kind) {
+      if (kind >= 1 && kind < KINDS && ready[kind]) {
+         return ARMOR[kind];
+      }
+      if (!previewVanillaTried) {
+         // Minecraft's own armour glint as a repeating texture (the original one has no repeat of its own outside its render type).
+         previewVanillaTried = true;
+         NativeImage img = read(null, "enchanted_glint_armor.png");
+         if (img != null) {
+            Identifier id = Identifier.fromNamespaceAndPath("astrax", "textures/preview_glint_armor.png");
+            Minecraft.getInstance().getTextureManager().register(id, Compat.repeatTexture("preview glint armor", img));
+            previewVanilla = id;
+         }
+      }
+      return previewVanilla;
+   }
+
+   private static Identifier previewVanilla;
+   private static boolean previewVanillaTried;
+
+   /** Previews: does this kind (1 Blast Prot, 2 Prot) have its own glint loaded right now? */
+   public static boolean previewReady(int kind) {
+      return kind >= 1 && kind < KINDS && ready[kind];
+   }
+
    public static RenderType item(RenderType original) {
       int kind = drawing;
       return kind != 0 && ready[kind] ? swap(original, kind) : original;
@@ -348,7 +374,13 @@ public final class BlastGlint {
          RenderSetup src = (RenderSetup)fieldOfType(RenderType.class, RenderSetup.class).get(original);
          Field texturesField = fieldOfType(RenderSetup.class, Map.class);
          Map<String, ?> textures = (Map<String, ?>)texturesField.get(src);
+         //#if MC >= 26.4
+         //$$ // 26.4 keeps a pipeline per OIT stage (a Function), not one RenderPipeline. The space before
+         //$$ // .builder keeps the port's RenderSetup.builder -> nonOitBuilder rename away from this line.
+         //$$ RenderSetupBuilder builder = RenderSetup .builder((java.util.function.Function<net.minecraft.client.renderer.oit.OitStage, RenderPipeline>)fieldOfType(RenderSetup.class, java.util.function.Function.class).get(src));
+         //#else
          RenderSetupBuilder builder = RenderSetup.builder((RenderPipeline)fieldOfType(RenderSetup.class, RenderPipeline.class).get(src));
+         //#endif
          boolean swapped = false;
 
          for (Entry<String, ?> e : textures.entrySet()) {

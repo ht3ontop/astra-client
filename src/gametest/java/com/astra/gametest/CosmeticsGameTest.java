@@ -58,6 +58,13 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          return;
       }
 
+      // ASTRA_ONLY=quickstart: the first-start quick start guide and the guided tour (QuickStartTest).
+      if ("quickstart".equals(only())) {
+         QuickStartTest.run(context);
+         context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+         return;
+      }
+
       if ("bench".equals(only())) {
          PerfBench.run(context);
          context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
@@ -144,6 +151,13 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          // ASTRA_ONLY=styleupdate: 3D crystals, Blast Prot / Prot glint, Drop Guard Alt+click, duel-server kill on Minimal, /astra looks.
          context.waitFor(client -> client.getOverlay() == null);
          StyleUpdateTest.run(context);
+         return;
+      }
+
+      if ("armorprev".equals(only())) {
+         // ASTRA_ONLY=armorprev: Armor Glint module preview, studio glint settings, Looks armour and glint cards.
+         context.waitFor(client -> client.getOverlay() == null);
+         ArmorPreviewTest.run(context);
          return;
       }
 

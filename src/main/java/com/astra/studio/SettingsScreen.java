@@ -3665,7 +3665,7 @@ public class SettingsScreen extends ScaledScreen {
       );
       y = this.enchantGlintPicker(ctx, y, mx, my, "Blast Prot", () -> cfg().blastGlint, v -> cfg().blastGlint = v, "glint_fury#ff0000");
       y = this.enchantGlintPicker(ctx, y, mx, my, "Prot", () -> cfg().protGlint, v -> cfg().protGlint = v, "glint_fury#3d7bff");
-      return this.preview(y, 60, py -> SettingsPreviews.enchantGlint(ctx, this.cx1, py, this.cx2));
+      return this.preview(y, SettingsPreviews.ENCHANT_GLINT_H, py -> SettingsPreviews.enchantGlint(ctx, this.cx1, py, this.cx2));
    }
 
    private int enchantGlintPicker(GuiGraphics ctx, int y, int mx, int my, String title, Supplier<String> get, Consumer<String> set, String first) {
