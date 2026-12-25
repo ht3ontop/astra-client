@@ -370,6 +370,11 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
       }
 
       // ASTRA_ONLY=prestige: the six prestige cosmetics on you (back / front / side, a few animation times) and their Wardrobe cards.
+      if ("prestigearmor".equals(only())) {
+         PrestigeTest.armour(context);
+         return;
+      }
+
       if ("prestige".equals(only())) {
          PrestigeTest.run(context);
          return;

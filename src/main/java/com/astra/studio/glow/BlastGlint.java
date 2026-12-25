@@ -128,6 +128,12 @@ public final class BlastGlint {
                   GlintColor.tint(item, color);
                }
 
+               if (color != null && pack == null) {
+                  // Worn armour shows the glint much fainter than items, icons a bit (and a colour on top of e.g. diamond washes out): brighter.
+                  boost(armor, 1.8F);
+                  boost(item, 1.4F);
+               }
+
                client.getTextureManager()
                   .register(
                      ARMOR[kind],
@@ -170,6 +176,18 @@ public final class BlastGlint {
             return var3;
          } catch (RuntimeException | IOException var7) {
             return false;
+         }
+      }
+   }
+
+   private static void boost(NativeImage image, float f) {
+      for (int y = 0; y < image.getHeight(); y++) {
+         for (int x = 0; x < image.getWidth(); x++) {
+            int p = image.getPixel(x, y);
+            int r = Math.min(255, Math.round((p >> 16 & 0xFF) * f));
+            int g = Math.min(255, Math.round((p >> 8 & 0xFF) * f));
+            int b = Math.min(255, Math.round((p & 0xFF) * f));
+            image.setPixel(x, y, p & 0xFF000000 | r << 16 | g << 8 | b);
          }
       }
    }
@@ -355,7 +373,10 @@ public final class BlastGlint {
             for (Field f : RenderSetup.class.getDeclaredFields()) {
                if (!Modifier.isStatic(f.getModifiers()) && !f.equals(texturesField)) {
                   f.setAccessible(true);
-                  f.set(copy, f.get(src));
+                  Object want = f.get(src);
+                  if (!java.util.Objects.equals(want, f.get(copy))) {
+                     f.set(copy, want);
+                  }
                }
             }
 

@@ -1,5 +1,7 @@
 package com.astra;
 
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -13,10 +15,12 @@ import java.util.UUID;
 import java.util.zip.GZIPInputStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -328,6 +332,19 @@ public class PrestigeCosmetics extends RenderLayer<AvatarRenderState, PlayerMode
       return com.astra.studio.glow.AdditiveGlow.of(white());
    }
 
+   private static RenderType shadeType;
+
+   /** Plain alpha blend that writes no depth (the Eclipse moon disc): it may darken what is behind it, never hide it. */
+   private static RenderType shade() {
+      if (shadeType == null) {
+         RenderPipeline pipe = RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET).withLocation("pipeline/astra_prestige_shade")
+            .withCull(false).withDepthWrite(false).withBlend(BlendFunction.TRANSLUCENT).build();
+         shadeType = RenderType.create("astra_prestige_shade", RenderSetup.builder(pipe).withTexture("Sampler0", white()).useLightmap().useOverlay().sortOnUpload().createRenderSetup());
+      }
+
+      return shadeType;
+   }
+
    private static Identifier softTex;
    private static Identifier coronaTex;
 
@@ -365,7 +382,7 @@ public class PrestigeCosmetics extends RenderLayer<AvatarRenderState, PlayerMode
                float d = (float)Math.hypot(dx, dy) / r0;
                float a = (float)Math.atan2(dy, dx);
                float ray = 0.62F + 0.2F * sin(a * 2 + 0.6F) + 0.12F * sin(a * 7 + 1) + 0.06F * sin(a * 19);
-               float v = d < 1 ? (float)Math.exp((d - 1) * 38) * 0.5F : (float)Math.exp(-(d - 1) * 5.5F) * ray * clamp((2 - d) * 3);
+               float v = d < 1 ? (float)Math.exp((d - 1) * 38) * 0.5F : (float)Math.exp(-(d - 1) * 4.0F) * ray * 1.5F * clamp((2 - d) * 3);
                v = clamp(v);
                int al = Math.round(v * 255);
                com.astra.compat.Gui.setPx(img, x, y, al << 24 | Math.round(v * 255) << 16 | Math.round(v * 226) << 8 | Math.round(v * 170));
@@ -550,7 +567,8 @@ public class PrestigeCosmetics extends RenderLayer<AvatarRenderState, PlayerMode
       float br = 0.5F - 0.5F * cos(t * w);
       for (int layer = 0; layer < 2; layer++) {
          int ly = layer;
-         queue.submitCustomGeometry(matrices, layer == 0 ? solid() : glow(), (e, vc) -> {
+         // the gold edges are opaque in the draft too: drawn solid at full brightness so they read in daylight
+         queue.submitCustomGeometry(matrices, solid(), (e, vc) -> {
             for (int s = 1; s >= -1; s -= 2) {
                for (Mesh m : shards) {
                   if (m.layer != ly) {
@@ -577,10 +595,11 @@ public class PrestigeCosmetics extends RenderLayer<AvatarRenderState, PlayerMode
       }
 
       float ry = ECL_C + 0.25F * sin(t * w);
-      float op = 0.7F + 0.3F * br;
+      float op = 0.85F + 0.15F * br;
       float spin = 0.12F * sin(t * w);
-      // the darkened disc inside the ring (the "moon")
-      queue.submitCustomGeometry(matrices, RenderTypes.entityTranslucent(white()), (e, vc) -> {
+      // the darkened disc inside the ring (the "moon"). It must not write depth: seen from behind it sits between the
+      // camera and the player, and a depth-writing disc hid the armour layers drawn after it (bare skin showed).
+      queue.submitCustomGeometry(matrices, shade(), (e, vc) -> {
          begin(e);
          move(0.0F, ry, -6.5F);
          for (int i = 0; i < 32; i++) {
@@ -597,12 +616,21 @@ public class PrestigeCosmetics extends RenderLayer<AvatarRenderState, PlayerMode
          begin(e);
          move(0.0F, ry, -6.7F);
          turn(0.0F, 0.0F, spin);
-         soft(vc, 0, 0, 0, 38.4F, true, add(0xFFFFFF, op));
+         int c = add(0xFFFFFF, op);
+         // twice: one additive pass of the corona vanished against a daytime sky
+         soft(vc, 0, 0, 0, 38.4F, true, c);
+         soft(vc, 0, 0, 0, 34.0F, true, c);
+      });
+      // the ring: an opaque cream core (as in the draft) with a warm additive halo round it
+      queue.submitCustomGeometry(matrices, solid(), (e, vc) -> {
+         begin(e);
+         move(0.0F, ry, -7.0F);
+         ring(vc, 9.6F, 0.22F, 0.22F, 72, true, 0xFFFFE6B0);
       });
       queue.submitCustomGeometry(matrices, glow(), (e, vc) -> {
          begin(e);
-         move(0.0F, ry, -7.0F);
-         ring(vc, 9.6F, 0.2F, 0.2F, 72, true, 0xFFFFE6B0);
+         move(0.0F, ry, -7.05F);
+         ring(vc, 9.6F, 0.5F, 0.5F, 72, true, add(0xFFC878, 0.55F));
       });
    }
 

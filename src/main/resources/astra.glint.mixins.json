@@ -1,0 +1,19 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.astra.studio.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "BlastGlintArmorMixin",
+    "BlastGlintDrawMixin",
+    "BlastGlintIdentityMixin",
+    "BlastGlintResolverMixin",
+    "BlastGlintStateMixin",
+    "BlastGlintSubmitMixin",
+    "OverflowGlintCompatMixin",
+    "PolydiumGlintCompatMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -252,7 +252,10 @@ public final class MenuShell {
       m.add(new Module("No Death Animation", "Players and mobs don't fall over when they die", "PvP", Group.MOD_DEATH, () -> Effects.noDeathAnim, v -> Effects.noDeathAnim = v, always));
       m.add(new Module("Nostalgia", "Potion glint, old potions and old hurt camera", "Visuals", Group.MOD_NOSTALGIA, () -> Effects.potionGlint, v -> Effects.potionGlint = v, always));
       m.add(new Module("3D Crystals", "End crystals in your hand, on the ground and in item frames are the real spinning 3D crystal", "Visuals", Group.MOD_CRYSTAL_3D, () -> Effects.crystal3d, v -> Effects.crystal3d = v, always));
-      // Armor Glint (Group.MOD_ARMOR_GLINT) is not listed yet: the coloured glint copies don't show up in tests. Re-add once fixed.
+      m.add(new Module("Armor Glint", "Blast Protection and Protection armour get their own glint colour", "Visuals", Group.MOD_ARMOR_GLINT, () -> Effects.armorGlintBlast || Effects.armorGlintProt, v -> {
+         Effects.armorGlintBlast = v;
+         Effects.armorGlintProt = v;
+      }, always));
       m.add(new Module("Trim Glow", "Armor trims shine at full brightness, even in the dark", "Visuals", Group.MOD_TRIM_GLOW, () -> Effects.trimGlow, v -> Effects.trimGlow = v, always));
       m.add(new Module("Hide Armor", "Hide armor by slot", "Visuals", Group.MOD_HIDE_ARMOR, () -> Effects.hideHelmet || Effects.hideChest || Effects.hideLegs || Effects.hideBoots, v -> {
          Effects.hideHelmet = v;

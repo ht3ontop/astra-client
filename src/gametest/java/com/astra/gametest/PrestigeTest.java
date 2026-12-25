@@ -129,4 +129,63 @@ final class PrestigeTest {
          });
       }
    }
+
+   /** ASTRA_ONLY=prestigearmor: netherite armour under Eclipse Wings, Gravity Aura and Silk Aura, from behind, daytime. */
+   static void armour(ClientGameTestContext context) {
+      try (var sp = context.worldBuilder().create()) {
+         context.waitTicks(40);
+         sp.getServer().runCommand("time set noon");
+         sp.getServer().runCommand("gamerule doDaylightCycle false");
+         context.waitTicks(5);
+         context.runOnClient(client -> {
+            net.minecraft.world.entity.EquipmentSlot[] slots = {net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+               net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+            net.minecraft.world.item.Item[] items = {net.minecraft.world.item.Items.NETHERITE_HELMET, net.minecraft.world.item.Items.NETHERITE_CHESTPLATE,
+               net.minecraft.world.item.Items.NETHERITE_LEGGINGS, net.minecraft.world.item.Items.NETHERITE_BOOTS};
+            for (int i = 0; i < 4; i++) {
+               client.player.setItemSlot(slots[i], new net.minecraft.world.item.ItemStack(items[i]));
+            }
+
+            client.options.fov().set(55);
+            PrestigeCosmetics.testTime = 4.0;
+         });
+         for (Object[] it : new Object[][]{{"wings", 9930, "eclipse"}, {"aura", 9931, "gravity"}, {"aura", 9932, "silk"}}) {
+            context.runOnClient(client -> {
+               for (String k : KINDS) {
+                  Cosmetics.pick(k, 0);
+               }
+
+               Cosmetics.pick((String)it[0], (Integer)it[1]);
+               client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            });
+            context.waitTicks(10);
+            context.takeScreenshot("prestigearmor-" + it[2] + "-back");
+            context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+            context.waitTicks(6);
+            context.takeScreenshot("prestigearmor-" + it[2] + "-front");
+         }
+
+         // no armour, daytime, same camera: the brightness pair for Eclipse Wings
+         context.runOnClient(client -> {
+            for (net.minecraft.world.entity.EquipmentSlot sl : new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD,
+               net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET}) {
+               client.player.setItemSlot(sl, net.minecraft.world.item.ItemStack.EMPTY);
+            }
+
+            for (String k : KINDS) {
+               Cosmetics.pick(k, 0);
+            }
+
+            Cosmetics.pick("wings", 9930);
+            client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+         });
+         context.waitTicks(10);
+         context.takeScreenshot("prestigearmor-eclipse-day-back");
+         context.runOnClient(client -> {
+            Cosmetics.pick("wings", 0);
+            PrestigeCosmetics.testTime = -1.0;
+            client.options.setCameraType(CameraType.FIRST_PERSON);
+         });
+      }
+   }
 }

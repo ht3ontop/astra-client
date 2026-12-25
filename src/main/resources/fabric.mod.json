@@ -26,7 +26,7 @@
 		"sodium:config_api_user": ["com.astra.SodiumAstraPage"]
 	},
 	"accessWidener": "astra.accesswidener",
-  "mixins": ["astra.mixins.json", "astra.cosmetics.mixins.json"],
+  "mixins": ["astra.mixins.json", "astra.cosmetics.mixins.json", "astra.glint.mixins.json"],
 	"depends": {
 		"fabricloader": ">=0.17.0",
 		"fabric-api": "*",

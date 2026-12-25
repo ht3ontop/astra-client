@@ -25,6 +25,7 @@ final class StyleUpdateTest {
          sp.getClientWorld().waitForChunksRender();
          sp.getServer().runCommand("time set noon");
          sp.getServer().runCommand("tp @a 0 -60 0 0 10");
+         context.runOnClient(client -> com.astra.Effects.screenshotPreview = false);
          context.waitTicks(10);
          crystals(context, sp);
          glint(context, sp);
@@ -89,20 +90,42 @@ final class StyleUpdateTest {
       sp.getServer().runCommand("item replace entity @a hotbar.2 with diamond_sword[enchantments={\"minecraft:sharpness\":5}]");
       for (boolean on : new boolean[]{false, true}) {
          context.runOnClient(client -> {
+            { com.astra.ScreenGuard.input(); client.setScreen(null); };
             Effects.armorGlintBlast = on;
             Effects.armorGlintProt = on;
-            client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            client.options.setCameraType(CameraType.FIRST_PERSON);
             client.player.setXRot(10.0F);
          });
          context.waitTicks(20);
-         context.takeScreenshot("styleupdate-glint-" + (on ? "on" : "off") + "-armor");
-         context.runOnClient(client -> client.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(client.player)));
+         context.takeScreenshot("styleupdate-glint-" + (on ? "on" : "off") + "-firstperson");
+         context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+         context.waitTicks(10);
+         context.takeScreenshot("styleupdate-glint-" + (on ? "on" : "off") + "-thirdfront");
+         context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+         context.waitTicks(10);
+         context.takeScreenshot("styleupdate-glint-" + (on ? "on" : "off") + "-thirdback");
+         context.runOnClient(client -> {
+            client.options.setCameraType(CameraType.FIRST_PERSON);
+            client.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(client.player));
+         });
          context.waitTicks(5);
          context.takeScreenshot("styleupdate-glint-" + (on ? "on" : "off") + "-inventory");
-         context.runOnClient(client -> client.setScreen(null));
-         context.waitTicks(2);
+         context.runOnClient(client -> { com.astra.ScreenGuard.input(); client.setScreen(null); });
+         context.waitTicks(5);
+         context.runOnClient(client -> log("glint " + on + ": screen after close=" + client.screen));
       }
 
+      context.runOnClient(client -> {
+         var screen = new com.astra.gui.AstraScreen(null);
+         client.setScreen(screen);
+      });
+      context.waitTicks(5);
+      context.runOnClient(client -> log("glint menu: listed=" + com.astra.gui.AstraScreen.moduleNamesForTest().contains("Armor Glint")
+         + " opened=" + ((com.astra.gui.AstraScreen)client.screen).openModuleForTest("Armor Glint")));
+      context.waitTicks(10);
+      context.takeScreenshot("styleupdate-glint-menu");
+      context.runOnClient(client -> { com.astra.ScreenGuard.input(); client.setScreen(null); });
+      context.waitTicks(5);
       context.runOnClient(client -> log("glint: mainhand foil=" + client.player.getMainHandItem().hasFoil() + " kind=" + com.astra.studio.glow.BlastGlint.kind(client.player.getMainHandItem())
          + " enchants=" + client.player.getMainHandItem().getEnchantments()));
       context.runOnClient(client -> log("glint copies: " + com.astra.studio.glow.BlastGlint.copiesForTest() + " active=" + com.astra.studio.glow.BlastGlint.active() + " glintOff=" + com.astra.AstraConfig.get(com.astra.Toggle.NO_GLINT)));
@@ -175,6 +198,9 @@ final class StyleUpdateTest {
          server.getCommands().performPrefixedCommand(src.withPosition(you.position()), "playerspawn Bob at 0.5 -60 3.5 in survival");
       });
       context.waitTicks(40);
+      for (int i = 0; i < 20 && !context.computeOnClient(client -> client.level.players().stream().anyMatch(p -> p.getName().getString().equals("Bob"))); i++) {
+         context.waitTicks(10);
+      }
       context.runOnClient(client -> {
          client.options.particles().set(ParticleStatus.MINIMAL);
          client.options.setCameraType(CameraType.FIRST_PERSON);
