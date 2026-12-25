@@ -69,11 +69,11 @@ public final class ShulkerTooltip {
    public static int testKeys;
 
    private static boolean shift() {
-      return testKeys > 0 || com.astra.compat.Keys.down(com.astra.compat.Keys.of(SHIFT)) || com.astra.compat.Keys.down(com.astra.compat.Keys.of(RIGHT_SHIFT));
+      return testKeys > 0 || HoldKeys.down(HoldKeys.shulkerContents);
    }
 
    private static boolean ctrl() {
-      return testCtrl || com.astra.compat.Keys.down(com.astra.compat.Keys.of(CTRL)) || com.astra.compat.Keys.down(com.astra.compat.Keys.of(RIGHT_CTRL));
+      return testCtrl || HoldKeys.down(HoldKeys.shulkerHold);
    }
 
    /**
@@ -143,7 +143,7 @@ public final class ShulkerTooltip {
    }
 
    private static boolean alt() {
-      return testKeys == 2 || com.astra.compat.Keys.down(com.astra.compat.Keys.of(ALT));
+      return testKeys == 2 || HoldKeys.down(HoldKeys.shulkerEverySlot);
    }
 
    /** How many slots the container has and how many go in a row. */

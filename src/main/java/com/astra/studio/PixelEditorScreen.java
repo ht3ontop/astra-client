@@ -1798,7 +1798,7 @@ public class PixelEditorScreen extends ScaledScreen {
    }
 
    public boolean keyPressed(KeyEvent input) {
-      if (this.recoloring && input.key() == 256) {
+      if (this.recoloring && input.key() == com.astra.compat.Keys.of(256)) {
          this.cancelRecolor();
          return true;
       } else {

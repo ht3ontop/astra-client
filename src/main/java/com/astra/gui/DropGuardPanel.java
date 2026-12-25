@@ -27,6 +27,8 @@ final class DropGuardPanel extends PanelBase {
    private String serverText = "";
    private String message;
    private int messageColor;
+   /** Waiting for the new lock key (after a click on the lock key button). */
+   private boolean capturing;
 
    DropGuardPanel(AstraScreen screen, Font font) {
       super(screen, font);
@@ -129,15 +131,29 @@ final class DropGuardPanel extends PanelBase {
          top = this.y + 78;
       }
 
-      int half = (this.w - 6) / 2;
-      this.button(ctx, this.x, top, half, 16, "Icon: " + (Effects.dropGuardIcon ? "On" : "Off"), mx, my, Effects.dropGuardIcon, () -> {
+      int third = (this.w - 12) / 3;
+      this.button(ctx, this.x, top, third, 16, "Icon: " + (Effects.dropGuardIcon ? "On" : "Off"), mx, my, Effects.dropGuardIcon, () -> {
          Effects.dropGuardIcon = !Effects.dropGuardIcon;
          Effects.save();
       });
-      this.button(ctx, this.x + half + 6, top, half, 16, "Hotbar: " + (Effects.dropGuardIconHotbar ? "On" : "Off"), mx, my, Effects.dropGuardIcon && Effects.dropGuardIconHotbar, () -> {
+      this.button(ctx, this.x + third + 6, top, third, 16, "Hotbar: " + (Effects.dropGuardIconHotbar ? "On" : "Off"), mx, my, Effects.dropGuardIcon && Effects.dropGuardIconHotbar, () -> {
          Effects.dropGuardIconHotbar = !Effects.dropGuardIconHotbar;
          Effects.save();
       });
+      // The key you hold while clicking an item in your inventory to lock it (Alt unless changed).
+      String clash = this.capturing ? null : com.astra.HoldKeys.clash(com.astra.HoldKeys.dropGuardLock);
+      String keyLabel = this.capturing ? "Press a key..." : this.fit("Lock key: " + com.astra.HoldKeys.name(com.astra.HoldKeys.dropGuardLock) + (clash != null ? " (!)" : ""), third - 8);
+      this.button(ctx, this.x + 2 * (third + 6), top, third, 16, keyLabel, mx, my, this.capturing || clash != null, () -> {
+         this.capturing = !this.capturing;
+         if (this.capturing) {
+            this.search.setFocused(false);
+            this.serverBox.setFocused(false);
+            this.say("Press the key to hold while you click an item (Esc = none)", MenuTheme.subtext());
+         }
+      });
+      if (clash != null && !this.capturing && over(mx, my, this.x + 2 * (third + 6), top, third, 16)) {
+         this.say("This key is also used by: " + clash, 0xFFFFC857);
+      }
       top += 22;
       this.text(ctx, this.fit("ONLY ON THESE SERVERS" + (this.edit().servers.isEmpty() ? "  ·  empty = every server" : ""), this.w), this.x + 2, top, MenuTheme.subtext());
       top += 12;
@@ -273,6 +289,26 @@ final class DropGuardPanel extends PanelBase {
       }
 
       this.say("Drop Guard now works on " + v, 0xFF7CE38B);
+   }
+
+   @Override
+   boolean key(com.astra.compat.AstraBaseScreen.Key key) {
+      if (!this.capturing) {
+         return false;
+      }
+
+      this.capturing = false;
+      net.minecraft.client.KeyMapping k = com.astra.HoldKeys.dropGuardLock;
+      if (k != null) {
+         k.setKey(key.isEscape() ? com.mojang.blaze3d.platform.InputConstants.UNKNOWN : key.toInputKey());
+         net.minecraft.client.KeyMapping.resetMapping();
+         Minecraft.getInstance().options.save();
+         String clash = com.astra.HoldKeys.clash(k);
+         this.say(k.isUnbound() ? "Lock key cleared - Drop Guard locks only from this page now"
+            : "Lock key: " + com.astra.HoldKeys.name(k) + (clash != null ? " - also used by " + clash : ""), clash != null ? 0xFFFFC857 : 0xFF7CE38B);
+      }
+
+      return true;
    }
 
    private void say(String s, int color) {

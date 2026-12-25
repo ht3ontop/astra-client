@@ -19,7 +19,7 @@ public abstract class DropGuardAltClickMixin {
    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, require = 0)
    private void astra$altLock(MouseButtonEvent event, boolean doubled, CallbackInfoReturnable<Boolean> cir) {
       Minecraft mc = Minecraft.getInstance();
-      if (event.button() == 0 && event.hasAltDown() && this.hoveredSlot != null && this.hoveredSlot.hasItem()
+      if (event.button() == 0 && com.astra.HoldKeys.down(com.astra.HoldKeys.dropGuardLock) && this.hoveredSlot != null && this.hoveredSlot.hasItem()
          && this.hoveredSlot.container instanceof net.minecraft.world.entity.player.Inventory
          && mc.player != null && mc.player.containerMenu.getCarried().isEmpty()
          && com.astra.DropGuard.altClick(this.hoveredSlot.getItem())) {

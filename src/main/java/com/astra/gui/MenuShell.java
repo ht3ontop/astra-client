@@ -307,6 +307,8 @@ public final class MenuShell {
          com.astra.styles.StyleFx.socialLogo = v ? (com.astra.styles.SocialBadge.valid(com.astra.styles.StyleFx.socialLogo) ? com.astra.styles.StyleFx.socialLogo : "youtube") : "off";
          com.astra.styles.StyleFx.save();
       }, always));
+      // Style Combos is the first Looks entry (first tab on the Looks page, first in the list).
+      m.add(new Module("Style Combos", "Your own presets: all your looks with their colours and sizes", "Looks", Group.STYLE_COMBOS, null, null, always));
       m.add(new Module("Styles over Server Packs", "Your Astra styles stay visible on servers with their own resource pack", "Looks", Group.MOD_STYLES_OVER_SERVER, () -> com.astra.styles.StyleFx.stylesOverServer, v -> {
          com.astra.styles.StyleFx.stylesOverServer = v;
          com.astra.styles.StyleFx.save();
@@ -337,13 +339,12 @@ public final class MenuShell {
       m.add(new Module("Smooth Hotbar", "The selection frame glides to the new slot instead of jumping", "HUD", Group.MOD_SMOOTH_HOTBAR, () -> Effects.smoothHotbar, v -> Effects.smoothHotbar = v, always));
       m.add(new Module("ht3ontop", "Shows \"EAT!\" under your crosshair while you are below 4 hearts", "HUD", Group.MOD_HT3ONTOP, () -> Effects.ht3ontop, v -> Effects.ht3ontop = v, always));
       m.add(new Module("Elytra Tweaks", "Small elytra helpers - your elytra can't be put on an armor stand by accident", "Player", Group.MOD_ELYTRA_TWEAKS, () -> Effects.elytraTweaks, v -> Effects.elytraTweaks = v, always));
-      m.add(new Module("Drop Guard", "Lock items so Q can't throw them away (Alt + click an item in your inventory) - drag them out of the inventory to drop", "Player", Group.MOD_DROP_GUARD, () -> Effects.dropGuard, v -> Effects.dropGuard = v, always));
+      m.add(new Module("Drop Guard", "Lock items so Q can't throw them away (hold the lock key, Alt by default, and click an item in your inventory) - drag them out of the inventory to drop", "Player", Group.MOD_DROP_GUARD, () -> Effects.dropGuard, v -> Effects.dropGuard = v, always));
       m.add(new Module("Hologram Text", "Media: a text floating above your nametag like a hologram (e.g. twitch.tv/name) - everyone with Astra sees it", "Visuals", Group.MOD_HOLO, () -> !com.astra.Extras.holoText().isEmpty(), v -> com.astra.Extras.setHoloText(v ? (com.astra.Extras.holoText().isEmpty() ? "twitch.tv/example" : com.astra.Extras.holoText()) : ""), () -> com.astra.Ranks.media("Hologram Text")));
       m.add(new Module("Small Items", "Everything in your hand is drawn smaller - as small as you want", "Player", Group.MOD_SMALL_ITEMS, () -> Effects.smallItems, v -> Effects.smallItems = v, always));
       m.add(new Module("No Item Swap Animation", "The hand doesn't dip when you switch items", "Player", Group.MOD_NO_SWAP, () -> Effects.noSwapAnim, v -> Effects.noSwapAnim = v, always));
       m.add(new Module("Name & Skin Changer", "Other names, skins, tiers and trims for players - only on your screen", "Visuals", Group.MOD_NAME_SKIN, () -> Effects.nameSkinChanger, v -> Effects.nameSkinChanger = v, always));
       m.add(new Module("FastQuit", "Leave singleplayer worlds at once, they save in the background", "Performance", Group.MOD_FAST_QUIT, () -> Effects.fastQuit, v -> Effects.fastQuit = v, always));
-      m.add(new Module("Random Pause", "Opens the pause menu at random times - only on eu.applepvp.com", "Player", Group.MOD_RANDOM_PAUSE, () -> Effects.randomPause, v -> Effects.randomPause = v, always));
       m.add(new Module("Better Screens", "See-through containers, keep the cursor, click out to close", "Visuals", Group.MOD_BETTER_SCREENS, () -> Effects.betterScreens, v -> Effects.betterScreens = v, always));
       m.add(new Module("Old Potions", "Old potion colours, glint and the 1.8.9 bottles", "Visuals", Group.MOD_OLD_POTIONS, () -> Effects.oldPotionColours, v -> Effects.oldPotionColours = v, always));
       m.add(new Module("Chat Heads", "The sender's head in front of chat messages", "Player", Group.MOD_CHAT_HEADS, () -> Effects.chatHeads, v -> Effects.chatHeads = v, always));
@@ -515,7 +516,6 @@ public final class MenuShell {
       // after the list
       m.add(new Module("Spears", "Spear looks of every material", "Looks", Group.SPEARS, null, null, always));
       m.add(new Module("Pack Skies", "Skies from your resource packs", "Looks", Group.PACK_SKY, null, null, always));
-      m.add(new Module("Style Combos", "Your own presets: all your looks with their colours and sizes", "Looks", Group.STYLE_COMBOS, null, null, always));
       m.add(new Module("Item Animations", "Animated item textures", "Looks", Group.ANIMATIONS, null, null, always));
       // Items you added yourself (Add Item), each with its looks from your packs
       java.util.Set<String> taken = new java.util.HashSet<>();
@@ -530,7 +530,7 @@ public final class MenuShell {
       m.add(new Module("Sounds", "Louder or quieter, any sound", "Player", Group.SOUNDS, null, null, always));
       m.add(new Module("Photo", "Photo cape and photo sky", "Player", Group.PHOTO, null, null, always));
       m.add(new Module("Debug Keys", "F3 combos on one key", "Player", Group.DEBUG, null, null, always));
-      m.add(new Module("Astra+", "Redeem your Astra+ key (get it on our Discord), styles from your packs", "Player", Group.VIP, null, null, always));
+      m.add(new Module("Astra+", "Redeem your Astra+ key (get it on our Discord): cosmetics, emotes and the theme", "Player", Group.VIP, null, null, always));
       // Media (own tab; media role unless the admin panel says otherwise)
       // Any other module can get a rank in the admin panel too.
       return m.stream().map(x -> new Module(x.name(), x.desc(), x.cat(), x.group(), x.on(), x.set(),
@@ -1187,6 +1187,11 @@ public final class MenuShell {
          Effects.save();
          com.astra.WindowIcon.apply();
       }, null, null));
+      // Owners and admins only: Astra's logos and names over the game and menus (inventory corner, title, pause bar).
+      if (com.astra.Watermarks.allowed()) {
+         s.add(new Setting("Watermarks", "Staff only. Off: no Astra logo or name in inventories, on the title screen, in the menu background and on the pause screen",
+            com.astra.Watermarks::enabled, com.astra.Watermarks::setEnabled, null, null));
+      }
       s.add(new Setting("Auto-update", "New Astra versions download by themselves", com.astra.AutoUpdate::enabled, com.astra.AutoUpdate::setEnabled, null, null));
       s.add(new Setting("Player count", "Anonymously count how many play Astra", com.astra.Stats::enabled, com.astra.Stats::setEnabled, null, null));
       s.add(new Setting("Daily reward", com.astra.Rewards.loaded() ? "250 tokens a day · streak " + com.astra.Rewards.streak() + " (bonus every 7th day)" : "250 tokens every day",
@@ -1425,6 +1430,10 @@ public final class MenuShell {
       }, null, null));
       s.add(new Setting("   A friend comes online", "When a friend starts playing", () -> Effects.notifyOnline, v -> {
          Effects.notifyOnline = v;
+         save();
+      }, null, null));
+      s.add(new Setting("Astra team message sound", "A short sound with Astra announcements and messages in chat", () -> Effects.announceSound, v -> {
+         Effects.announceSound = v;
          save();
       }, null, null));
       return s;

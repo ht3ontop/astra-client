@@ -40,7 +40,7 @@ public final class AppleSkinTooltip {
          return;
       }
 
-      if (!Effects.foodTooltipAlways && !Minecraft.getInstance().hasShiftDown()) {
+      if (!Effects.foodTooltipAlways && !com.astra.HoldKeys.down(com.astra.HoldKeys.foodTooltip)) {
          return;
       }
 

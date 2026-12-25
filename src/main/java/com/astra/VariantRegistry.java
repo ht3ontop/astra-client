@@ -188,36 +188,23 @@ public final class VariantRegistry {
       t.start();
    }
 
-   /** Every pack looks come from: bundled ones, with Astra+ your uploads and resource packs too. */
+   /** Every pack looks come from: bundled ones, your uploads and resource packs (for everyone, no Astra+ needed). */
    public static List<ExternalPack> packs() {
       List<ExternalPack> packs = new ArrayList<>(ExternalPack.bundled());
-      if (Vip.active()) {
-         packs.addAll(UserPacks.scan());
-         packs.addAll(ExternalPack.scan(Minecraft.getInstance().getResourcePackDirectory()));
-         packs.addAll(PublicPacks.scan());
-         packs.addAll(com.astra.styles.CloudLooks.looks());
-      } else {
-         packs.addAll(UserPacks.scan().stream().filter(p -> p.displayName.startsWith("Shared look")).toList());
-         packs.addAll(PublicPacks.scan());
-         packs.addAll(com.astra.styles.CloudLooks.looks());
-      }
-
+      packs.addAll(UserPacks.scan());
+      packs.addAll(ExternalPack.scan(Minecraft.getInstance().getResourcePackDirectory()));
+      packs.addAll(PublicPacks.scan());
+      packs.addAll(com.astra.styles.CloudLooks.looks());
       return packs;
    }
 
    public static Map<Category, List<Variant>> scan() {
       List<ExternalPack> packs = new ArrayList<>(ExternalPack.bundled());
-      if (Vip.active()) {
-         packs.addAll(UserPacks.scan());
-         packs.addAll(ExternalPack.scan(Minecraft.getInstance().getResourcePackDirectory()));
-         packs.addAll(PublicPacks.scan());
-         packs.addAll(com.astra.styles.CloudLooks.looks());
-      } else {
-         // Looks friends shared with a code still work without VIP.
-         packs.addAll(UserPacks.scan().stream().filter(p -> p.displayName.startsWith("Shared look")).toList());
-         packs.addAll(PublicPacks.scan());
-         packs.addAll(com.astra.styles.CloudLooks.looks());
-      }
+      // Every style is open for everyone (no Astra+ needed): uploads, the resourcepacks folder, public and cloud looks.
+      packs.addAll(UserPacks.scan());
+      packs.addAll(ExternalPack.scan(Minecraft.getInstance().getResourcePackDirectory()));
+      packs.addAll(PublicPacks.scan());
+      packs.addAll(com.astra.styles.CloudLooks.looks());
       packs.addAll(AstraStyles.packs());
       Variant.classicGlintPack = packs.stream().filter(p -> p.key.equals(ExternalPack.key("Classic Glint"))).findFirst().orElse(null);
       ExternalPack vanillaPlus = packs.stream().filter(p -> p.key.equals(ExternalPack.key("Vanilla+ 3D Crystal 1.21"))).findFirst().orElse(null);

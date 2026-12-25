@@ -307,8 +307,11 @@ public final class MenuTheme {
       return current;
    }
 
+   /** A theme swatch in Design: its colours, its own accent too (an accent picked earlier, e.g. at first start, would hide the change). */
    public static void set(Palette p) {
+      load();
       current = p;
+      customAccent = -1;
       Ambience.pick(0);
       save();
    }
@@ -593,7 +596,8 @@ public final class MenuTheme {
       int base = BTN_COLORS[btnColor] == -1 ? accent() & 0xFFFFFF : BTN_COLORS[btnColor];
       // With the standard button colour, a theme or accent picked in Design colours the buttons too
       // (pause menu, title screen, options): a dark shade of the theme's accent, and a rim in its colour.
-      boolean themed = btnColor == 0 && (current != THEMES.get(0) || customAccent >= 0);
+      // Navy and Black (the default since 2.2.4) are the standard colours; before, only Navy took the tint.
+      boolean themed = (btnColor == 0 || btnColor == 1) && (current != THEMES.get(0) || customAccent >= 0);
       int tint = accent() & 0xFFFFFF;
       if (themed) {
          base = mixRgb(base, tint, 0.30F);

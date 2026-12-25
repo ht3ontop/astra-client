@@ -25,6 +25,8 @@ public final class ModuleKeys {
    /** At client start (key mappings can only be added then). */
    public static void register() {
       KeyMapping.Category cat = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("astra", "modules"));
+      // The keys modules use while held (Shulker Box Tooltip, Drop Guard...), set on each module's page.
+      com.astra.HoldKeys.register();
       for (MenuShell.Module m : MenuShell.modules()) {
          if (m.toggles() && !KEYS.containsKey(m.name())) {
             KEYS.put(m.name(), KeyBindingHelper.registerKeyBinding(new KeyMapping("key.astra.module." + slug(m.name()), com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, -1, cat)));

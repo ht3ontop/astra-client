@@ -58,6 +58,13 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          return;
       }
 
+      // ASTRA_ONLY=wishes: watermark switch, module hold keys, Style Combos first, Design colours (ClientWishesTest).
+      if ("wishes".equals(only())) {
+         ClientWishesTest.run(context);
+         context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+         return;
+      }
+
       // ASTRA_ONLY=quickstart: the first-start quick start guide and the guided tour (QuickStartTest).
       if ("quickstart".equals(only())) {
          QuickStartTest.run(context);
@@ -165,6 +172,13 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          // ASTRA_ONLY=corefix: config sync keeps caches, My Packs self-add, unreadable settings kept (CoreFixTest).
          context.waitFor(client -> client.getOverlay() == null);
          CoreFixTest.run(context);
+         return;
+      }
+
+      if ("announce".equals(only())) {
+         // ASTRA_ONLY=announce: an admin announcement and a private Astra message arriving in chat, once per id (AnnounceTest).
+         context.waitFor(client -> client.getOverlay() == null);
+         AnnounceTest.run(context);
          return;
       }
 
@@ -2176,24 +2190,6 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          context.runOnClient(client -> ((AstraScreen)client.screen).showNavForTest("DESIGN", null));
          context.waitTicks(8);
          context.takeScreenshot("astra-presets-page-after");
-         context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
-      }
-      // ASTRA_ONLY=randompause: only eu.applepvp.com counts, never the title screen / other hosts; the module page.
-      if ("randompause".equals(only())) {
-         String[] hosts = {"eu.applepvp.com", "EU.ApplePvP.com:25565", "eu.applepvp.com.", "applepvp.com", "na.applepvp.com", "eu.applepvp.com.evil.net", "hugosmp.net", "localhost", ""};
-         StringBuilder sb = new StringBuilder();
-         for (String h : hosts) {
-            sb.append(h).append('=').append(com.astra.RandomPause.isTarget(h)).append(' ');
-         }
-
-         System.out.println("[astra-test] randompause " + sb);
-         context.runOnClient(client -> System.out.println("[astra-test] randompause titleActive=" + com.astra.RandomPause.active(client) + " default=" + com.astra.Effects.randomPause));
-         context.runOnClient(client -> client.getWindow().setWindowed(1280, 720));
-         context.setScreen(() -> new AstraScreen(null));
-         context.waitTicks(5);
-         context.runOnClient(client -> ((AstraScreen)client.screen).showModuleForTest("Random Pause"));
-         context.waitTicks(8);
-         context.takeScreenshot("astra-randompause-module");
          context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
       }
       // ASTRA_ONLY=shieldicon: Shield Fixes "Crosshair icon" switch - saved and read back, shown on the module page.

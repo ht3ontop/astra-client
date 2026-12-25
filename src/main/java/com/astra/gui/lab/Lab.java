@@ -38,8 +38,35 @@ public final class Lab {
       return MenuTheme.lab();
    }
 
+   /** Game test: draw like before the fix (the fixed Glass / Graphite colors), for before / after pictures. */
+   public static boolean oldColorsForTest;
+   private static Design tinted;
+   private static Design tintedFrom;
+   private static int tintedFor;
+
+   /**
+    * The current design. With an accent, theme or style picked in Design, its accent parts take that
+    * color (before 2.3 the Glass and Graphite menus kept their own fixed colors, so picking one changed nothing).
+    */
    public static Design d() {
-      return Design.ALL.get(MenuTheme.menuLook == 1 ? 0 : 1);
+      Design base = Design.ALL.get(MenuTheme.menuLook == 1 ? 0 : 1);
+      if (!MenuTheme.themePicked() || oldColorsForTest) {
+         return base;
+      }
+
+      int accent = MenuTheme.accent() | 0xFF000000;
+      if (tinted == null || tintedFrom != base || tintedFor != accent) {
+         tinted = base.withAccent(accent);
+         tintedFrom = base;
+         tintedFor = accent;
+      }
+
+      return tinted;
+   }
+
+   /** Brightness 0..1 of a color (for dark or light text on it). */
+   public static float luma(int argb) {
+      return ((argb >> 16 & 255) * 0.299F + (argb >> 8 & 255) * 0.587F + (argb & 255) * 0.114F) / 255.0F;
    }
 
    /** Call once per frame, before any drawing: moves every animation on. */

@@ -26,8 +26,10 @@ public final class AstraCommands {
             return 1;
          }));
          // Open the menu (/astra) or straight on its Looks tab (/astra looks, /astra:looks, /looks)
-         dispatcher.register(ClientCommandManager.literal("astra").executes(c -> ask("MODULES"))
-            .then(ClientCommandManager.literal("looks").executes(c -> ask("LOOKS"))));
+         // + the admin commands (announce, online, survey, dm, tokens, plus, confirm): only shown to admins / owners,
+         // the backend checks the role on every call
+         dispatcher.register(AstraAdmin.addTo(ClientCommandManager.literal("astra").executes(c -> ask("MODULES"))
+            .then(ClientCommandManager.literal("looks").executes(c -> ask("LOOKS")))));
          dispatcher.register(ClientCommandManager.literal("astra:looks").executes(c -> ask("LOOKS")));
          dispatcher.register(ClientCommandManager.literal("looks").executes(c -> ask("LOOKS")));
       });

@@ -115,7 +115,6 @@ public final class InvTools {
    }
 
    public static boolean altDown() {
-      Minecraft mc = Minecraft.getInstance();
-      return com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow(), 342) || com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow(), 346);
+      return HoldKeys.down(HoldKeys.invToolsLock);
    }
 }

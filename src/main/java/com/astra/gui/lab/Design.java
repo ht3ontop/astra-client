@@ -38,6 +38,38 @@ public final class Design {
         setup.accept(this);
     }
 
+    /** A copy of this design (every field), to change a few colors of. */
+    private Design(Design base) {
+        this.name = base.name;
+        for (java.lang.reflect.Field f : Design.class.getDeclaredFields()) {
+            int mod = f.getModifiers();
+            if (java.lang.reflect.Modifier.isStatic(mod) || java.lang.reflect.Modifier.isFinal(mod)) {
+                continue;
+            }
+            try {
+                f.set(this, f.get(base));
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+    }
+
+    /**
+     * This design in the accent color picked in Design (accent, theme, style or rank color): switches that are on,
+     * the logo, the selected entry's rim and the marks. Everything else keeps the Glass / Graphite look.
+     */
+    public Design withAccent(int argb) {
+        int a = 0xFF000000 | argb;
+        Design d = new Design(this);
+        d.accent = a;
+        d.trackOn = a;
+        d.knobOn = Lab.luma(a) > 0.6F ? 0xFF101014 : 0xFFFFFFFF;
+        d.wellOn = this.seeThrough ? Lab.fade(a, 0.2F) : Lab.mix(this.wellFill, a, 0.28F);
+        d.wellOnIcon = Lab.mix(a, 0xFFFFFFFF, 0.35F);
+        d.selectedLine = Lab.mix(this.selectedLine, a, 0.55F);
+        return d;
+    }
+
     public static final List<Design> ALL = List.of(
         new Design("Graphite", d -> {
             d.window = 0xFF101012; d.windowLow = 0xFF0B0B0D; d.windowLine = 0xFF2E2E33; d.windowLineLow = 0xFF1E1E22;

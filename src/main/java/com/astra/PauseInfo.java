@@ -32,8 +32,14 @@ public final class PauseInfo {
       Font font = c.font;
       MutableComponent line = Component.empty();
       UUID me = c.getUser().getProfileId();
-      line.append(Badges.withLogo(me, Component.literal("Astra " + VERSION).setStyle(color(MenuTheme.accent()))));
-      add(line, "FPS ", String.valueOf(c.getFps()));
+      if (com.astra.Watermarks.shown()) {
+         line.append(Badges.withLogo(me, Component.literal("Astra " + VERSION).setStyle(color(MenuTheme.accent()))));
+         add(line, "FPS ", String.valueOf(c.getFps()));
+      } else {
+         // Watermarks off (owner / admin): the bar starts with the FPS.
+         line.append(Component.literal("FPS ").setStyle(color(MenuTheme.withAlpha(MenuTheme.subtext(), 0xFF))))
+            .append(Component.literal(String.valueOf(c.getFps())).setStyle(color(MenuTheme.withAlpha(MenuTheme.text(), 0xFF))));
+      }
 
       ClientPacketListener net = c.getConnection();
       PlayerInfo self = net != null && me != null ? net.getPlayerInfo(me) : null;

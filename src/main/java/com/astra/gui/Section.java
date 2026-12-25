@@ -133,7 +133,6 @@ enum Section {
       Group.MOD_ARMOR_GLINT,
       Group.MOD_ITEM_SHADOWS,
       Group.MOD_FAST_QUIT,
-      Group.MOD_RANDOM_PAUSE,
       Group.MOD_SHIELD_STATUS,
       Group.MOD_SHIELD_FIXES,
       Group.MOD_NAME_SKIN,

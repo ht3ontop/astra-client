@@ -134,8 +134,6 @@ public final class Effects {
    public static boolean oldPotionColours = false;
    /** FastQuit (port of the FastQuit mod, MIT): leaving a world doesn't wait for it to save. */
    public static boolean fastQuit = false;
-   /** Random Pause: opens the pause menu now and then, only on eu.applepvp.com (on by default, can be turned off). */
-   public static boolean randomPause = true;
    /** Nametag Distance: other players' nametags further than this are not drawn (0 = off). */
    public static int perfTagDistance = 0;
    /** Hide Far Particles: particles further than perfFarParticleDistance blocks are not even created. */
@@ -571,6 +569,10 @@ public final class Effects {
    public static boolean notifySound = true;
    public static boolean notifyRequests = true;
    public static boolean notifyOnline;
+   /** Sound with Astra team announcements / messages in chat. */
+   public static boolean announceSound = true;
+   /** Astra team announcement / message ids already shown (AstraAdmin). */
+   public static String announceSeen = "";
    public static boolean screenshotPreview = true;
    public static boolean screenshotCopy = true;
    public static boolean chatMarks = true;
@@ -982,7 +984,6 @@ public final class Effects {
       oldPotions = bool(o, "old_potions", oldPotions);
       oldPotionColours = bool(o, "old_potion_colours", oldPotionColours);
       fastQuit = bool(o, "fast_quit", fastQuit);
-      randomPause = bool(o, "random_pause", randomPause);
       perfTagDistance = o.has("perf_tag_distance") ? Math.max(0, Math.min(128, o.get("perf_tag_distance").getAsInt())) : perfTagDistance;
       perfFarParticles = bool(o, "perf_far_particles", perfFarParticles);
       perfFarParticleDistance = o.has("perf_far_particle_distance") ? Math.max(8, Math.min(96, o.get("perf_far_particle_distance").getAsInt())) : perfFarParticleDistance;
@@ -1400,6 +1401,8 @@ public final class Effects {
       notifySound = bool(o, "notify_sound", notifySound);
       notifyRequests = bool(o, "notify_requests", notifyRequests);
       notifyOnline = bool(o, "notify_online", notifyOnline);
+      announceSound = bool(o, "announce_sound", announceSound);
+      announceSeen = o.has("announce_seen") ? o.get("announce_seen").getAsString() : announceSeen;
       screenshotPreview = bool(o, "screenshot_preview", screenshotPreview);
       // on for everyone once (1.54): new key, the old "off" doesn't count anymore
       screenshotCopy = bool(o, "screenshot_copy_v2", true);
@@ -1794,7 +1797,6 @@ public final class Effects {
       o.addProperty("old_potions", oldPotions);
       o.addProperty("old_potion_colours", oldPotionColours);
       o.addProperty("fast_quit", fastQuit);
-      o.addProperty("random_pause", randomPause);
       o.addProperty("perf_tag_distance", perfTagDistance);
       o.addProperty("perf_far_particles", perfFarParticles);
       o.addProperty("perf_far_particle_distance", perfFarParticleDistance);
@@ -2189,6 +2191,8 @@ public final class Effects {
       o.addProperty("notify_sound", notifySound);
       o.addProperty("notify_requests", notifyRequests);
       o.addProperty("notify_online", notifyOnline);
+      o.addProperty("announce_sound", announceSound);
+      o.addProperty("announce_seen", announceSeen);
       o.addProperty("screenshot_preview", screenshotPreview);
       o.addProperty("screenshot_copy_v2", screenshotCopy);
       o.addProperty("chat_marks", chatMarks);

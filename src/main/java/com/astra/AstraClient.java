@@ -149,7 +149,6 @@ public class AstraClient implements ClientModInitializer {
    private static void moduleTicks() {
       com.astra.SafeTick.end(mc -> {
          BackgroundReload.tick();
-         RandomPause.tick(mc);
          AfkScreen.tick(mc);
          MemoryTrim.tick(mc);
          CrosshairAddons.tick();

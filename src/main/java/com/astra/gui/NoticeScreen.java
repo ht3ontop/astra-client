@@ -592,7 +592,7 @@ public class NoticeScreen extends Screen {
    @Override
    public boolean keyPressed(KeyEvent key) {
       int k = key.key();
-      if (k == 256) {
+      if (k == com.astra.compat.Keys.of(256)) {
          this.onClose();
          return true;
       }

@@ -55,7 +55,7 @@ public final class AstraBackdrop {
       ctx.fillGradient(0, 0, w, h, 0xFF070B16, 0xFF0B1322);
       lights(ctx, w, h, t);
       grid(ctx, w, h, t);
-      if (watermark) {
+      if (watermark && Watermarks.shown()) {
          logo(ctx, w, h, t);
       }
 

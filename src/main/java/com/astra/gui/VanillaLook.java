@@ -186,6 +186,15 @@ public final class VanillaLook {
          lineLow = Lab.mix(d.cardLineLow, danger ? 0xFF6A4038 : 0xFF3A3A42, hover);
       }
 
+      // Design › Button colour (Purple, Blue, Theme accent...): the button takes that colour. Navy and Black keep this look.
+      int bc = MenuTheme.btnColor;
+      if (bc >= 2 && bc < MenuTheme.BTN_COLORS.length && !danger) {
+         int base = MenuTheme.BTN_COLORS[bc] == -1 ? d.accent & 0xFFFFFF : MenuTheme.BTN_COLORS[bc];
+         float k = base == 0xE8ECF4 ? 0.30F : 0.55F;
+         top = Lab.mix(top, top & 0xFF000000 | base, k + 0.1F * hover);
+         low = Lab.mix(low, low & 0xFF000000 | base, k * 0.8F);
+      }
+
       if (!active) {
          top = Lab.fade(top, 0.55F);
          low = Lab.fade(low, 0.55F);

@@ -4456,7 +4456,7 @@ public class AstraScreen extends AstraBaseScreen {
       this.vipMessage = "§7Checking the key...";
       com.astra.Vip.redeem(clip).whenComplete((err, ex) -> this.minecraft.execute(() -> {
          if (err == null && ex == null) {
-            this.vipMessage = "§a✔ Astra+ unlocked! Your resource pack styles are now in every tab";
+            this.vipMessage = "§a✔ Astra+ unlocked! Cosmetics, emotes and the theme are yours";
             this.variants = VariantRegistry.get();
          } else {
             this.vipMessage = "§c" + (err != null ? err : "something went wrong");
@@ -4482,8 +4482,8 @@ public class AstraScreen extends AstraBaseScreen {
       Gui.scale(ctx, 2.0F, 2.0F);
       ctx.drawString(this.font, head, 0, 0, -1, false);
       Gui.pop(ctx);
-      ctx.drawString(this.font, "Astra+ unlocks every style from your resourcepacks folder", x, this.y0 + 66, com.astra.MenuTheme.text(), false);
-      ctx.drawString(this.font, "and the packs you add under My Packs, in every tab.", x, this.y0 + 77, com.astra.MenuTheme.text(), false);
+      ctx.drawString(this.font, "Every style in Looks is free for everyone, also from your packs.", x, this.y0 + 66, com.astra.MenuTheme.text(), false);
+      ctx.drawString(this.font, "Astra+ unlocks cosmetics, emotes and the theme.", x, this.y0 + 77, com.astra.MenuTheme.text(), false);
       ctx.drawString(this.font, "A key works once and stays with this Minecraft account.", x, this.y0 + 88, com.astra.MenuTheme.subtext(), false);
       if (!this.vipMessage.isEmpty()) {
          ctx.drawString(this.font, this.vipMessage, x, this.y0 + 132, -1, false);
@@ -4494,7 +4494,7 @@ public class AstraScreen extends AstraBaseScreen {
       String found = packCount < 0 ? "counting packs…" : packCount + " packs found there (sub-folders and switched-off packs count too)";
       ctx.drawString(this.font, "Your resourcepacks folder:", x, this.y0 + 150, com.astra.MenuTheme.subtext(), false);
       ctx.drawString(this.font, this.font.plainSubstrByWidth(folder, this.x1 - 10 - x), x, this.y0 + 161, com.astra.MenuTheme.text(), false);
-      ctx.drawString(this.font, vip ? found : "Without Astra+ these packs are not used", x, this.y0 + 172, vip ? 0xFF7CE38B : 0xFFFFB86B, false);
+      ctx.drawString(this.font, found, x, this.y0 + 172, 0xFF7CE38B, false);
    }
 
    private void renderHeader(GuiGraphics ctx, double time) {

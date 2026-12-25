@@ -6,7 +6,7 @@ import java.util.Set;
 
 /**
  * Astra+ decides what you may use. Without it every module is open (since 2.1.8), plus the crosshair and your
- * account pages. Styles, cosmetics, the theme and emotes ask for Astra+.
+ * account pages. Every style on the Looks page is free for everyone too; cosmetics, the theme and emotes ask for Astra+.
  * The admin panel can still give a module another rank (then that rank counts instead).
  */
 public final class Plus {
@@ -26,7 +26,10 @@ public final class Plus {
       Group.ADDON,
       Group.MOD_INVSEE_SUMMARY,
       // normal tools that live outside the module list
-      Group.EFFECTS_HITBOXES, Group.HITBOX_ENTITIES, Group.SPOTIFY, Group.CLIENT_KITS, Group.FIGHT_PRESETS, Group.CREATOR_CODE
+      Group.EFFECTS_HITBOXES, Group.HITBOX_ENTITIES, Group.SPOTIFY, Group.CLIENT_KITS, Group.FIGHT_PRESETS, Group.CREATOR_CODE,
+      // Looks: every style is free for everyone (also your own packs)
+      Group.MY_PACKS, Group.STYLE_COMBOS, Group.CUSTOM_LOOK, Group.PACK_SKY, Group.SKY, Group.TOTEM_SIZES,
+      Group.SNOW, Group.TNT_MINECARTS, Group.RAILS, Group.DEEPSLATE, Group.STONE, Group.ORES
    );
 
    /** Game test: see the menu as someone without Astra+. */

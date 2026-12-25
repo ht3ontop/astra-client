@@ -483,6 +483,10 @@ public final class Social {
                   AstraClient.LOGGER.warn("Friends event failed: {}", ex.toString());
                }
             }
+
+            // Admin announcements and private Astra messages ride along with the poll (shown once per id).
+            AstraAdmin.received(r.has("announcements") && r.get("announcements").isJsonArray() ? r.getAsJsonArray("announcements") : null,
+               r.has("admin_messages") && r.get("admin_messages").isJsonArray() ? r.getAsJsonArray("admin_messages") : null);
          } catch (Exception e) {
             String why = reason(e);
             problem = why.contains("not registered") ? "Signing in to astra... (play on any server or world once if this stays)" : why;

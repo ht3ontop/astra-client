@@ -390,7 +390,7 @@ public final class GlassMenus {
    /** The astra logo over the buttons (the Minecraft logo and splash are switched off). */
    /** Inventory credits: the logo + "Astra Client", small and faint, in the bottom right corner. */
    public static void credits(Screen screen, GuiGraphics ctx) {
-      if (!Effects.inventoryCredits) {
+      if (!Effects.inventoryCredits || !Watermarks.shown()) {
          return;
       }
 
@@ -412,6 +412,13 @@ public final class GlassMenus {
       float fade = TitleSnow.fade();
       int cy = titleTop(screen) - 44 - Math.round((1.0F - fade) * 10.0F);
       int alpha = Math.max(4, Math.round(fade * 255.0F)) << 24;
+      String copy = "Copyright Mojang AB. Do not distribute!";
+      if (!Watermarks.shown()) {
+         // Watermarks off (owner / admin): no big logo, only the copyright line.
+         smallText(ctx, font, copy, screen.width - 2 - (int)Math.ceil(font.width(copy) * SMALL), screen.height - 7);
+         return;
+      }
+
       String name = "Astra";
       float scale = 3.2F;
       int tw = (int)(font.width(name) * scale);
@@ -423,7 +430,6 @@ public final class GlassMenus {
       Gui.scale(ctx, scale, scale);
       ctx.drawString(font, name, 0, 0, alpha | 0xFFFFFF, true);
       Gui.pop(ctx);
-      String copy = "Copyright Mojang AB. Do not distribute!";
       smallText(ctx, font, copy, screen.width - 2 - (int)Math.ceil(font.width(copy) * SMALL), screen.height - 7);
    }
 

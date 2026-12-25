@@ -42,7 +42,7 @@ public final class TooltipScroll {
       }
 
       float step = (float)amount * 12.0F;
-      if (Minecraft.getInstance().hasShiftDown()) {
+      if (HoldKeys.down(HoldKeys.tooltipSideways)) {
          x += step;
       } else {
          y += step;

@@ -85,7 +85,7 @@ public abstract class InvToolsScreenMixin {
    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
    private void astra$typing(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
       var b = InvTools.box;
-      if (b != null && b.isFocused() && event.key() != 256) {
+      if (b != null && b.isFocused() && event.key() != com.astra.compat.Keys.of(256)) {
          b.keyPressed(event);
          cir.setReturnValue(true);
       }

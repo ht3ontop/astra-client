@@ -187,7 +187,6 @@ public enum Group {
    MOD_REACH_DISPLAY("Advanced Reach Display", () -> Items.SPYGLASS),
    MOD_BETTER_SCREENS("Better Screens", () -> Items.CHEST),
    MOD_FAST_QUIT("FastQuit", () -> Items.OAK_DOOR),
-   MOD_RANDOM_PAUSE("Random Pause", () -> Items.CLOCK),
    MOD_SHIELD_STATUS("Shield Status", () -> Items.SHIELD),
    MOD_SHIELD_FIXES("Shield Fixes", () -> Items.IRON_AXE),
    MOD_NAME_SKIN("Name & Skin Changer", () -> Items.NAME_TAG),

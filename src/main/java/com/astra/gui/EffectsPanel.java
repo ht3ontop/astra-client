@@ -538,7 +538,8 @@ final class EffectsPanel {
             this.rows.add(replacedRow("appleskin"));
             this.rows.add(new EffectsPanel.Row("AppleSkin", "Food values in tooltips, saturation, held food preview, exhaustion").toggle(() -> Effects.foodInfo, v -> Effects.foodInfo = v));
             this.rows.add(new EffectsPanel.Row("  Food values in tooltip", "Hunger as drumsticks and saturation icons under every food").toggle(() -> Effects.foodTooltip, v -> Effects.foodTooltip = v).when(() -> Effects.foodInfo));
-            this.rows.add(new EffectsPanel.Row("  Without holding Shift", "Off: only while you hold Shift").toggle(() -> Effects.foodTooltipAlways, v -> Effects.foodTooltipAlways = v).when(() -> Effects.foodInfo && Effects.foodTooltip));
+            this.rows.add(new EffectsPanel.Row("  Without holding the key", "Off: only while you hold the tooltip key (Shift unless you change it)").toggle(() -> Effects.foodTooltipAlways, v -> Effects.foodTooltipAlways = v).when(() -> Effects.foodInfo && Effects.foodTooltip));
+            this.rows.add(new EffectsPanel.Row("  Tooltip key", "Hold it to see the food values in the tooltip").keyButton(() -> com.astra.HoldKeys.foodTooltip).when(() -> Effects.foodInfo && Effects.foodTooltip && !Effects.foodTooltipAlways));
             this.rows.add(new EffectsPanel.Row("  Saturation overlay", "Your saturation as a golden outline over the hunger bar").toggle(() -> Effects.foodSaturation, v -> Effects.foodSaturation = v).when(() -> Effects.foodInfo));
             this.rows.add(new EffectsPanel.Row("  Hunger restored by held food", "The drumsticks (and saturation) the food in your hand would fill blink").toggle(() -> Effects.foodPreview, v -> Effects.foodPreview = v).when(() -> Effects.foodInfo));
             this.rows.add(new EffectsPanel.Row("  Estimated health", "The hearts the held food would heal (by regenerating) blink").toggle(() -> Effects.foodHealth, v -> Effects.foodHealth = v).when(() -> Effects.foodInfo));
@@ -596,7 +597,8 @@ final class EffectsPanel {
          case MOD_INV_TOOLS:
             this.rows.add(new EffectsPanel.Row("Inventory Tools", "Search your inventory and lock slots").toggle(() -> Effects.invTools, v -> Effects.invTools = v));
             this.rows.add(new EffectsPanel.Row("  Search box", "A box above every inventory: slots that do not match are dimmed and the matches are counted").toggle(() -> Effects.invToolsSearch, v -> Effects.invToolsSearch = v).when(() -> Effects.invTools));
-            this.rows.add(new EffectsPanel.Row("  Lock slots", "Alt + click a slot of your inventory to lock it: its item can't be moved, shift-clicked, swapped or thrown. Alt + click again to unlock").toggle(() -> Effects.invToolsLocks, v -> Effects.invToolsLocks = v).when(() -> Effects.invTools));
+            this.rows.add(new EffectsPanel.Row("  Lock slots", "Lock key (Alt) + click a slot of your inventory to lock it: its item can't be moved, shift-clicked, swapped or thrown. Again to unlock").toggle(() -> Effects.invToolsLocks, v -> Effects.invToolsLocks = v).when(() -> Effects.invTools));
+            this.rows.add(new EffectsPanel.Row("  Lock key", "Hold it and click a slot to lock or unlock it").keyButton(() -> com.astra.HoldKeys.invToolsLock).when(() -> Effects.invTools && Effects.invToolsLocks));
             this.rows.add(new EffectsPanel.Row("  Unlock all slots", "Removes every lock").button("Unlock", () -> {
                Effects.invLockedSlots.clear();
                Effects.save();
@@ -795,9 +797,6 @@ final class EffectsPanel {
                com.astra.shield.ShieldFixesSettings.save();
             }).when(() -> Effects.shieldFixes));
             break;
-         case MOD_RANDOM_PAUSE:
-            this.rows.add(new EffectsPanel.Row("Random Pause", "Opens the pause menu every 30 s to 3 min. Only works on eu.applepvp.com - never in singleplayer or on other servers").toggle(() -> Effects.randomPause, v -> Effects.randomPause = v));
-            break;
          case MOD_FAST_QUIT:
             this.rows.add(replacedRow("fastquit"));
             this.rows.add(new EffectsPanel.Row("FastQuit", "Port of the FastQuit mod: leaving a singleplayer world takes you to the title screen at once while it saves in the background").toggle(() -> Effects.fastQuit, v -> Effects.fastQuit = v));
@@ -957,8 +956,11 @@ final class EffectsPanel {
             break;
          case MOD_SHULKER_TOOLTIP:
             this.rows.add(replacedRow("shulkerboxtooltip"));
-            this.rows.add(new EffectsPanel.Row("Shulker Box Tooltip", "Shift shows the contents of shulkers and containers as a grid, Alt+Shift every slot")
+            this.rows.add(new EffectsPanel.Row("Shulker Box Tooltip", "The contents key (Shift) shows the contents of shulkers and containers as a grid, with the every slot key (Alt) every slot")
                .toggle(() -> Effects.shulkerTooltip, v -> Effects.shulkerTooltip = v));
+            this.rows.add(new EffectsPanel.Row("  Contents key", "Hold it over a shulker box to see what is inside").keyButton(() -> com.astra.HoldKeys.shulkerContents).when(() -> Effects.shulkerTooltip));
+            this.rows.add(new EffectsPanel.Row("  Every slot key", "Hold it together with the contents key to see every slot, also the empty ones").keyButton(() -> com.astra.HoldKeys.shulkerEverySlot).when(() -> Effects.shulkerTooltip));
+            this.rows.add(new EffectsPanel.Row("  Keep in place key", "In an inventory: hold it over a box and its preview stays where it is, the items under the mouse get their own tooltip").keyButton(() -> com.astra.HoldKeys.shulkerHold).when(() -> Effects.shulkerTooltip));
             this.rows.add(new EffectsPanel.Row("  Coloured preview", "The grid in the shulker box's colour").toggle(() -> Effects.shulkerTooltipColoured, v -> Effects.shulkerTooltipColoured = v).when(() -> Effects.shulkerTooltip));
             break;
          case MOD_ANCHOR_OPTIMIZER:
@@ -1573,7 +1575,8 @@ final class EffectsPanel {
             this.rows.add(new EffectsPanel.Row("  Effect colour", "On: the bar has the effect's colour. Off: your accent colour").toggle(() -> Effects.effectBarsEffectColour, v -> Effects.effectBarsEffectColour = v).when(() -> Effects.effectBars));
             break;
          case MOD_TOOLTIP_SCROLL:
-            this.rows.add(new EffectsPanel.Row("Tooltip Scroll", "Mouse wheel moves a tooltip up and down, hold Shift for sideways. Handy for shulker boxes and long item texts").toggle(() -> Effects.tooltipScroll, v -> Effects.tooltipScroll = v));
+            this.rows.add(new EffectsPanel.Row("Tooltip Scroll", "Mouse wheel moves a tooltip up and down, hold the sideways key (Shift) for sideways. Handy for shulker boxes and long item texts").toggle(() -> Effects.tooltipScroll, v -> Effects.tooltipScroll = v));
+            this.rows.add(new EffectsPanel.Row("  Sideways key", "Hold it while scrolling to move the tooltip sideways").keyButton(() -> com.astra.HoldKeys.tooltipSideways).when(() -> Effects.tooltipScroll));
             break;
          case MOD_CHAT_DESIGN:
             this.rows.add(new EffectsPanel.Row("Chat Design", "A fresh look for the chat. Works together with Chat Tools").toggle(() -> Effects.chatDesign, v -> Effects.chatDesign = v));
@@ -2320,15 +2323,26 @@ final class EffectsPanel {
          if (r.keyButton) {
             KeyMapping key = r.keyFor.get();
             boolean capt = this.capturingKey && this.capturingFor == r.keyFor;
-            String keyLabel = capt ? "Press a key…" : "Key: " + (key != null && !key.isUnbound() ? key.getTranslatedKeyMessage().getString() : "None");
+            // A key another Astra or Minecraft key also uses: marked, and the names show when the mouse is over it.
+            String clash = capt ? null : com.astra.HoldKeys.clash(key);
+            String keyLabel = capt ? "Press a key…" : "Key: " + (key != null && !key.isUnbound() ? key.getTranslatedKeyMessage().getString() : "None") + (clash != null ? " ⚠" : "");
             int bw = this.tr.width(keyLabel) + 10;
             cx -= bw + 4;
             boolean hov = mx >= cx && mx < cx + bw && my >= cy - 7 && my < cy + 7;
             AstraScreen.round(
                ctx, cx, cy - 7, bw, 14, capt ? AstraScreen.withAlpha(AstraScreen.accent(time), 160) : (hov ? com.astra.MenuTheme.edgeSoft() : 905969663)
             );
-            AstraScreen.outline(ctx, cx, cy - 7, bw, 14, !capt && !hov ? com.astra.MenuTheme.cardHover() : AstraScreen.accent(time));
-            ctx.drawString(this.tr, keyLabel, cx + 5, cy - 3, -1, false);
+            AstraScreen.outline(ctx, cx, cy - 7, bw, 14, clash != null ? 0xFFFFB347 : !capt && !hov ? com.astra.MenuTheme.cardHover() : AstraScreen.accent(time));
+            ctx.drawString(this.tr, keyLabel, cx + 5, cy - 3, clash != null ? 0xFFFFC87A : -1, false);
+            if (hov && clash != null) {
+               List<Component> warn = new ArrayList<>();
+               warn.add(Component.literal("Key used twice").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+               for (FormattedText part : this.tr.getSplitter().splitLines("Also used by: " + clash, Math.min(220, this.w), Style.EMPTY)) {
+                  warn.add(Component.literal(part.getString()).withStyle(ChatFormatting.GRAY));
+               }
+
+               tip = warn;
+            }
             this.hits.add(new EffectsPanel.Hit(cx, cy - 7, bw, 14, () -> {
                this.capturingKey = !(this.capturingKey && this.capturingFor == r.keyFor);
                this.capturingFor = r.keyFor;
@@ -2617,7 +2631,9 @@ final class EffectsPanel {
       binding.setKey(input.isEscape() ? InputConstants.UNKNOWN : input.toInputKey());
       KeyMapping.resetMapping();
       Minecraft.getInstance().options.save();
-      this.flash(binding.isUnbound() ? "Key cleared" : "Key: " + binding.getTranslatedKeyMessage().getString());
+      String clash = com.astra.HoldKeys.clash(binding);
+      this.flash(binding.isUnbound() ? "Key cleared" : clash != null ? "Key: " + binding.getTranslatedKeyMessage().getString() + " - also used by " + clash
+         : "Key: " + binding.getTranslatedKeyMessage().getString());
       return true;
    }
 
