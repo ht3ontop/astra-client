@@ -1511,11 +1511,11 @@ final class EffectsPanel {
                com.astra.StunSlamStreak.volume = (int)(Math.round(v / 5.0) * 5);
                com.astra.StunSlamStreak.save();
             }).when(() -> com.astra.StunSlamStreak.sound));
-            this.rows.add(new EffectsPanel.Row("Time limit", "The streak ends when the next stun slam takes longer than this").choices(com.astra.StunSlamStreak.TIMES, () -> com.astra.StunSlamStreak.timeLimit, v -> {
+            this.rows.add(new EffectsPanel.Row("Time limit", "Off: only a missed slam or your death ends the streak. Else it also ends when the next stun slam takes longer than this").choices(com.astra.StunSlamStreak.TIMES, () -> com.astra.StunSlamStreak.timeLimit, v -> {
                com.astra.StunSlamStreak.timeLimit = v;
                com.astra.StunSlamStreak.save();
             }));
-            this.rows.add(new EffectsPanel.Row("A missed slam ends it", "Shield broken but the smash did no damage. Your own death always ends the streak").toggle(() -> com.astra.StunSlamStreak.endOnMiss, v -> {
+            this.rows.add(new EffectsPanel.Row("A missed slam ends it", "You break the shield while falling, but no mace smash hits. Normal hits don't matter. Your own death always ends the streak").toggle(() -> com.astra.StunSlamStreak.endOnMiss, v -> {
                com.astra.StunSlamStreak.endOnMiss = v;
                com.astra.StunSlamStreak.save();
             }));

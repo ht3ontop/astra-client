@@ -29,8 +29,9 @@ import net.minecraft.world.phys.Vec3;
  * <p>
  * A slam counts when the server says the smash landed on the target you just axed: its smash sound at your place, or
  * new damage on the target. (Right after the blocked axe hit the server sends no damage event for the smash, so the
- * sound is the usual sign; a blocked or missed smash makes no such sound.) A slam that doesn't land, your death or
- * the time limit ends the streak. Saved in config/astra/stunslam.json. While the module is off nothing is tracked.
+ * sound is the usual sign; a blocked or missed smash makes no such sound.) The streak ends
+ * when a stun slam doesn't hit (the smash does no damage, or you broke the shield while falling and no smash follows),
+ * with your own death, or after a time limit if you set one. Normal hits in between don't matter. Saved in config/astra/stunslam.json. While the module is off nothing is tracked.
  */
 public final class StunSlamStreak {
    public static final String[] LEVELS = {"STUN SLAM", "DOUBLE SLAM", "SHATTER", "RUIN", "SOVEREIGN", "ECLIPSE"};
@@ -57,7 +58,7 @@ public final class StunSlamStreak {
    public static int volume = 70;
    public static int size = 100;
    public static int strength = 100;
-   public static int timeLimit = 3;
+   public static int timeLimit = 0;
    public static boolean endOnMiss = true;
    /** On a stun slam only the streak's effect shows, not the Mace Effects one on top of it. */
    public static boolean replaceMace = true;
@@ -76,8 +77,14 @@ public final class StunSlamStreak {
    private static int demo;
    private static long demoAt;
 
-   /** Your last axe hit: on whom, when, and whether it hit a raised shield from the front. */
-   private record Axe(int target, long at, boolean onShield) {
+   /**
+    * Your last axe hit: on whom, when, whether it hit a raised shield from the front, and whether you were falling far
+    * enough for a smash (then it is the start of a stun slam, not a normal hit from the ground).
+    */
+   private record Axe(int target, long at, boolean onShield, boolean falling) {
+      boolean brokeShield() {
+         return this.onShield || brokenId == this.target && brokenAt >= this.at;
+      }
    }
 
    /** A smash the server hasn't answered yet. */
@@ -98,7 +105,7 @@ public final class StunSlamStreak {
       }
 
       boolean onBrokenShield() {
-         return this.axe.onShield || brokenId == this.target.getId() && brokenAt >= this.axe.at;
+         return this.axe.brokeShield();
       }
    }
 
@@ -208,10 +215,14 @@ public final class StunSlamStreak {
    private static void attack(LocalPlayer me, LivingEntity victim) {
       ItemStack held = me.getMainHandItem();
       long now = System.currentTimeMillis();
+      boolean falling = me.fallDistance > SMASH_FALL && !me.isFallFlying();
       if (held.is(net.minecraft.tags.ItemTags.AXES)) {
-         axe = new Axe(victim.getId(), now, victim.isBlocking() && facing(victim, me.position()));
-      } else if (held.is(Items.MACE) && axe != null && slam == null && axe.target == victim.getId() && now - axe.at <= FOLLOW_MS
-         && me.fallDistance > SMASH_FALL && !me.isFallFlying()) {
+         boolean onShield = victim.isBlocking() && facing(victim, me.position());
+         // A second axe click on a shield that is already down doesn't undo the first one.
+         if (onShield || axe == null || axe.target != victim.getId() || now - axe.at > FOLLOW_MS || !axe.brokeShield()) {
+            axe = new Axe(victim.getId(), now, onShield, falling);
+         }
+      } else if (held.is(Items.MACE) && axe != null && slam == null && axe.target == victim.getId() && now - axe.at <= FOLLOW_MS && falling) {
          slam = new Slam(victim, axe, now, me.position());
          // One axe hit is good for one slam: a second click before the server answered doesn't count again.
          axe = null;
@@ -249,6 +260,15 @@ public final class StunSlamStreak {
       long now = System.currentTimeMillis();
       if (slam != null) {
          answer(mc, slam, now);
+      }
+
+      if (axe != null && now - axe.at > FOLLOW_MS) {
+         // The shield was down, but no smash came or it went past them.
+         boolean missed = axe.falling && axe.brokeShield() && mc.level.getEntity(axe.target) instanceof LivingEntity t && !t.isDeadOrDying();
+         axe = null;
+         if (missed && endOnMiss && streak > 0 && slam == null) {
+            end(now);
+         }
       }
 
       int limit = TIME_SECONDS[timeLimit];

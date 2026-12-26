@@ -127,6 +127,28 @@ final class StunSlamTest {
       context.waitTicks(missed ? 40 : 8);
    }
 
+   /** Breaks the shield with the axe and does nothing after it. */
+   private static void axeOnly(ClientGameTestContext context, TestSingleplayerContext sp, boolean falling) {
+      sp.getServer().runCommand(String.format(java.util.Locale.ROOT, "tp Opponent %.2f %.2f %.2f 180 0", spot.x, spot.y, spot.z));
+      immune(sp, false);
+      raiseShield(sp);
+      sp.getServer().runCommand(String.format(java.util.Locale.ROOT, "tp @a[name=!Opponent,limit=1] %.2f %.2f %.2f 0 %d", spot.x, spot.y + (falling ? 7.5 : 0.0), spot.z - 1.5, falling ? 80 : 0));
+      context.waitTicks(8);
+      if (falling) {
+         context.waitFor(mc -> mc.player.getEyePosition().distanceTo(victim(mc).position().add(0, 1.6, 0)) < 2.8 && mc.player.fallDistance > 1.6, 80);
+      }
+
+      context.runOnClient(mc -> {
+         if (!victim(mc).isBlocking()) {
+            throw new AssertionError("the opponent doesn't block");
+         }
+
+         mc.player.getInventory().setSelectedSlot(0);
+         mc.gameMode.attack(mc.player, victim(mc));
+      });
+      context.waitTicks(35);
+   }
+
    private static void expect(ClientGameTestContext context, String what, int streak) {
       int now = context.computeOnClient(mc -> StunSlamStreak.streak());
       System.out.println("[astra-test] stun slam streak, " + what + ": " + now);
@@ -184,6 +206,12 @@ final class StunSlamTest {
             expect(context, "a slam that did no damage", 0);
             slam(context, sp, true, false);
             expect(context, "a new streak", 1);
+            axeOnly(context, sp, false);
+            expect(context, "a normal axe hit from the ground", 1);
+            axeOnly(context, sp, true);
+            expect(context, "shield broken while falling, but no smash", 0);
+            slam(context, sp, true, false);
+            expect(context, "again a new streak", 1);
             server.runCommand("kill @a[name=!Opponent,limit=1]");
             context.waitTicks(10);
             expect(context, "own death", 0);
