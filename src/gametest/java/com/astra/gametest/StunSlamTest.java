@@ -236,7 +236,7 @@ final class StunSlamTest {
                   double s = i / 20.0;
                   context.runOnClient(mc -> StunSlamStreak.freezeForTest(s));
                   context.waitTicks(1);
-                  context.takeScreenshot(net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions.of(String.format("stunfilm-%d-%02d", l, i)).withSize(1280, 720));
+                  context.takeScreenshot(String.format("stunfilm-%d-%02d", l, i));
                }
             } else {
                for (double s : new double[]{0.06, 0.2, 0.45, 0.9}) {
