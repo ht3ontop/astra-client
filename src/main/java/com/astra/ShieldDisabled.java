@@ -90,6 +90,7 @@ public final class ShieldDisabled {
                OTHERS.put(nearest.getId(), mc.level.getGameTime() + 100L);
                HELD.remove(nearest.getId());
                MaceGuard.onShieldBreak(nearest);
+               StunSlamStreak.onShieldBreak(nearest);
                CrosshairAddons.onShieldBreak(nearest);
             }
          }

@@ -163,6 +163,7 @@ enum Section {
       Group.MOD_ARMOR_HUD,
       Group.MOD_RECONNECT,
       Group.MOD_MACE_GUARD,
+      Group.MOD_STUN_STREAK,
       Group.MOD_WAYPOINTS,
       Group.MOD_WATCH
    );

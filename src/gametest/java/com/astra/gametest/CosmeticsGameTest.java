@@ -391,6 +391,12 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          return;
       }
 
+      // ASTRA_ONLY=stunslam: Stun Slam Streak: real slams on a blocking player, then every level frozen at several moments (StunSlamTest).
+      if ("stunslam".equals(only())) {
+         StunSlamTest.run(context);
+         return;
+      }
+
       // ASTRA_ONLY=edlefx: Obsidian Cut, Moonfall and Silver Moment frozen at several moments (EdleFxTest).
       if ("edlefx".equals(only())) {
          EdleFxTest.run(context);

@@ -129,6 +129,8 @@ public final class HudExtras {
          ScreenshotTool.render(ctx);
 
          MaceGuard.render(ctx);
+         StunSlamStreak.renderHud(ctx);
+         HudLayout.done(ctx);
          Waypoints.renderHud(ctx, tickDelta);
          WatchTogether.renderHud(ctx);
          if (!early) {

@@ -217,6 +217,7 @@ public enum Group {
    MOD_ARMOR_HUD("Armor HUD", () -> Items.NETHERITE_CHESTPLATE),
    MOD_RECONNECT("Auto Reconnect", () -> Items.ENDER_PEARL),
    MOD_MACE_GUARD("Stun Slam Guard", () -> Items.MACE),
+   MOD_STUN_STREAK("Stun Slam Streak", () -> Items.MACE),
    MOD_WAYPOINTS("Waypoints", () -> Items.COMPASS),
    MOD_WATCH("Watch Together", () -> Items.ITEM_FRAME),
    // 2.0.74: Styles in their own pages, in the order of the Styles list

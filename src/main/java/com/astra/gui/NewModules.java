@@ -14,6 +14,7 @@ public final class NewModules {
     * module that comes out from now on.
     */
    private static final Map<String, LocalDate> ADDED = Map.ofEntries(
+      Map.entry("Stun Slam Streak", LocalDate.of(2026, 12, 26))
    );
 
 

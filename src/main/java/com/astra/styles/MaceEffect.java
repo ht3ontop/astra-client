@@ -76,6 +76,9 @@ public final class MaceEffect {
         }
         if (t.hurtTime > p.hurtBefore() || p.hurtBefore() > 0 && t.hurtTime == t.hurtDuration || t.isDeadOrDying()) {
             pending = null;
+            if (com.astra.StunSlamStreak.replacesMace()) {
+                return;
+            }
             MaceEffect.play(StyleFx.maceEffect, new Vec3(t.getX(), t.getY(), t.getZ()), p.fall(), t.getBbHeight());
         }
     }
