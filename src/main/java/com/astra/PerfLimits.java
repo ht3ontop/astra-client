@@ -9,6 +9,7 @@ import net.minecraft.client.particle.HugeExplosionParticle;
 import net.minecraft.client.particle.HugeExplosionSeedParticle;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.TerrainParticle;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -132,6 +133,12 @@ public final class PerfLimits {
       if (WorldFx5.hides(entity)) {
          // Obsidian Cut: the glass figure stands where the body was.
          return true;
+      }
+
+      if (entity instanceof Display) {
+         // Servers build borders, holograms and scenery from these. One can be huge while its position is far away
+         // or inside a block, so neither the distance nor the wall check fits. The server sets their view range.
+         return false;
       }
 
       if (Effects.perfItemPiles && (entity instanceof ItemEntity || entity instanceof ExperienceOrb) && crowded(entity)) {
