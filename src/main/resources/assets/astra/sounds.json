@@ -556,5 +556,40 @@
     "sounds": [
       "astra:ui/menu_open"
     ]
+  },
+  "stun_slam.level_1": {
+    "sounds": [
+      "astra:stun_slam/level_1"
+    ]
+  },
+  "stun_slam.level_2": {
+    "sounds": [
+      "astra:stun_slam/level_2"
+    ]
+  },
+  "stun_slam.level_3": {
+    "sounds": [
+      "astra:stun_slam/level_3"
+    ]
+  },
+  "stun_slam.level_4": {
+    "sounds": [
+      "astra:stun_slam/level_4"
+    ]
+  },
+  "stun_slam.level_5": {
+    "sounds": [
+      "astra:stun_slam/level_5"
+    ]
+  },
+  "stun_slam.level_6": {
+    "sounds": [
+      "astra:stun_slam/level_6"
+    ]
+  },
+  "stun_slam.lost": {
+    "sounds": [
+      "astra:stun_slam/lost"
+    ]
   }
 }

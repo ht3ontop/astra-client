@@ -47,6 +47,7 @@ public final class Modules {
       BetterGrass.register();
       TooltipScroll.register();
       PvpHud.register();
+      StunSlamStreak.register();
       DynamicLights.register();
       LootBeams.register();
       Waypoints.register();

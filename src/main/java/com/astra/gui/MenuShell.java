@@ -436,6 +436,7 @@ public final class MenuShell {
       m.add(new Module("FPS Spoof", "Every FPS counter shows more: 1.2x, 1.5x, 2x…", "Player", Group.MOD_FPS_SPOOF, () -> Effects.fpsSpoof > 1.001, v -> Effects.fpsSpoof = v ? 2.0 : 1.0, com.astra.Vip::admin));
       m.add(new Module("Auto Reconnect", "Back onto the server after a kick or crash", "Player", Group.MOD_RECONNECT, () -> Effects.autoReconnect, v -> Effects.autoReconnect = v, always));
       m.add(new Module("Stun Slam Guard", "Mace too early or too late? It tells you", "PvP", Group.MOD_MACE_GUARD, () -> Effects.maceGuard, v -> Effects.maceGuard = v, always));
+      m.add(new Module("Stun Slam Streak", "Counts your stun slams in a row, with effects that get better the longer your streak is", "PvP", Group.MOD_STUN_STREAK, () -> { com.astra.StunSlamStreak.load(); return com.astra.StunSlamStreak.on; }, com.astra.StunSlamStreak::set, always));
       m.add(new Module("Waypoints", "Beams and markers, J adds one", "Player", Group.MOD_WAYPOINTS, () -> Effects.waypoints, v -> Effects.waypoints = v, always));
       m.add(new Module("Watch Together", "YouTube and Twitch with friends, in sync", "Player", Group.MOD_WATCH, null, null, always));
       // PvP

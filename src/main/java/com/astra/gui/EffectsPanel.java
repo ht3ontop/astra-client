@@ -123,9 +123,9 @@ final class EffectsPanel {
       // Kill effect / mace pages in a world: a live preview window on the right.
       this.previewKind = null;
       if ((group == Group.EFFECTS_COMBAT || group == Group.EFFECTS_WEAPONS || group == Group.MOD_RENDERS || group == Group.MOD_POP_CHAMS
-         || group == Group.MOD_DEATH_FX || group == Group.MOD_KILLSTREAK || group == Group.MOD_ARMOR_GLINT)) {
+         || group == Group.MOD_DEATH_FX || group == Group.MOD_KILLSTREAK || group == Group.MOD_ARMOR_GLINT || group == Group.MOD_STUN_STREAK)) {
          this.previewKind = group == Group.EFFECTS_COMBAT ? "kill" : group == Group.MOD_RENDERS ? "render" : group == Group.MOD_POP_CHAMS ? "pop"
-            : group == Group.MOD_DEATH_FX ? "death" : group == Group.MOD_KILLSTREAK ? "streak" : group == Group.MOD_ARMOR_GLINT ? "armorglint" : "mace";
+            : group == Group.MOD_DEATH_FX ? "death" : group == Group.MOD_KILLSTREAK ? "streak" : group == Group.MOD_ARMOR_GLINT ? "armorglint" : group == Group.MOD_STUN_STREAK ? "stunslam" : "mace";
          if (w > 330) {
             // Wide page: the window on the right of the rows.
             int pw = Math.min(170, w * 2 / 5);
@@ -1480,6 +1480,54 @@ final class EffectsPanel {
             this.rows.add(new EffectsPanel.Row("  Height", "How tall the beams are")
                .slider(1.0, 12.0, 4.0, v -> Math.round(v) + " blocks", () -> Effects.lootBeamHeight, v -> Effects.lootBeamHeight = (int)Math.round(v)).when(() -> Effects.lootBeams));
             break;
+         case MOD_STUN_STREAK:
+            com.astra.StunSlamStreak.load();
+            this.rows.add(new EffectsPanel.Row("Stun Slam Streak", "Axe breaks the shield, the mace smash lands right after: that is one. Levels at 1, 2, 3, 5, 7 and 10 in a row").toggle(() -> com.astra.StunSlamStreak.on, com.astra.StunSlamStreak::set));
+            this.rows.add(new EffectsPanel.Row("Show on HUD", "The crest with your streak. Move it in the HUD editor").toggle(() -> com.astra.StunSlamStreak.hud, v -> {
+               com.astra.StunSlamStreak.hud = v;
+               com.astra.StunSlamStreak.save();
+            }));
+            this.rows.add(new EffectsPanel.Row("Effects in the world", "Where the slam landed. Every level adds something. Only you see it").toggle(() -> com.astra.StunSlamStreak.worldFx, v -> {
+               com.astra.StunSlamStreak.worldFx = v;
+               com.astra.StunSlamStreak.save();
+            }));
+            this.rows.add(new EffectsPanel.Row("  Size", "How big the effects are").slider(50.0, 150.0, 100.0, v -> Math.round(v / 5.0) * 5 + " %", () -> com.astra.StunSlamStreak.size, v -> {
+               com.astra.StunSlamStreak.size = (int)(Math.round(v / 5.0) * 5);
+               com.astra.StunSlamStreak.save();
+            }).when(() -> com.astra.StunSlamStreak.worldFx));
+            this.rows.add(new EffectsPanel.Row("  Strength", "How bright the effects are").slider(20.0, 100.0, 100.0, v -> Math.round(v / 5.0) * 5 + " %", () -> com.astra.StunSlamStreak.strength, v -> {
+               com.astra.StunSlamStreak.strength = (int)(Math.round(v / 5.0) * 5);
+               com.astra.StunSlamStreak.save();
+            }).when(() -> com.astra.StunSlamStreak.worldFx));
+            this.rows.add(new EffectsPanel.Row("  Instead of Mace Effects", "A stun slam shows only this effect, not your Mace Effect on top of it").toggle(() -> com.astra.StunSlamStreak.replaceMace, v -> {
+               com.astra.StunSlamStreak.replaceMace = v;
+               com.astra.StunSlamStreak.save();
+            }).when(() -> com.astra.StunSlamStreak.worldFx));
+            this.rows.add(new EffectsPanel.Row("Sound", "A deep hit that gets richer with every level").toggle(() -> com.astra.StunSlamStreak.sound, v -> {
+               com.astra.StunSlamStreak.sound = v;
+               com.astra.StunSlamStreak.save();
+            }));
+            this.rows.add(new EffectsPanel.Row("  Volume", "How loud it is").slider(0.0, 100.0, 70.0, v -> Math.round(v / 5.0) * 5 + " %", () -> com.astra.StunSlamStreak.volume, v -> {
+               com.astra.StunSlamStreak.volume = (int)(Math.round(v / 5.0) * 5);
+               com.astra.StunSlamStreak.save();
+            }).when(() -> com.astra.StunSlamStreak.sound));
+            this.rows.add(new EffectsPanel.Row("Time limit", "The streak ends when the next stun slam takes longer than this").choices(com.astra.StunSlamStreak.TIMES, () -> com.astra.StunSlamStreak.timeLimit, v -> {
+               com.astra.StunSlamStreak.timeLimit = v;
+               com.astra.StunSlamStreak.save();
+            }));
+            this.rows.add(new EffectsPanel.Row("A missed slam ends it", "Shield broken but the smash did no damage. Your own death always ends the streak").toggle(() -> com.astra.StunSlamStreak.endOnMiss, v -> {
+               com.astra.StunSlamStreak.endOnMiss = v;
+               com.astra.StunSlamStreak.save();
+            }));
+            this.rows.add(new EffectsPanel.Row("Best streak", "Your longest streak so far: " + com.astra.StunSlamStreak.best).button("Reset", () -> {
+               com.astra.StunSlamStreak.best = com.astra.StunSlamStreak.streak();
+               com.astra.StunSlamStreak.save();
+            }));
+            this.rows.add(new EffectsPanel.Row("Try it", "Plays all six levels in front of you").button("Play", () -> {
+               com.astra.StunSlamStreak.playAll();
+               net.minecraft.client.Minecraft.getInstance().setScreen(null);
+            }));
+            break;
          case MOD_SILVER_MOMENT:
             this.rows.add(new EffectsPanel.Row("Silver Moment", "After your own kill a wave runs out from the body and turns the world silver. You and your weapon keep your colours, then the colour flows back. Only you see it").toggle(() -> Effects.silverMoment, v -> Effects.silverMoment = v));
             this.rows.add(new EffectsPanel.Row("  Length", "How long the world stays silver")
@@ -2079,6 +2127,10 @@ final class EffectsPanel {
       String pk = this.previewKind;
       if (pk.equals("armorglint")) {
          this.armorGlintPreview(ctx, x0, y0, x1, y1);
+         return;
+      }
+      if (pk.equals("stunslam")) {
+         com.astra.StunSlamStreak.preview(ctx, x0, y0, x1, y1);
          return;
       }
       String deathName = "Off";
