@@ -6,7 +6,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
 /**
  * The eight Lunar-style modules (Direction HUD, Inventory Tools, Item Physics, Item Counter, Item Highlighter,
- * Clear Background, TNT Timer, Bad Optimizations). ASTRA_ONLY=dirhud|invtools|itemphysics|itemcounter|itemhl|clearbg|tnt|badopt.
+ * Clear Background, TNT Timer, Bad Optimizations). ASTRA_ONLY=dirhud|invtools|itemphysics|itemcounter|itemhl|clearbg|tnt|badopt|displayborder.
  */
 final class LunarModulesTest {
    private LunarModulesTest() {
@@ -28,6 +28,7 @@ final class LunarModulesTest {
          case "clearbg" -> clearBg(context);
          case "tnt" -> tnt(context);
          case "badopt" -> badOpt(context);
+         case "displayborder" -> displayBorder(context);
          default -> {
             return false;
          }
@@ -226,6 +227,58 @@ final class LunarModulesTest {
          context.waitTicks(15);
          context.takeScreenshot("lunar-tnt-late");
          context.runOnClient(client -> Effects.tntTimer = false);
+      }
+   }
+
+   /** A server border made of a wide block display whose origin is far away stays visible with the FPS savers on; a far cow is still hidden. */
+   private static void displayBorder(ClientGameTestContext context) {
+      try (var sp = context.worldBuilder().create()) {
+         sp.getClientWorld().waitForChunksRender();
+         sp.getServer().runCommand("gamerule spawn_mobs false");
+         sp.getServer().runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 0");
+         sp.getServer().runCommand("execute as @p at @p run summon block_display ~-40 ~-2 ~12 {view_range:10f,brightness:{sky:15,block:15},block_state:{Name:\"minecraft:red_stained_glass\"},"
+            + "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[80f,12f,0.1f]}}");
+         sp.getServer().runCommand("execute as @p at @p run summon cow ~ ~ ~45 {NoAI:1b,NoGravity:1b}");
+         context.waitTicks(40);
+         context.takeScreenshot("display-border-savers-off");
+         context.runOnClient(client -> {
+            Effects.perfMobDistance = 32;
+            Effects.perfEntityLimits = true;
+            Effects.perfEntityCulling = true;
+         });
+         try {
+            context.waitTicks(10);
+            context.takeScreenshot("display-border-savers-on");
+            context.runOnClient(client -> {
+               var cam = client.gameRenderer.getMainCamera().position();
+               int displays = 0;
+               int cows = 0;
+               for (var e : client.level.entitiesForRendering()) {
+                  boolean culled = com.astra.PerfLimits.cullEntity(e, cam.x, cam.y, cam.z);
+                  if (e instanceof net.minecraft.world.entity.Display) {
+                     displays++;
+                     if (culled) {
+                        throw new AssertionError("The display border is hidden by Astra's FPS savers");
+                     }
+                  } else if (e.getType() == net.minecraft.world.entity.EntityType.COW) {
+                     cows++;
+                     if (!culled) {
+                        throw new AssertionError("The far cow should be hidden");
+                     }
+                  }
+               }
+
+               if (displays != 1 || cows != 1) {
+                  throw new AssertionError("Test entities missing: " + displays + " displays, " + cows + " cows");
+               }
+            });
+         } finally {
+            context.runOnClient(client -> {
+               Effects.perfMobDistance = 64;
+               Effects.perfEntityLimits = false;
+               Effects.perfEntityCulling = false;
+            });
+         }
       }
    }
 
