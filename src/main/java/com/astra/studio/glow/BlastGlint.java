@@ -92,10 +92,30 @@ public final class BlastGlint {
       }
    }
 
-   private static void load(Minecraft client, int kind, String want) {
-      if (!want.equals(loaded[kind])) {
-         loaded[kind] = want;
+   /** Visuals > Armor Glint > Steady Blast Protection glow: worn Blast Prot armour glows evenly in its colour, the moving pattern on top. */
+   private static boolean steady(int kind, String want) {
+      return kind == 1 && !want.isEmpty() && com.astra.Effects.armorGlintBlastSteady;
+   }
+
+   /** The steady glow's colour: the colour picked for the style (studio) or the Armor Glint colour; rainbow / none falls back to the Armor Glint colour. */
+   private static int steadyColor(String want) {
+      String color = GlintColor.colorOf(want);
+      if (color != null && !"rainbow".equals(color) && GlintColor.isColor(color)) {
+         return GlintColor.rgb(color);
+      }
+      return com.astra.Effects.armorGlintBlastColor & 0xFFFFFF;
+   }
+
+   private static void load(Minecraft client, int kind, String setting) {
+      boolean steady = steady(kind, setting);
+      String key = steady ? setting + "|steady" + Integer.toHexString(steadyColor(setting)) : setting;
+      if (!key.equals(loaded[kind])) {
+         String want = setting;
+         loaded[kind] = key;
          ready[kind] = false;
+         if (kind == 1) {
+            steadyTint = 0;
+         }
          if (want.isEmpty()) {
             client.getTextureManager().release(ARMOR[kind]);
             client.getTextureManager().release(ITEM[kind]);
@@ -132,6 +152,18 @@ public final class BlastGlint {
                   // Worn armour shows the glint much fainter than items, icons a bit (and a colour on top of e.g. diamond washes out): brighter.
                   boost(armor, 1.8F);
                   boost(item, 1.4F);
+               }
+
+               if (steady) {
+                  floor(armor, steadyColor(want));
+                  // the menu preview draws plain additive (src), the world's glint blend adds src * src: a squared copy looks the same there
+                  NativeImage sq = copy(armor);
+                  square(sq);
+                  client.getTextureManager().register(PREVIEW_STEADY, armorBlur ? Compat.repeatTexture("steady glint preview", sq) : Compat.previewTexture("steady glint preview", sq));
+               }
+               if (kind == 1) {
+                  previewSteady = steady;
+                  steadyTint = steady ? tintOf(steadyColor(want)) : 0;
                }
 
                client.getTextureManager()
@@ -192,6 +224,83 @@ public final class BlastGlint {
       }
    }
 
+   /**
+    * Every pixel of the worn glint at least this colour (at STEADY strength): the glint is drawn additively over the
+    * armour (src * src), so this floor adds about half of the colour everywhere, all the time, wherever the moving
+    * pattern is. The armour itself is coloured toward the same colour (armorColor), trims keep theirs.
+    */
+   private static final float STEADY = 0.72F;
+
+   private static final Identifier PREVIEW_STEADY = Identifier.fromNamespaceAndPath("astrax", "textures/blast_glint_armor_steady_preview.png");
+   private static boolean previewSteady;
+
+   /**
+    * How far worn steady Blast Prot armour is coloured toward the glint colour (multiplied into the armour's own colour, so
+    * light armour like diamond or iron turns that colour instead of only getting brighter). 1 = the pure colour.
+    */
+   private static final float TINT = 0.9F;
+   /** The tinted armour a bit darker, so the glow added on top doesn't wash bright armour (iron, gold) out to one flat colour. */
+   private static final float TINT_BRIGHTNESS = 0.8F;
+   /** The steady glow's armour multiplier (RGB, 0 = off): applied to the armour's base layers, not to trims. */
+   private static int steadyTint;
+
+   private static int tintOf(int rgb) {
+      int r = Math.round((255.0F + ((rgb >> 16 & 0xFF) - 255.0F) * TINT) * TINT_BRIGHTNESS);
+      int g = Math.round((255.0F + ((rgb >> 8 & 0xFF) - 255.0F) * TINT) * TINT_BRIGHTNESS);
+      int b = Math.round((255.0F + ((rgb & 0xFF) - 255.0F) * TINT) * TINT_BRIGHTNESS);
+      return 0xFF000000 | r << 16 | g << 8 | b;
+   }
+
+   private static int multiply(int argb, int tint) {
+      int r = (argb >> 16 & 0xFF) * (tint >> 16 & 0xFF) / 255;
+      int g = (argb >> 8 & 0xFF) * (tint >> 8 & 0xFF) / 255;
+      int b = (argb & 0xFF) * (tint & 0xFF) / 255;
+      return argb & 0xFF000000 | r << 16 | g << 8 | b;
+   }
+
+   /**
+    * Worn armour: the colour a base layer of this piece is drawn with (Minecraft's own colour: white, or the leather dye).
+    * Steady Blast Prot pieces are coloured toward the Blast Prot colour; 0 (a layer that is skipped) stays 0.
+    */
+   public static int armorColor(int color, ItemStack stack) {
+      if (steadyTint == 0 || color == 0 || !ready[1]) {
+         return color;
+      }
+      return kind(stack) == 1 ? multiply(color, steadyTint) : color;
+   }
+
+   /** Previews: the colour a piece of this kind (1 Blast Prot, 2 Prot) is drawn with, -1 (white) unless the steady glow tints it. */
+   public static int previewArmorColor(int kind) {
+      return kind == 1 && ready[1] && previewSteady && steadyTint != 0 ? steadyTint : -1;
+   }
+
+   private static void square(NativeImage image) {
+      for (int y = 0; y < image.getHeight(); y++) {
+         for (int x = 0; x < image.getWidth(); x++) {
+            int p = image.getPixel(x, y);
+            int r = (p >> 16 & 0xFF) * (p >> 16 & 0xFF) / 255;
+            int g = (p >> 8 & 0xFF) * (p >> 8 & 0xFF) / 255;
+            int b = (p & 0xFF) * (p & 0xFF) / 255;
+            image.setPixel(x, y, p & 0xFF000000 | r << 16 | g << 8 | b);
+         }
+      }
+   }
+
+   private static void floor(NativeImage image, int rgb) {
+      int fr = Math.round((rgb >> 16 & 0xFF) * STEADY);
+      int fg = Math.round((rgb >> 8 & 0xFF) * STEADY);
+      int fb = Math.round((rgb & 0xFF) * STEADY);
+      for (int y = 0; y < image.getHeight(); y++) {
+         for (int x = 0; x < image.getWidth(); x++) {
+            int p = image.getPixel(x, y);
+            int r = Math.max(p >> 16 & 0xFF, fr);
+            int g = Math.max(p >> 8 & 0xFF, fg);
+            int b = Math.max(p & 0xFF, fb);
+            image.setPixel(x, y, 0xFF000000 | r << 16 | g << 8 | b);
+         }
+      }
+   }
+
    private static NativeImage copy(NativeImage src) {
       NativeImage out = new NativeImage(src.getWidth(), src.getHeight(), true);
       out.copyFrom(src);
@@ -233,6 +342,9 @@ public final class BlastGlint {
 
    /** Previews: the worn-armour glint texture a piece of this kind gets (1 Blast Prot, 2 Prot), Minecraft's glint when that kind is off. */
    public static Identifier previewArmorTexture(int kind) {
+      if (kind == 1 && ready[1] && previewSteady) {
+         return PREVIEW_STEADY;
+      }
       if (kind >= 1 && kind < KINDS && ready[kind]) {
          return ARMOR[kind];
       }

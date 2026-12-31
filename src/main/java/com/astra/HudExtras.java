@@ -129,6 +129,8 @@ public final class HudExtras {
          ScreenshotTool.render(ctx);
 
          MaceGuard.render(ctx);
+         StunSlamStreak.renderHud(ctx);
+         HudLayout.done(ctx);
          Waypoints.renderHud(ctx, tickDelta);
          WatchTogether.renderHud(ctx);
          if (!early) {
@@ -544,7 +546,7 @@ public final class HudExtras {
    private static final net.minecraft.resources.Identifier HOTBAR = net.minecraft.resources.Identifier.withDefaultNamespace("hud/hotbar");
 
    /**
-    * Armor HUD "Hotbar" (like uku's Armor HUD): your armour in a small vanilla hotbar strip left of the
+    * Armor HUD "Hotbar": your armour in a small vanilla hotbar strip left of the
     * hotbar, with the durability bars on the items and a blinking "!" over a piece that is almost broken.
     */
    private static void hotbarStyle(GuiGraphics ctx, Minecraft mc, Player p) {
@@ -575,14 +577,16 @@ public final class HudExtras {
          int y = at[1] + 3;
          ctx.renderItem(s, x, y);
          ctx.renderItemDecorations(mc.font, s, x, y);
-         if (s.isDamageableItem() && (s.getMaxDamage() - s.getDamageValue()) * 10 < s.getMaxDamage() && blink) {
+         if (Effects.armorHudText < 2) {
+            durText(ctx, mc, s, x + 8, y - 13, 0.75F, blink);
+         } else if (s.isDamageableItem() && (s.getMaxDamage() - s.getDamageValue()) * 10 < s.getMaxDamage() && blink) {
             ctx.drawString(mc.font, "!", x + 6, y - 12, 0xFFFF5555, true);
          }
       }
    }
 
    /**
-    * Armor HUD "Simple" (the layout of the Simple Armor HUD mod, own code): your four armour pieces as item icons with
+    * Armor HUD "Simple": your four armour pieces as item icons with
     * their durability bars in a row above the hunger bar, helmet first. Like there it moves up with the air bubbles and
     * while you ride, and down when there is no food bar (creative / spectator).
     */
@@ -621,8 +625,28 @@ public final class HudExtras {
             int x = at[0] + i * 15;
             ctx.renderItem(s, x, at[1]);
             ctx.renderItemDecorations(mc.font, s, x, at[1]);
+            if (Effects.armorHudText < 2) {
+               durText(ctx, mc, s, x + 8, at[1] - 7, 0.5F, Util.getMillis() / 400L % 2L == 0L);
+            }
          }
       }
+   }
+
+   /** Durability above an armour piece (Hotbar / Simple): percent or the number left, coloured, small, centred on cx. */
+   private static void durText(GuiGraphics ctx, Minecraft mc, ItemStack s, int cx, int y, float scale, boolean blink) {
+      if (!s.isDamageableItem()) {
+         return;
+      }
+
+      int left = s.getMaxDamage() - s.getDamageValue();
+      float f = left / (float)Math.max(1, s.getMaxDamage());
+      int col = f > 0.5F ? 0xFF55FF7A : f > 0.2F ? 0xFFFFE04A : (f < 0.1F && !blink ? 0xFFFFFFFF : 0xFFFF5555);
+      String text = Effects.armorHudText == 1 ? String.valueOf(left) : Math.round(f * 100.0F) + "%";
+      Gui.push(ctx);
+      Gui.translate(ctx, cx, y);
+      Gui.scale(ctx, scale, scale);
+      ctx.drawString(mc.font, text, -mc.font.width(text) / 2, 0, col, true);
+      Gui.pop(ctx);
    }
 
    /** Armor HUD "Bars": just durability bars (grey frame, black inside, filled in your colour), no icons. */

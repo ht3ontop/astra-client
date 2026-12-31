@@ -254,7 +254,10 @@ public final class InvSee {
 
       var font = Minecraft.getInstance().font;
       int rowH = 20;
-      var pos = (com.astra.mixin.MouseTweaksScreenAccessor)screen;
+      if (!((Object)screen instanceof com.astra.mixin.MouseTweaksScreenAccessor pos)) {
+         return;
+      }
+
       int room = pos.mousetweaks$getLeftPos() - 16;
       boolean names = Effects.invseeNames;
       int w = 92;

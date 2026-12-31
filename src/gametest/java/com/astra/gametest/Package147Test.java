@@ -18,20 +18,26 @@ final class Package147Test {
    }
 
    static void run(ClientGameTestContext context, TestSingleplayerContext sp) {
-      int[] hats = {9196, 9151, 9198, 9199};
-      int[] faces = {9750, 9751, 9752, 9753};
-      int[] backs = {9603, 9604, 9605};
+      // The 1.47 geo glasses (faces 9750-9753), back items 9603-9605 and hat 9151 were taken out of the catalog
+      // (they are in neither the built-in list nor the backend's any more): built-in hats, the Kintsugi Mask as the
+      // face and the built-in 3D back items instead; only hats and auras are geo models now.
+      int[] hats = {9196, 9203, 9198, 9199};
+      int[] faces = {9935, 0, 9935, 0};
+      int[] backs = {9913, 9914, 9933};
       int[] auras = {9240, 9241, 9242, 9243};
       context.runOnClient(client -> {
          check(Cosmetics.KINDS.contains("face") && Group.COSMETIC_FACE.cosmeticKind().equals("face"), "no face kind");
-         for (int[] list : new int[][]{hats, faces, backs, auras}) {
+         for (int id : backs) {
+            check(Cosmetics.byId(id) != null, "back cosmetic missing: " + id);
+         }
+         for (int[] list : new int[][]{hats, auras}) {
             for (int id : list) {
                Cosmetics.Cosmetic c = Cosmetics.byId(id);
                check(c != null && com.astra.geo.GeoCosmetics.has(c), "geo cosmetic missing: " + id);
             }
          }
 
-         check(Cosmetics.byId(9750).kind().equals("face"), "star shades not a face cosmetic");
+         check(Cosmetics.byId(9935).kind().equals("face"), "Kintsugi Mask not a face cosmetic");
          for (String k : new String[]{"cape", "wings", "aura", "trail", "hat", "back", "face", "mini", "pet"}) {
             Cosmetics.pick(k, 0);
          }

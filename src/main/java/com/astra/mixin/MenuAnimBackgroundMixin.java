@@ -15,6 +15,25 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(Screen.class)
 public class MenuAnimBackgroundMixin {
+   //#if MC >= 26.4
+   //$$ @WrapOperation(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractBackground(Lnet/minecraft/client/gui/GuiGraphics;)V"))
+   //$$ private void astra$stillBackground(Screen screen, GuiGraphics ctx, Operation<Void> original) {
+   //$$    if (screen instanceof com.astra.gui.AstraScreen) {
+   //$$       original.call(screen, ctx);
+   //$$    } else {
+   //$$       MenuAnim.flat(ctx, () -> original.call(screen, ctx));
+   //$$    }
+   //$$ }
+   //#elseif MC >= 26.1
+   //$$ @WrapOperation(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractBackground(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"))
+   //$$ private void astra$stillBackground(Screen screen, GuiGraphics ctx, int mx, int my, float delta, Operation<Void> original) {
+   //$$    if (screen instanceof com.astra.gui.AstraScreen) {
+   //$$       original.call(screen, ctx, mx, my, delta);
+   //$$    } else {
+   //$$       MenuAnim.flat(ctx, () -> original.call(screen, ctx, mx, my, delta));
+   //$$    }
+   //$$ }
+   //#else
    @WrapOperation(method = "renderWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;renderBackground(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"))
    private void astra$stillBackground(Screen screen, GuiGraphics ctx, int mx, int my, float delta, Operation<Void> original) {
       if (screen instanceof com.astra.gui.AstraScreen) {
@@ -23,4 +42,5 @@ public class MenuAnimBackgroundMixin {
          MenuAnim.flat(ctx, () -> original.call(screen, ctx, mx, my, delta));
       }
    }
+   //#endif
 }

@@ -55,7 +55,8 @@ public abstract class SmoothHotbarMixin {
 
       boolean around = pos < 0.0F || pos > 8.0F;
       if (around) {
-         ctx.enableScissor(bar, y - 2, bar + 184, y + h + 2);
+         // kept on the screen: the selection frame reaches past the bottom edge, and 26.x throws for a scissor outside the window
+         ctx.enableScissor(Math.max(0, bar), Math.max(0, y - 2), Math.min(ctx.guiWidth(), bar + 184), Math.min(ctx.guiHeight(), y + h + 2));
       }
 
       astra$at(ctx, pipeline, sprite, bar, pos, y, w, h, original);

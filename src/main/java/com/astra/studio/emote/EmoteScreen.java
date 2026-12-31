@@ -35,8 +35,6 @@ public class EmoteScreen extends ScaledScreen {
    private int cx;
    private int cy;
    private float unit;
-   private final List<EmoteScreen.Pill> pills = new ArrayList<>();
-   private EmoteScreen.Pill over;
    private int testPick = -1;
 
    public EmoteScreen() {
@@ -105,17 +103,10 @@ public class EmoteScreen extends ScaledScreen {
       int count = Math.min(8, this.mine.size() - page * 8);
       int before = this.picked;
       this.picked = -1;
-      this.over = null;
-
-      for (EmoteScreen.Pill p : this.pills) {
-         if (mx >= p.x1 && mx < p.x2 && my >= p.y1 && my < p.y2) {
-            this.over = p;
-         }
-      }
 
       double dx = mx - this.cx;
       double dy = my - this.cy;
-      if (this.moved && this.over == null && dx * dx + dy * dy > 2116.0F * this.unit * this.unit) {
+      if (this.moved && dx * dx + dy * dy > 2116.0F * this.unit * this.unit) {
          int i = Math.floorMod((int)Math.round((Math.atan2(dy, dx) + (Math.PI / 2)) / (Math.PI / 4)), 8);
          if (i < count) {
             this.picked = i;
@@ -195,74 +186,6 @@ public class EmoteScreen extends ScaledScreen {
          ctx.drawString(this.font, num, this.cx - this.font.width(num) / 2, this.cy + 11, -920842, true);
       }
 
-      this.renderPills(ctx, mx, my, in);
-   }
-
-   private void renderPills(GuiGraphics ctx, int mx, int my, float in) {
-      this.pills.clear();
-      int x = 10;
-      int h = 18;
-      int y = this.vh - 10;
-      if (DiscordLink.has(16)) {
-         boolean on = ModConfig.get().groupEmotes;
-         y -= h;
-         this.pill(ctx, x, y, h, Lang.t("Group: ", "Gruppe: ") + (on ? Lang.t("On", "An") : Lang.t("Off", "Aus")), on, mx, my, in, () -> {
-            ModConfig.get().groupEmotes = !on;
-            ModConfig.get().save();
-         });
-         if (on) {
-            y -= 11;
-            Theme.smallText(
-               ctx, this.font, Lang.t("Everyone near you can join in", "Alle in deiner Nähe können mitmachen"), x + 2, y, -6511697, 0.75F, true
-            );
-         }
-
-         y -= 8;
-      }
-
-      int n = 0;
-
-      for (Emotes.Host host : Emotes.hosts()) {
-         if (n++ == 4) {
-            break;
-         }
-
-         y -= h + 3;
-         boolean joined = host.id().equals(Emotes.joined());
-         this.pill(
-            ctx,
-            x,
-            y,
-            h,
-            joined ? "✔ " + host.name() + ": " + host.emote().title() : Lang.t("Join ", "Mitmachen bei ") + host.name() + ": " + host.emote().title(),
-            true,
-            mx,
-            my,
-            in,
-            () -> {
-               this.onClose();
-               if (!joined) {
-                  Emotes.join(host.id());
-               }
-            }
-         );
-      }
-   }
-
-   private void pill(GuiGraphics ctx, int x, int y, int h, String label, boolean bright, int mx, int my, float in, Runnable action) {
-      int room = Math.max(90, Math.round(this.cx - 212.0F * this.unit) - x);
-      int w = Math.min(room, this.font.width(label) + 14);
-      boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
-      Theme.round(
-         ctx,
-         x,
-         y,
-         x + w,
-         y + h,
-         Theme.withAlpha(bright ? Theme.lerpColor(Theme.ACCENT_A, Theme.ACCENT_B, hover ? 0.6F : 0.0F) : (hover ? Theme.CARD_HOVER : Theme.CARD), 0.95F * in)
-      );
-      ctx.drawString(this.font, Theme.ellipsize(this.font, label, w - 10), x + 7, y + 5, bright ? -1 : -920842, true);
-      this.pills.add(new EmoteScreen.Pill(x, y, x + w, y + h, action));
    }
 
    private void pick(int i) {
@@ -292,13 +215,7 @@ public class EmoteScreen extends ScaledScreen {
       } else if (click.button() != 0) {
          return super.mouseClickedScaled(click, doubled);
       } else {
-         if (this.over != null) {
-            if (ModConfig.get().sounds) {
-               Compat.playClick();
-            }
-
-            this.over.action.run();
-         } else if (this.picked >= 0) {
+         if (this.picked >= 0) {
             this.pick(this.picked);
          } else {
             double dx = click.x() - this.cx;
@@ -346,9 +263,7 @@ public class EmoteScreen extends ScaledScreen {
    public boolean keyReleased(KeyEvent input) {
       if (Emotes.key() != null && Emotes.key().matches(input) && !this.released) {
          this.released = true;
-         if (Util.getMillis() - this.opened > 280L && this.over != null) {
-            this.over.action.run();
-         } else if (Util.getMillis() - this.opened > 280L && this.picked >= 0) {
+         if (Util.getMillis() - this.opened > 280L && this.picked >= 0) {
             this.pick(this.picked);
          }
 
@@ -362,8 +277,5 @@ public class EmoteScreen extends ScaledScreen {
       if (this.minecraft != null) {
          this.minecraft.setScreen(null);
       }
-   }
-
-   private record Pill(int x1, int y1, int x2, int y2, Runnable action) {
    }
 }

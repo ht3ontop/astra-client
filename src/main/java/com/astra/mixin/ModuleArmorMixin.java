@@ -28,7 +28,7 @@ public class ModuleArmorMixin {
          return;
       }
 
-      java.util.UUID owner = com.astra.Emotes.STATE_OWNER.get(state);
+      java.util.UUID owner = com.astra.AstraRenderState.owner(state);
       if (owner == null) {
          return; // not a player (armour stands, zombies keep theirs)
       }

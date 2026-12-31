@@ -162,13 +162,17 @@ final class Package136Test {
          check(com.astra.PlayerRanks.mine() == com.astra.PlayerRanks.Rank.OWNER, "rank: " + com.astra.PlayerRanks.mine());
       });
       context.waitTicks(25);
-      context.runOnClient(client -> check((com.astra.MenuTheme.accent() & 0xFFFFFF) == 0xB228FF, "rank colour: " + Integer.toHexString(com.astra.MenuTheme.accent())));
+      // The Owner colour is the rank's own (PlayerRanks.Rank.OWNER, red since 2.2.x), not the old purple B228FF.
+      context.runOnClient(client -> check((com.astra.MenuTheme.accent() & 0xFFFFFF) == com.astra.PlayerRanks.Rank.OWNER.colour, "rank colour: " + Integer.toHexString(com.astra.MenuTheme.accent())));
 
       // --- Modules as a slim list with the module open on the right ----------------------------
       context.setScreen(() -> new AstraScreen(null));
       context.waitTicks(3);
       boolean drawer = context.computeOnClient(client -> ((AstraScreen)client.screen).goNavForTest("MODULES"));
-      check(drawer, "modules: no settings on the right");
+      // Glass / Graphite (the new menus, Lab) open a module as a full page by design, no drawer on the right; only
+      // the Classic menu still has it.
+      boolean lab = context.computeOnClient(client -> com.astra.gui.lab.Lab.on());
+      check(drawer || lab, "modules: no settings on the right");
       context.waitTicks(10);
       context.takeScreenshot("astra-136-modules-list-rank");
       // Apply keeps the menu open.

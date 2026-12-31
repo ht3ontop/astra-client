@@ -22,10 +22,18 @@ public abstract class GuiDrawGuardMixin {
    private void invalidateItemAtlas() {
    }
 
+   //#if MC >= 26.1
+   //$$ // 26.x: draw() takes no fog slice any more.
+   //$$ @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiRenderer;draw()V"))
+   //$$ private void astra$guardDraw(GuiRenderer self, Operation<Void> original) {
+   //$$    try {
+   //$$       original.call(self);
+   //#else
    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiRenderer;draw(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V"))
    private void astra$guardDraw(GuiRenderer self, GpuBufferSlice fog, Operation<Void> original) {
       try {
          original.call(self, fog);
+   //#endif
       } catch (IllegalStateException e) {
          if (e.getMessage() == null || !e.getMessage().contains("has been closed")) {
             throw e;

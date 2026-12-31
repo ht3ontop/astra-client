@@ -79,9 +79,23 @@ public final class MiniMods {
 
    /** Is the original mod installed (then Astra's module stays off)? Game test: -Dastra.testReplaced=id,id. */
    public static boolean installed(String modId) {
+      // mods can't come or go while the game runs: asked once per id (this is called per entity / item / frame);
+      // the game-test property is still read every time
+      Boolean loaded = LOADED.get(modId);
+      if (loaded == null) {
+         loaded = FabricLoader.getInstance().isModLoaded(modId);
+         LOADED.put(modId, loaded);
+      }
+
+      if (loaded) {
+         return true;
+      }
+
       String test = System.getProperty("astra.testReplaced", "");
-      return FabricLoader.getInstance().isModLoaded(modId) || (!test.isEmpty() && List.of(test.split(",")).contains(modId));
+      return !test.isEmpty() && List.of(test.split(",")).contains(modId);
    }
+
+   private static final Map<String, Boolean> LOADED = new java.util.concurrent.ConcurrentHashMap<>();
 
    /** The replaceable mods that are installed, as "Mod id → Astra module". */
    public static Map<String, String> found() {
@@ -360,7 +374,9 @@ public final class MiniMods {
          names.add(mc.player.getGameProfile().name());
       }
 
-      String head = plain.length() > 40 ? plain.substring(0, 40) : plain;
+      // An Owner / Admin's written rank stands before the name: look that much further.
+      int reach = plain.contains(Badges.STAFF_CHAT) ? 64 : 40;
+      String head = plain.length() > reach ? plain.substring(0, reach) : plain;
       String best = null;
       int at = Integer.MAX_VALUE;
       for (String n : names) {

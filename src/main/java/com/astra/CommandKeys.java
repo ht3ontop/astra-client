@@ -66,8 +66,8 @@ public final class CommandKeys {
    public static final List<Macro> MACROS = new ArrayList<>();
    /** Rate limit: at most this many macro runs within RATE_TICKS (like CommandKeys' default 4 / 20). */
    public static int rateCount = 4;
-   /** Show what a key just sent ("▶ /home") above the hotbar. Warnings (key taken, too fast) always show. */
-   public static boolean showSent = true;
+   /** Unused since the "▶ /home" line above the hotbar was removed; kept so old configs still load. */
+   public static boolean showSent = false;
    public static int rateTicks = 20;
    private static final List<Integer> RECENT = new ArrayList<>();
    private static final List<long[]> SCHEDULED = new ArrayList<>();
@@ -473,12 +473,8 @@ public final class CommandKeys {
    private static void send(String text) {
       String t = fill(text).trim();
       AutoText.send(t);
-      if (!showSent) {
-         AstraClient.LOGGER.info("Command Keys: sent {}", t);
-         return;
-      }
-
-      note(Minecraft.getInstance(), "\u25B6 " + (t.length() > 60 ? t.substring(0, 60) + "\u2026" : t));
+      // No "▶ /home" line above the hotbar any more (user wish): only the log keeps it.
+      AstraClient.LOGGER.info("Command Keys: sent {}", t);
    }
 
    /** Opens the chat with the text in it (Type), or asks for the %edit% part first (Edit): here just opens it. */

@@ -1,0 +1,611 @@
+Astra - credits for styles made from free-licensed resource packs
+
+Some Astra styles (Looks) contain textures from the resource packs below, used under their licenses.
+Changes: from each pack only the files of one item/block kind were taken and repacked as a single Astra style;
+the textures may also have been edited (for example recoloured). The original packs are on Modrinth (links below).
+Each of these style files also carries a CREDITS.txt with the same notice.
+
+==============================================================================
+
+! Lost Angel | PvP + CPvP
+  By:      Syntrix
+  Source:  https://modrinth.com/resourcepack/lost-angel
+  License: MIT
+  Astra styles: crystal/Lost Angel PvP + CPvP Crystal, mace/Lost Angel PvP + CPvP Mace, totem/Lost Angel PvP + CPvP Totem
+
+Adarsh's cpvp Essentials
+  By:      adarshxdz
+  Source:  https://modrinth.com/resourcepack/adarsh-cpvp-essentials
+  License: MIT
+  Astra styles: crystal/Adarsh's cpvp Essentials Crystal, totem/Adarsh's cpvp Essentials Totem
+
+Amazing Sky
+  By:      alexin1337
+  Source:  https://modrinth.com/resourcepack/amazing-sky
+  License: MIT
+  Astra styles: sky/Amazing Sky
+
+Better Sky
+  By:      PandaDEV
+  Source:  https://modrinth.com/resourcepack/bettersky
+  License: MIT
+  Astra styles: sky/Better Sky
+
+Black 'n White Texturepack
+  By:      FIRESTAR09_10
+  Source:  https://modrinth.com/resourcepack/black-n-white-texturepack
+  License: MIT
+  Astra styles: totem/Black 'n White Texturepack Totem
+
+Black Sky
+  By:      alexin1337
+  Source:  https://modrinth.com/resourcepack/black-sky
+  License: MIT
+  Astra styles: sky/Black Sky
+
+blue cpvp 16x
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/blue-cpvp-16x
+  License: Apache-2.0
+  Astra styles: mace/blue cpvp 16x Mace
+
+Blue CPVP Pack 16x
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/blue-cpvp-pack-16x
+  License: Apache-2.0
+  Astra styles: mace/Blue CPVP Pack 16x Mace, totem/Blue CPVP Pack 16x Totem
+
+Blue Style CPVP Pack 16x
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/blue-style-cpvp-pack-16x
+  License: Apache-2.0
+  Astra styles: totem/Blue Style CPVP Pack 16x Totem
+
+Constellations
+  By:      podwodnobrody
+  Source:  https://modrinth.com/resourcepack/constellations
+  License: CC-BY-4.0
+  Astra styles: sky/Constellations Sky
+
+Cosmic sky 2
+  By:      ME6UMIN
+  Source:  https://modrinth.com/resourcepack/cosmic-sky-2
+  License: MIT
+  Astra styles: sky/Cosmic sky 2
+
+cpvp blue upgrade
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/cpvp-blue-upgrade
+  License: Apache-2.0
+  Astra styles: crystal/cpvp blue upgrade Crystal, totem/cpvp blue upgrade Totem
+
+cpvp dark upgrade
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/cpvp-dark-upgrade
+  License: Apache-2.0
+  Astra styles: crystal/cpvp dark upgrade Crystal
+
+CPVP Essentials+
+  By:      Sh1de
+  Source:  https://modrinth.com/resourcepack/vanillaessentialsplus
+  License: MIT
+  Astra styles: crystal/CPVP Essentials Crystal, mace/CPVP Essentials Mace
+
+cpvp mint upgrade
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/cpvp-mint-upgrade
+  License: Apache-2.0
+  Astra styles: crystal/cpvp mint upgrade Crystal, totem/cpvp mint upgrade Totem
+
+cpvp pink upgrade
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/cpvp-pink-upgrade
+  License: Apache-2.0
+  Astra styles: crystal/cpvp pink upgrade Crystal, totem/cpvp pink upgrade Totem
+
+cpvp purple upgrade
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/cpvp-purple-upgrade
+  License: Apache-2.0
+  Astra styles: crystal/cpvp purple upgrade Crystal
+
+Crimson Nebula
+  By:      ME6UMIN
+  Source:  https://modrinth.com/resourcepack/crimson-nebula
+  License: MIT
+  Astra styles: sky/Crimson Nebula Sky
+
+Dark Gray Sky
+  By:      alexin1337
+  Source:  https://modrinth.com/resourcepack/dark-gray-sky
+  License: MIT
+  Astra styles: sky/Dark Gray Sky
+
+Dark PvP Pack
+  By:      Terese_i_kassan
+  Source:  https://modrinth.com/resourcepack/dark-pvp-texture-pack
+  License: MIT
+  Astra styles: mace/Dark PvP Pack Mace, totem/Dark PvP Pack Totem
+
+Dripped PvP
+  By:      CapTommy
+  Source:  https://modrinth.com/resourcepack/dripped-pvp
+  License: MIT
+  Astra styles: mace/Dripped PvP Mace
+
+Galaxy Black
+  By:      ME6UMIN
+  Source:  https://modrinth.com/resourcepack/galaxy-black
+  License: MIT
+  Astra styles: sky/Galaxy Black Sky
+
+galaxy gold
+  By:      ME6UMIN
+  Source:  https://modrinth.com/resourcepack/galaxy-gold
+  License: MIT
+  Astra styles: sky/galaxy gold Sky
+
+Galaxy sky
+  By:      ME6UMIN
+  Source:  https://modrinth.com/resourcepack/galaxy-sky
+  License: MIT
+  Astra styles: sky/Galaxy sky
+
+Green
+  By:      CapTommy
+  Source:  https://modrinth.com/resourcepack/green
+  License: MIT
+  Astra styles: crystal/Green Crystal
+
+green CPVP Pack 16x
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/green-cpvp-pack-16x
+  License: Apache-2.0
+  Astra styles: mace/green CPVP Pack 16x Mace, totem/green CPVP Pack 16x Totem
+
+Halloween cpvp
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/halloween-crystal-pvp
+  License: Apache-2.0
+  Astra styles: crystal/Halloween cpvp Crystal, mace/Halloween cpvp Mace
+
+Hendji PVP (Monolith) + Skybox
+  By:      Hendji
+  Source:  https://modrinth.com/resourcepack/hendji-pvp-monolith-skybox
+  License: MIT
+  Astra styles: sky/Hendji PVP (Monolith) + Skybox
+
+KingD3fault's [Fan Made]
+  By:      CapTommy
+  Source:  https://modrinth.com/resourcepack/kingd3faults
+  License: MIT
+  Astra styles: crystal/KingD3fault's Fan Made Crystal
+
+Kirby's Hammer - Mace
+  By:      MrKirbs
+  Source:  https://modrinth.com/resourcepack/kirbys-hammer-mace
+  License: Apache-2.0
+  Astra styles: mace/Kirby's Hammer Mace
+
+Light Gray Sky
+  By:      alexin1337
+  Source:  https://modrinth.com/resourcepack/light-gray-sky
+  License: MIT
+  Astra styles: sky/Light Gray Sky
+
+Midnight Black Sky
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/midnight-black-sky
+  License: Apache-2.0
+  Astra styles: sky/Midnight Black Sky
+
+Midnight Dark Sky
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/midnight-dark-sky
+  License: Apache-2.0
+  Astra styles: sky/Midnight Dark Sky
+
+Midnight Gotham Sky
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/midnight-gotham
+  License: Apache-2.0
+  Astra styles: sky/Midnight Gotham Sky
+
+Midnight Manhatten Sky
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/midnight-manhatten-sky
+  License: Apache-2.0
+  Astra styles: sky/Midnight Manhatten Sky
+
+Midnight Moon Sky
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/midnight-moon-sky
+  License: Apache-2.0
+  Astra styles: sky/Midnight Moon Sky
+
+pink CPVP Pack 16x
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/pink-cpvp-pack-16x
+  License: Apache-2.0
+  Astra styles: crystal/pink CPVP Pack 16x Crystal, mace/pink CPVP Pack 16x Mace, totem/pink CPVP Pack 16x Totem
+
+Pink Dreams
+  By:      CapTommy
+  Source:  https://modrinth.com/resourcepack/pink-dreams
+  License: MIT
+  Astra styles: crystal/Pink Dreams Crystal
+
+Pink Nebula
+  By:      ME6UMIN
+  Source:  https://modrinth.com/resourcepack/pink-nebula
+  License: MIT
+  Astra styles: sky/Pink Nebula Sky
+
+PP Custom Sky
+  By:      souralien
+  Source:  https://modrinth.com/resourcepack/pp-custom-sky
+  License: CC-BY-SA-4.0  (these styles stay under CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/)
+  Astra styles: sky/PP Custom Sky
+
+Purix
+  By:      ItsRealMahir
+  Source:  https://modrinth.com/resourcepack/purix
+  License: MIT
+  Astra styles: totem/Purix Totem
+
+Purple CPVP  16x
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/purple-cpvp-16x
+  License: Apache-2.0
+  Astra styles: crystal/Purple CPVP 16x Crystal, totem/Purple CPVP 16x Totem
+
+purple CPVP Pack 16x
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/purple-cpvp-pack-16x
+  License: Apache-2.0
+  Astra styles: mace/purple CPVP Pack 16x Mace
+
+Purple White cpvp Pack 16x
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/purple-white-cpvp-pack-16x
+  License: Apache-2.0
+  Astra styles: mace/Purple White cpvp Pack 16x Mace
+
+PvP Scroutopia
+  By:      Scroutop
+  Source:  https://modrinth.com/resourcepack/pvp
+  License: Apache-2.0
+  Astra styles: totem/PvP Scroutopia Totem
+
+red cpvp 16x
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/red-cpvp-16x
+  License: Apache-2.0
+  Astra styles: mace/red cpvp 16x Mace
+
+red CPVP Pack 16x
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/red-cpvp-pack-16x
+  License: Apache-2.0
+  Astra styles: mace/red CPVP Pack 16x Mace, totem/red CPVP Pack 16x Totem
+
+Reder Blader Crystal PvP
+  By:      alandoo1a
+  Source:  https://modrinth.com/resourcepack/reder-blader
+  License: MIT
+  Astra styles: mace/Reder Blader PvP Mace, totem/Reder Blader PvP Totem
+
+Sakura PVP Pack
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/sakura-pvp-pack
+  License: Apache-2.0
+  Astra styles: totem/Sakura PVP Pack Totem
+
+Sky v1
+  By:      zippiik
+  Source:  https://modrinth.com/resourcepack/sky-v1
+  License: MIT
+  Astra styles: sky/Sky v1
+
+Smoothness Tweaks cpvp
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/smoothness-tweaks
+  License: Apache-2.0
+  Astra styles: crystal/Smoothness Tweaks cpvp Crystal
+
+Smoothvanilla Black CPVP
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/black-smoothvanilla
+  License: Apache-2.0
+  Astra styles: totem/Smoothvanilla Black CPVP Totem
+
+Smoothvanilla Blue CPVP
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/blue-smoothvanilla
+  License: MIT
+  Astra styles: totem/Smoothvanilla Blue CPVP Totem
+
+Smoothvanilla Green CPVP
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/green-smoothvanilla
+  License: Apache-2.0
+  Astra styles: totem/Smoothvanilla Green CPVP Totem
+
+Smoothvanilla Light Purple CPVP
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/light-purple-smoothvanilla
+  License: Apache-2.0
+  Astra styles: totem/Smoothvanilla Light Purple CPVP Totem
+
+Smoothvanilla Pink CPVP
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/pink-smoothvanilla
+  License: Apache-2.0
+  Astra styles: totem/Smoothvanilla Pink CPVP Totem
+
+Smoothvanilla Purple CPVP
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/purple-smoothvanilla
+  License: Apache-2.0
+  Astra styles: totem/Smoothvanilla Purple CPVP Totem
+
+Smoothvanilla Red CPVP
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/red-smoothvanilla
+  License: Apache-2.0
+  Astra styles: totem/Smoothvanilla Red CPVP Totem
+
+Svinopack
+  By:      qCh1ll_
+  Source:  https://modrinth.com/resourcepack/svinopack
+  License: MIT
+  Astra styles: crystal/Svinopack Crystal
+
+Swench Pack
+  By:      Swench
+  Source:  https://modrinth.com/resourcepack/swench-pack
+  License: MIT
+  Astra styles: crystal/Swench Pack Crystal
+
+SwightV5
+  By:      flytomaru
+  Source:  https://modrinth.com/resourcepack/swightv5
+  License: MIT
+  Astra styles: crystal/SwightV5 Crystal
+
+Void-Crystal 16x
+  By:      An_0
+  Source:  https://modrinth.com/resourcepack/void-crystal
+  License: Apache-2.0
+  Astra styles: crystal/Void 16x Crystal
+
+White And Black CPVP Pack
+  By:      yxusuf05
+  Source:  https://modrinth.com/resourcepack/white-and-black-cpvp-pack
+  License: CC-BY-4.0
+  Astra styles: totem/White And Black CPVP Pack Totem
+
+White Sky
+  By:      alexin1337
+  Source:  https://modrinth.com/resourcepack/white-sky
+  License: MIT
+  Astra styles: sky/White Sky
+
+Yellow CPVP Pack 16x
+  By:      O3kar
+  Source:  https://modrinth.com/resourcepack/yellow-cpvp-pack-16x
+  License: Apache-2.0
+  Astra styles: mace/Yellow CPVP Pack 16x Mace, totem/Yellow CPVP Pack 16x Totem
+
+==============================================================================
+
+MIT License (for every pack above marked MIT; copyright by its maker named above)
+
+Copyright (c) the makers named above (adarshxdz, alandoo1a, alexin1337, CapTommy, danilo677_, FIRESTAR09_10, flytomaru, Hendji, ItsRealMahir, ME6UMIN, O3kar, PandaDEV, qCh1ll_, Sh1de, Swench, Syntrix, Terese_i_kassan, zippiik)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==============================================================================
+
+Creative Commons licenses
+
+CC BY 4.0 (Constellations, White And Black CPVP Pack): https://creativecommons.org/licenses/by/4.0/legalcode
+CC BY-SA 4.0 (PP Custom Sky): https://creativecommons.org/licenses/by-sa/4.0/legalcode
+The styles made from these packs are changed versions (see Changes above). No warranties are given.
+
+==============================================================================
+
+Apache License 2.0 (for every pack above marked Apache-2.0)
+
+Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS

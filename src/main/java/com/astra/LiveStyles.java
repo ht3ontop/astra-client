@@ -132,7 +132,17 @@ public final class LiveStyles {
             return inAtlas(rel.substring("minecraft/textures/".length(), rel.length() - ".mcmeta".length())) ? Part.ATLAS : null;
          }
 
+         // Font pictures are baked into the font's own glyph textures and grass/foliage colour maps are read once by
+         // their loaders: swapping the texture by name changes nothing there, only a reload does.
+         if (rel.startsWith("minecraft/textures/font/") || rel.startsWith("minecraft/textures/colormap/")) {
+            return Part.FULL;
+         }
+
          return rel.endsWith(".png") ? null : Part.FULL;
+      }
+
+      if (rel.endsWith("/sounds.json") && rel.indexOf('/') == rel.lastIndexOf('/')) {
+         return Part.SOUNDS; // <namespace>/sounds.json (Sound Packs "Off", your own sounds): only the sounds reload
       }
 
       String[] p = rel.split("/");
@@ -162,7 +172,7 @@ public final class LiveStyles {
       }
 
       Minecraft mc = Minecraft.getInstance();
-      if (mc.getOverlay() != null) {
+      if (mc.getOverlay() instanceof net.minecraft.client.gui.screens.LoadingOverlay) {
          lastRefusal = "a reload is already running";
          return false;
       }
@@ -245,9 +255,12 @@ public final class LiveStyles {
             Placed at = find(mc, tex);
             boolean animatedOk = at != null && at.sprite.contents().isAnimated() && sameLayout(at, img)
                && metaUnchanged(assets, rel + ".mcmeta", now);
-            boolean metaOk = at != null && !at.sprite.contents().isAnimated() && metaUnchanged(assets, rel + ".mcmeta", now);
+            // A still sprite only takes a picture of the same shape: a strip of frames (the vanilla .mcmeta below
+            // makes it animated) was squashed into one frame here before. That needs the atlas built again.
+            boolean metaOk = at != null && !at.sprite.contents().isAnimated() && sameShape(at, img) && metaUnchanged(assets, rel + ".mcmeta", now);
             if (at == null && atlasPicture
                || at != null && !animatedOk && (at.sprite.contents().isAnimated() || !metaOk && (now.containsKey(rel + ".mcmeta") || loaded.containsKey(rel + ".mcmeta")))
+               || at != null && !at.sprite.contents().isAnimated() && !sameShape(at, img)
                || at != null && tex.startsWith("item/") && outlineChanged(at, rel, tex, img)) {
                // New, animated, or a held item whose outline (its 3D edges) changed: the atlas has to be built.
                if (atlasWhy == null) {
@@ -368,7 +381,9 @@ public final class LiveStyles {
       net.minecraft.server.packs.resources.ReloadInstance r = net.minecraft.server.packs.resources.SimpleReloadInstance.create(
          rm, chosen, net.minecraft.util.Util.backgroundExecutor(), mc, java.util.concurrent.CompletableFuture.completedFuture(net.minecraft.util.Unit.INSTANCE), false
       );
+      PARTS_RUNNING.incrementAndGet();
       r.done().whenCompleteAsync((v, e) -> {
+         PARTS_RUNNING.decrementAndGet();
          if (e != null) {
             AstraClient.LOGGER.warn("Partial reload failed, reloading everything: {}", e.toString());
             QuietReload.begin();
@@ -391,6 +406,19 @@ public final class LiveStyles {
    /** For the game test: how many style changes reloaded only some parts. */
    public static volatile int partReloads;
 
+   /** Partial reloads started for style changes that are not done yet. */
+   private static final java.util.concurrent.atomic.AtomicInteger PARTS_RUNNING = new java.util.concurrent.atomic.AtomicInteger();
+
+   /**
+    * Whether some reload is reading the packs now: the loading screen (also the hidden one of a style change), a
+    * background reload, or a partial reload of a style change. Astra's pack is only rewritten when none runs.
+    */
+   public static boolean reloadRunning(Minecraft mc) {
+      // Only Minecraft's loading screen is a reload. Some mods put an overlay of their own up and leave it there: with
+      // "any overlay" here no Apply ever reached Astra's pack (2.3.6, F3+T didn't help either).
+      return mc.getOverlay() instanceof net.minecraft.client.gui.screens.LoadingOverlay || BackgroundReload.running() || PARTS_RUNNING.get() > 0;
+   }
+
    /** Paints a picture into an existing atlas sprite (creator icons); false when there is no such sprite yet. */
    public static boolean paintSprite(Identifier sprite, NativeImage img) {
       Minecraft mc = Minecraft.getInstance();
@@ -408,7 +436,11 @@ public final class LiveStyles {
       return false;
    }
 
-   /** A real reload is starting: replaced textures go back to loading from the packs. */
+   /**
+    * A real (full) reload ran (AstraClient's reload listener, after the textures): pictures swapped in live are not
+    * reloadable textures and would keep the old style forever, so they go back to loading from the packs; held-item
+    * sizes set live are in the new models now.
+    */
    public static void reloadStarting() {
       CreatorIcons.reloaded();
       LiveModels.clear();
@@ -533,6 +565,11 @@ public final class LiveStyles {
    }
 
    /** An animated picture with the same frame strip size: its frames can be swapped in place. */
+   private static boolean sameShape(Placed at, NativeImage img) {
+      int[] s = size(at);
+      return (long)img.getWidth() * s[1] == (long)img.getHeight() * s[0];
+   }
+
    private static boolean sameLayout(Placed at, NativeImage img) {
       NativeImage[] mips = at.sprite.contents().byMipLevel;
       return mips != null && mips.length > 0 && mips[0].getWidth() == img.getWidth() && mips[0].getHeight() == img.getHeight();
@@ -599,7 +636,32 @@ public final class LiveStyles {
             }
          }
 
+         // isDirty alone is lost: the next tick clears it and only sets it again when the frame number moves on.
+         // A slow or held frame (long frametime, the same frame listed again) kept the old style in the atlas
+         // until the next full reload. So the frame shown now goes into the atlas right here.
          st.isDirty = true;
+         int cur = st.animationInfo.frames.get(Math.floorMod(st.frame, st.animationInfo.frames.size())).index();
+         GpuTexture atlas = at.atlas.getTexture();
+         int ax = Math.round(at.sprite.getU0() * atlas.getWidth(0));
+         int ay = Math.round(at.sprite.getV0() * atlas.getHeight(0));
+         int cx = cur % cols * fw;
+         int cy = cur / cols * fh;
+         for (int l = 0; l < mips.length && l < atlas.getMipLevels(); l++) {
+            int lw = fw >> l;
+            int lh = fh >> l;
+            if (lw < 1 || lh < 1) {
+               break;
+            }
+
+            //#if MC >= 26.1
+            //$$ try (com.mojang.blaze3d.platform.NativeImage part = new com.mojang.blaze3d.platform.NativeImage(mips[l].format(), lw, lh, false)) {
+            //$$    mips[l].copyRect(part, cx >> l, cy >> l, 0, 0, lw, lh, false, false);
+            //$$    enc.writeToTexture(atlas, part, l, 0, ax >> l, ay >> l);
+            //$$ }
+            //#else
+            enc.writeToTexture(atlas, mips[l], l, 0, ax >> l, ay >> l, lw, lh, cx >> l, cy >> l);
+            //#endif
+         }
       }
    }
 

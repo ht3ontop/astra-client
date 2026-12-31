@@ -46,7 +46,6 @@ public final class Cosmetics {
    /** id -> cosmetic of the list above (byId runs several times per player per frame). */
    private static volatile Map<Integer, Cosmetics.Cosmetic> byId = Map.of();
    private static final Map<Integer, Identifier> CAPES = new HashMap<>();
-   public static final Map<Object, Float> HAT_SCALE = new WeakHashMap<>();
    private static volatile boolean rebuildWanted;
    private static final Map<UUID, Vec3> LAST_POS = new HashMap<>();
    private static long tick;
@@ -276,8 +275,7 @@ public final class Cosmetics {
       return (c.kind.equals("cape") || c.kind.equals("wings")) && !c.data.has("geo") && !c.data.has("model3d");
    }
 
-   /** Who wears which wings, filled while the player's render state is built (see HatMixin). */
-   public static final Map<Object, Cosmetics.Cosmetic> WINGS_WORN = new WeakHashMap<>();
+   // Who wears which wings: AstraRenderState.wings(state), filled while the player's render state is built (HatMixin).
 
    public static Identifier imageTexture(Cosmetics.Cosmetic c) {
       return capeTexture(c);
@@ -591,6 +589,11 @@ public final class Cosmetics {
          }
 
          MISSING.remove(c.id);
+         if (!PREDECODED.containsKey(c.id) && !PREFETCH_FAILED.remove(c.id)) {
+            // first sight: read and decode it off the render thread; it shows a frame or two later
+            prefetchOne(c, png);
+            return null;
+         }
 
          try {
             NativeImage pre = PREDECODED.remove(c.id);
@@ -626,6 +629,35 @@ public final class Cosmetics {
    /** Pictures read and decoded in the background (prefetch), waiting to become textures on the render thread. */
    private static final Map<Integer, NativeImage> PREDECODED = new ConcurrentHashMap<>();
    private static final java.util.Set<Integer> PREFETCHING = ConcurrentHashMap.newKeySet();
+   /** The background read failed: the render thread does it the old way once (and logs why). */
+   private static final java.util.Set<Integer> PREFETCH_FAILED = ConcurrentHashMap.newKeySet();
+
+   /** One picture read and decoded on a background thread (capeTexture on first sight). */
+   private static void prefetchOne(Cosmetics.Cosmetic c, Path png) {
+      if (!PREFETCHING.add(c.id)) {
+         return;
+      }
+
+      try {
+         net.minecraft.util.Util.backgroundExecutor().execute(() -> {
+            try {
+               NativeImage img = NativeImage.read(Files.readAllBytes(png));
+               if (c.kind.equals("cape")) {
+                  withElytra(img);
+               }
+               PREDECODED.put(c.id, img);
+               MISSING.remove(c.id);
+            } catch (Throwable e) {
+               PREFETCH_FAILED.add(c.id);
+            } finally {
+               PREFETCHING.remove(c.id);
+            }
+         });
+      } catch (RuntimeException e) {
+         PREFETCHING.remove(c.id);
+         PREFETCH_FAILED.add(c.id);
+      }
+   }
 
    /**
     * The cosmetic pictures of a whole list read from disk and decoded off the render thread, so the cards show
@@ -727,20 +759,19 @@ public final class Cosmetics {
          return capeTexture(c);
       }
 
-      try {
-         NativeImage img = NativeImage.read(Files.readAllBytes(png));
-         if (c.kind.equals("cape")) {
-            withElytra(img);
-         }
-         for (int y = 0; y < img.getHeight(); y++) {
-            for (int x = 0; x < img.getWidth(); x++) {
-               int px = Gui.px(img, x, y);
-               if (px >>> 24 != 0) {
-                  Gui.setPx(img, x, y, Extras.colorize(px, tint));
-               }
-            }
+      NativeImage img = TINT_READY.remove(key);
+      if (img == null) {
+         if (TINT_FAILED.remove(key)) {
+            TINTED.put(key, null);
+            return null;
          }
 
+         // read, decode and recolour in the background; it becomes a texture here on a later frame
+         tintInBackground(c, tint, key, png);
+         return null;
+      }
+
+      try {
          Identifier id = Identifier.fromNamespaceAndPath("astra", "cosmetics/tinted_" + c.id + "_" + Integer.toHexString(tint) + "_" + c.updated);
          var dyn = Gui.dynamicTexture("tinted " + c.name, img);
          Minecraft.getInstance().getTextureManager().register(id, dyn);
@@ -753,6 +784,45 @@ public final class Cosmetics {
       } catch (Exception e) {
          TINTED.put(key, null);
          return null;
+      }
+   }
+
+   /** Tinted pictures made in the background, waiting to become textures on the render thread. */
+   private static final Map<String, NativeImage> TINT_READY = new ConcurrentHashMap<>();
+   private static final java.util.Set<String> TINT_BUSY = ConcurrentHashMap.newKeySet();
+   private static final java.util.Set<String> TINT_FAILED = ConcurrentHashMap.newKeySet();
+
+   private static void tintInBackground(Cosmetics.Cosmetic c, int tint, String key, Path png) {
+      if (!TINT_BUSY.add(key)) {
+         return;
+      }
+
+      try {
+         net.minecraft.util.Util.backgroundExecutor().execute(() -> {
+            try {
+               NativeImage img = NativeImage.read(Files.readAllBytes(png));
+               if (c.kind.equals("cape")) {
+                  withElytra(img);
+               }
+               for (int y = 0; y < img.getHeight(); y++) {
+                  for (int x = 0; x < img.getWidth(); x++) {
+                     int px = Gui.px(img, x, y);
+                     if (px >>> 24 != 0) {
+                        Gui.setPx(img, x, y, Extras.colorize(px, tint));
+                     }
+                  }
+               }
+
+               TINT_READY.put(key, img);
+            } catch (Throwable e) {
+               TINT_FAILED.add(key);
+            } finally {
+               TINT_BUSY.remove(key);
+            }
+         });
+      } catch (RuntimeException e) {
+         TINT_BUSY.remove(key);
+         TINT_FAILED.add(key);
       }
    }
 

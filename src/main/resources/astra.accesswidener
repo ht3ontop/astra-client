@@ -12,5 +12,8 @@ accessible class net/minecraft/client/renderer/texture/SpriteContents$AnimatedTe
 accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimationState animationInfo Lnet/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture;
 accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimationState frameTexturesByIndex Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;
 accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimationState isDirty Z
+accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimationState frame I
+accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture frames Ljava/util/List;
+accessible class net/minecraft/client/renderer/texture/SpriteContents$FrameInfo
 accessible field net/minecraft/client/renderer/texture/TextureAtlas animatedTexturesStates Ljava/util/List;
 accessible field com/mojang/blaze3d/audio/Channel source I

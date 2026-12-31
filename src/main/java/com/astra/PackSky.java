@@ -353,9 +353,12 @@ public final class PackSky {
                }
 
                p.setProperty("source", "./" + name);
-               try (var out = Files.newBufferedWriter(dir.resolve("sky" + n++ + ".properties"), StandardCharsets.ISO_8859_1)) {
-                  p.store(out, "copied by Astra from " + sky.name());
-               }
+               // Without Properties' date line: the same sky gives the same file, so Apply doesn't see a changed sky every time.
+               java.io.StringWriter text = new java.io.StringWriter();
+               p.store(text, null);
+               StringBuilder kept = new StringBuilder();
+               text.toString().lines().filter(l -> !l.startsWith("#")).sorted().forEach(l -> kept.append(l).append('\n'));
+               Files.write(dir.resolve("sky" + n++ + ".properties"), kept.toString().getBytes(StandardCharsets.ISO_8859_1));
 
                written++;
             }

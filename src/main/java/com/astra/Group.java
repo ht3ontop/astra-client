@@ -217,6 +217,7 @@ public enum Group {
    MOD_ARMOR_HUD("Armor HUD", () -> Items.NETHERITE_CHESTPLATE),
    MOD_RECONNECT("Auto Reconnect", () -> Items.ENDER_PEARL),
    MOD_MACE_GUARD("Stun Slam Guard", () -> Items.MACE),
+   MOD_STUN_STREAK("Stun Slam Streak", () -> Items.MACE),
    MOD_WAYPOINTS("Waypoints", () -> Items.COMPASS),
    MOD_WATCH("Watch Together", () -> Items.ITEM_FRAME),
    // 2.0.74: Styles in their own pages, in the order of the Styles list
@@ -230,6 +231,7 @@ public enum Group {
    HUNGER("Hunger", () -> Items.COOKED_BEEF),
    TEXTURES("Textures", () -> Items.POTION),
    LEVERS("Lever", () -> Items.LEVER),
+   SOUND_PACKS("Sound Packs", () -> Items.JUKEBOX),
    MOD_CLEAN_PVP("Clean PvP", () -> Items.GLASS_PANE),
    MOD_KILLSTREAK("Killstreak Styles", () -> Items.NETHERITE_SWORD),
    MOD_CRIT_FX("Crit Effects", () -> Items.BLAZE_POWDER),
@@ -253,7 +255,7 @@ public enum Group {
 
    public boolean isPanel() {
       return this == CONFIGS || this == MY_PACKS || this == ITEMS || this == ANIMATIONS || this == BLOCKS || this.isEffects() || this.cosmeticKind() != null
-         || this == THEME || this == VIP || this == SPOTIFY || this == SOUNDS || this == PHOTO || this == FRIENDS || this == ACCOUNT || this == GROUPS || this == EMOTES || this == SKIN || this == DEBUG || this == CLIENT_KITS || this == ADDON || this == PACK_SKY || this == STYLE_COMBOS || this == MOD_EFFECT_COMBOS || this == CUSTOM_LOOK || this == FIGHT_PRESETS || this == CREATOR_CODE || this == MOD_AUTO_TEXT || this == MOD_COMMAND_KEYS || this == MOD_MUSIC || this == MOD_BROWSER || this == MOD_WAYPOINTS || this == MOD_WATCH || this == MOD_DROP_GUARD || this == MOD_HOLO || this == MOD_TRAILS || this == HITBOX_ENTITIES || this.studio();
+         || this == THEME || this == VIP || this == SPOTIFY || this == SOUNDS || this == PHOTO || this == FRIENDS || this == ACCOUNT || this == GROUPS || this == EMOTES || this == SKIN || this == DEBUG || this == CLIENT_KITS || this == ADDON || this == PACK_SKY || this == STYLE_COMBOS || this == MOD_EFFECT_COMBOS || this == CUSTOM_LOOK || this == FIGHT_PRESETS || this == CREATOR_CODE || this == MOD_AUTO_TEXT || this == MOD_COMMAND_KEYS || this == MOD_MUSIC || this == MOD_BROWSER || this == MOD_WAYPOINTS || this == MOD_WATCH || this == MOD_DROP_GUARD || this == MOD_HOLO || this == MOD_TRAILS || this == HITBOX_ENTITIES || this == SOUND_PACKS || this.studio();
    }
 
    /** The studio cosmetic slots of the Wardrobe (More Cosmetics). */

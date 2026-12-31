@@ -84,12 +84,6 @@ final class CommandKeysPanel extends PanelBase {
          bx += 94;
       }
 
-      this.button(ctx, bx, y, 120, 18, CommandKeys.showSent ? "Show sent: On" : "Show sent: Off", mx, my, CommandKeys.showSent, () -> {
-         CommandKeys.showSent = !CommandKeys.showSent;
-         CommandKeys.save();
-         this.screen.rebuild();
-      });
-      bx += 126;
       if (CommandKeys.oldConfigExists()) {
          this.button(ctx, bx, y, 170, 18, "Import CommandKeys config", mx, my, false, () -> {
             try {

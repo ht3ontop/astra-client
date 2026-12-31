@@ -17,15 +17,17 @@ final class Package148Test {
    }
 
    static void run(ClientGameTestContext context, TestSingleplayerContext sp) {
-      int[] hats = {9180, 9151, 9165, 9171, 9172, 9185, 9186, 9187, 9173, 9189, 9174, 9191, 9193, 9195, 9170, 9177};
-      int[] backs = {9600, 9601, 9602};
+      // The remade 1.48 hats (9151-9195, bandanas 9170-9179) and backs 9600-9602 were taken out of the catalog:
+      // every built-in geo hat and the built-in 3D back items instead.
+      int[] hats = {9196, 9198, 9199, 9200, 9203, 9204, 9205, 9206, 9207, 9208, 9209, 9210, 9211, 9219, 9220, 9221};
+      int[] backs = {9915, 9916, 9917};
       context.runOnClient(client -> {
          for (Cosmetics.Cosmetic c : Cosmetics.all()) {
             check(c.id() >= 9900 || !c.data().has("model3d"), "still an old drawn model: " + c.id());
          }
 
-         for (int id = 9170; id <= 9179; id++) {
-            check(com.astra.geo.GeoCosmetics.has(Cosmetics.byId(id)), "bandana not remade: " + id);
+         for (int id : hats) {
+            check(com.astra.geo.GeoCosmetics.has(Cosmetics.byId(id)), "hat not a geo model: " + id);
          }
 
          for (String k : new String[]{"cape", "wings", "aura", "trail", "hat", "back", "face", "mini", "pet"}) {

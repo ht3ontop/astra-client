@@ -37,7 +37,7 @@ public class AuraFeature extends RenderLayer<AvatarRenderState, PlayerModel> {
          return;
       }
 
-      UUID owner = Emotes.STATE_OWNER.get(state);
+      UUID owner = com.astra.AstraRenderState.owner(state);
       if (owner == null || state.isInvisible) {
          return;
       }

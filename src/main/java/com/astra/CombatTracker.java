@@ -197,7 +197,12 @@ public final class CombatTracker {
       if (mc.level != null) {
          Identifier id = Game.soundId(sound);
          boolean heavy = id.equals(Game.soundId(SoundEvents.MACE_SMASH_GROUND_HEAVY));
-         if (heavy || id.equals(Game.soundId(SoundEvents.MACE_SMASH_GROUND))) {
+         boolean ground = heavy || id.equals(Game.soundId(SoundEvents.MACE_SMASH_GROUND));
+         if (ground || id.equals(Game.soundId(SoundEvents.MACE_SMASH_AIR))) {
+            StunSlamStreak.onSmashSound(x, y, z);
+         }
+
+         if (ground && !StunSlamStreak.replacesMace()) {
             maceSmash(x, y, z, heavy);
          }
       }

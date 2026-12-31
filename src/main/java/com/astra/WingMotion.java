@@ -20,7 +20,7 @@ public final class WingMotion {
    public record Pose(float sweep, float lift, float bank, float elbow, float wrist, float tipLift, float twist, float flutter, float camber) {
    }
 
-   public static final Map<Object, Pose> POSE = new WeakHashMap<>();
+   // The pose per render state: AstraRenderState.wingPose(state) (filled in HatMixin).
 
    private WingMotion() {
    }

@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 
 /**
  * GUI Tweaks › GUI scales (after Precise GUI Scale by Zexn, MIT): the window reports the scale of
@@ -26,11 +26,10 @@ public abstract class InventoryScaleWindowMixin implements GuiScales.Fractional 
    @Shadow
    private int guiScaledHeight;
 
-   @Inject(method = "getGuiScale", at = @At("HEAD"), cancellable = true)
-   private void astra$scale(CallbackInfoReturnable<Integer> cir) {
-      if (GuiScales.active()) {
-         cir.setReturnValue(GuiScales.integerScaleFor(Minecraft.getInstance()));
-      }
+   // @ModifyReturnValue (these getters are asked many times per frame): no CallbackInfoReturnable per call.
+   @ModifyReturnValue(method = "getGuiScale", at = @At("RETURN"))
+   private int astra$scale(int scale) {
+      return GuiScales.active() ? GuiScales.integerScaleFor(Minecraft.getInstance()) : scale;
    }
 
    @Inject(method = "setGuiScale", at = @At("TAIL"))
@@ -43,18 +42,14 @@ public abstract class InventoryScaleWindowMixin implements GuiScales.Fractional 
       }
    }
 
-   @Inject(method = "getGuiScaledWidth", at = @At("HEAD"), cancellable = true)
-   private void astra$width(CallbackInfoReturnable<Integer> cir) {
-      if (GuiScales.active()) {
-         cir.setReturnValue(this.guiScaledWidth);
-      }
+   @ModifyReturnValue(method = "getGuiScaledWidth", at = @At("RETURN"))
+   private int astra$width(int width) {
+      return GuiScales.active() ? this.guiScaledWidth : width;
    }
 
-   @Inject(method = "getGuiScaledHeight", at = @At("HEAD"), cancellable = true)
-   private void astra$height(CallbackInfoReturnable<Integer> cir) {
-      if (GuiScales.active()) {
-         cir.setReturnValue(this.guiScaledHeight);
-      }
+   @ModifyReturnValue(method = "getGuiScaledHeight", at = @At("RETURN"))
+   private int astra$height(int height) {
+      return GuiScales.active() ? this.guiScaledHeight : height;
    }
 
    @Override

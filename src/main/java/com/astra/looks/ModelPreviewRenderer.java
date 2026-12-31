@@ -177,7 +177,8 @@ extends PictureInPictureRenderer<ModelPreviewState> {
     private void renderArmorGlint(ModelPreviewState state, PoseStack matrices) {
         this.poseFigure(state, matrices, OverlayTexture.NO_OVERLAY, 30.0f + (float)Math.sin(state.time() * 0.7f) * 28.0f, null);
         // netherite: a coloured glint shows clearly on it (on bright diamond red and blue wash out to white)
-        this.drawArmorSet(matrices, NETHERITE, NETHERITE_LEGS, RenderTypes::armorCutoutNoCull, -1, OverlayTexture.NO_OVERLAY);
+        // the steady Blast Prot glow colours the armour itself like in the world (-1 otherwise)
+        this.drawArmorSet(matrices, NETHERITE, NETHERITE_LEGS, RenderTypes::armorCutoutNoCull, com.astra.studio.glow.BlastGlint.previewArmorColor(state.tint()), OverlayTexture.NO_OVERLAY);
         Identifier tex = com.astra.studio.glow.BlastGlint.previewArmorTexture(state.tint());
         if (tex == null) {
             return;

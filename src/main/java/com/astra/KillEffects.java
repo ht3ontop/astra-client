@@ -153,6 +153,7 @@ public final class KillEffects {
                later(1900L, () -> sound(w, x, y + 20.0, z, SoundEvents.FIREWORK_ROCKET_BLAST, 0.8F, 1.0F));
             }
             case TORNADO -> sound(w, x, y, z, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 1.0F, 0.6F);
+            case SKY_BEAM, ORBITAL_BEAM, VOID_BEAM, ICE_BEAM, SNOW_CLOUD, STARDUST, FIRE_RING -> BeamKillFx.sound(k, w, x, y, z);
             case OBSIDIAN_CUT -> {
                // Freeze into glass, the gold cut rings, then the slabs open.
                long len = Math.round(Trails.fxLength * 1000.0);
@@ -293,6 +294,10 @@ public final class KillEffects {
          case DRONE, WINGS -> ParticleTypes.END_ROD;
          case VAMPIRE -> ParticleTypes.CRIMSON_SPORE;
          case SHOCKWAVE -> ParticleTypes.POOF;
+         case SNOW_CLOUD, ICE_BEAM -> ParticleTypes.SNOWFLAKE;
+         case FIRE_RING -> ParticleTypes.FLAME;
+         case VOID_BEAM -> ParticleTypes.PORTAL;
+         case STARDUST -> ParticleTypes.WAX_ON;
          default -> ParticleTypes.END_ROD;
       };
       ParticleOptions dust = Game.dust(colour & 0xFFFFFF, 1.2F);

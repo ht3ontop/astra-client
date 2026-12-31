@@ -137,7 +137,22 @@ final class PerfBench {
 
          // 4) the full scene again (does anything stay slow after the menus?)
          Map<String, Object> after = record(context, sp, 1500, "scene-full-after-menus");
-         out(String.format(Locale.ROOT, "SUMMARY plain %.0f fps | full %.0f fps (1%% %.0f) | after menus %.0f fps", plain.get("fps"), full.get("fps"), full.get("low1"), after.get("fps")));
+
+         // 5) crowd: 40 NoAI husks (no sun burning) and 6 armour stands behind the players, crit particles all the time
+         for (int i = 0; i < 40; i++) {
+            sp.getServer().runCommand(String.format(Locale.ROOT,
+               "execute as @p at @s run summon minecraft:husk ~%.1f ~ ~%.1f {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[180f,0f]}",
+               -7.0 + (i % 10) * 1.5, 11.0 + (i / 10) * 1.5));
+         }
+         for (int i = 0; i < 6; i++) {
+            sp.getServer().runCommand(String.format(Locale.ROOT,
+               "execute as @p at @s run summon minecraft:armor_stand ~%.1f ~ ~9 {ShowArms:1b,Rotation:[180f,0f],equipment:{chest:{id:\"minecraft:iron_chestplate\",count:1},head:{id:\"minecraft:golden_helmet\",count:1}}}",
+               -5.0 + i * 2.0));
+         }
+         context.waitTicks(100);
+         Map<String, Object> crowd = record(context, sp, 1500, "scene-crowd", "execute as @p at @s run particle minecraft:crit ~ ~1 ~8 4 1 4 0.4 40 force");
+         sp.getServer().runCommand("kill @e[type=!player]");
+         out(String.format(Locale.ROOT, "SUMMARY plain %.0f fps | full %.0f fps (1%% %.0f) | after menus %.0f fps | crowd %.0f fps (1%% %.0f)", plain.get("fps"), full.get("fps"), full.get("low1"), after.get("fps"), crowd.get("fps"), crowd.get("low1")));
          moving = false;
          wear(context, null);
       }
@@ -271,6 +286,11 @@ final class PerfBench {
 
    /** Records n frames (and the ticks in them). */
    private static Map<String, Object> record(ClientGameTestContext context, net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext sp, int n, String name) {
+      return record(context, sp, n, name, null);
+   }
+
+   /** Records n frames; extra (a server command) runs every loop, e.g. a particle burst. */
+   private static Map<String, Object> record(ClientGameTestContext context, net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext sp, int n, String name, String extra) {
       Thread render = context.computeOnClient(c -> Thread.currentThread());
       synchronized (TICKS) {
          TICKS.clear();
@@ -291,6 +311,9 @@ final class PerfBench {
          context.waitTicks(5);
          if (k++ % 8 == 0) {
             sp.getServer().runCommand("execute as @p at @s run particle minecraft:end_rod ~ ~1 ~6 3 1 3 0.02 25 force");
+         }
+         if (extra != null) {
+            sp.getServer().runCommand(extra);
          }
       }
 

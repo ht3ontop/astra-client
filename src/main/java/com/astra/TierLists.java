@@ -407,9 +407,9 @@ public final class TierLists {
    private static void keys() {
       net.minecraft.client.KeyMapping.Category cat = net.minecraft.client.KeyMapping.Category.register(Identifier.fromNamespaceAndPath("astra", "tiers"));
       taggerKey = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
-         new net.minecraft.client.KeyMapping("key.astra.tiertagger_mode", com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, -1, cat));
+         new net.minecraft.client.KeyMapping("key.astra.tiertagger_mode", com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, com.astra.compat.Keys.NONE, cat));
       tiersKey = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
-         new net.minecraft.client.KeyMapping("key.astra.tiers_mode", com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, -1, cat));
+         new net.minecraft.client.KeyMapping("key.astra.tiers_mode", com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, com.astra.compat.Keys.NONE, cat));
       com.astra.SafeTick.end(mc -> {
          while (com.astra.KeyCombo.consumeClick(taggerKey)) {
             if (taggerOn()) {

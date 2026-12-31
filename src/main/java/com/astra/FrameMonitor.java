@@ -168,17 +168,34 @@ public final class FrameMonitor {
    }
 
    /** The little panel (moveable in the HUD editor like the other elements). */
+   /** The panel's lines, built again only when a number in them changed (the stats change every 0.5 s). */
+   private static String[] shownLines;
+   private static int shownWidth;
+   private static Object[] shownFor;
+
    public static void render(GuiGraphics ctx, Minecraft mc) {
-      String[] lines = {
-         String.format("%.0f FPS  ·  1%% low %.0f", fps, low1),
-         String.format("worst %.0f ms  ·  stutters %d", worst, stutters),
-         String.format("GC %d  ·  crowd %d  ·  other %d", byGc, byCrowd, byOther),
-         lastCause.isEmpty() ? "no stutter yet" : "last: " + lastCause
-      };
-      int w = 0;
-      for (String l : lines) {
-         w = Math.max(w, mc.font.width(l));
+      String cause = lastCause;
+      Object[] key = shownFor;
+      if (shownLines == null || key == null || (Float)key[0] != fps || (Float)key[1] != low1 || (Float)key[2] != worst || (Integer)key[3] != stutters
+         || (Integer)key[4] != byGc || (Integer)key[5] != byCrowd || (Integer)key[6] != byOther || key[7] != cause || key[8] != mc.font) {
+         String[] built = {
+            String.format("%.0f FPS  ·  1%% low %.0f", fps, low1),
+            String.format("worst %.0f ms  ·  stutters %d", worst, stutters),
+            String.format("GC %d  ·  crowd %d  ·  other %d", byGc, byCrowd, byOther),
+            cause.isEmpty() ? "no stutter yet" : "last: " + cause
+         };
+         int bw = 0;
+         for (String l : built) {
+            bw = Math.max(bw, mc.font.width(l));
+         }
+
+         shownLines = built;
+         shownWidth = bw;
+         shownFor = new Object[]{fps, low1, worst, stutters, byGc, byCrowd, byOther, cause, mc.font};
       }
+
+      String[] lines = shownLines;
+      int w = shownWidth;
 
       w += 8;
       int h = lines.length * 10 + 6;

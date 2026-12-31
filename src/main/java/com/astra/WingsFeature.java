@@ -37,19 +37,19 @@ public class WingsFeature extends RenderLayer<AvatarRenderState, PlayerModel> {
          return;
       }
 
-      Cosmetics.Cosmetic wings = Cosmetics.WINGS_WORN.get(state);
+      Cosmetics.Cosmetic wings = com.astra.AstraRenderState.wings(state);
       if (wings == null) {
          return;
       }
 
-      java.util.UUID wingOwner = Emotes.STATE_OWNER.get(state);
+      java.util.UUID wingOwner = com.astra.AstraRenderState.owner(state);
       int wingTint = wingOwner == null ? -1 : Extras.tintOf(wingOwner, "wings");
       Identifier tex = wingTint >= 0 ? Cosmetics.tintedTexture(wings, wingTint) : Cosmetics.imageTexture(wings);
       if (tex == null) {
          return;
       }
 
-      WingMotion.Pose pose = WingMotion.POSE.get(state);
+      WingMotion.Pose pose = com.astra.AstraRenderState.wingPose(state);
       if (pose == null) {
          return;
       }

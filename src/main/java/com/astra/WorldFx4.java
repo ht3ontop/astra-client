@@ -49,8 +49,7 @@ final class WorldFx4 {
          case "mace_shatter" -> shatter(f, t, s, m, e, vc);
          case "mace_impact" -> impact(f, t, s, m, e, vc);
          case "mace_damage" -> damage(f, t, s, m, e, vc);
-         default -> {
-         }
+         default -> BeamKillFx.draw(f, t, s, m, e, vc);
       }
    }
 

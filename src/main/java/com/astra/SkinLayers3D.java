@@ -29,9 +29,12 @@ import net.minecraft.world.entity.player.PlayerModelType;
  * players close by; further away (and under armour) the normal flat layer stays.
  */
 public class SkinLayers3D extends RenderLayer<AvatarRenderState, PlayerModel> {
-   /** What the game wanted to show for each state (bits: hat, jacket, left/right sleeve, left/right trousers). */
-   private static final Map<AvatarRenderState, Integer> WANTED = new WeakHashMap<>();
-   private static final Map<String, Mesh[]> MESHES = new HashMap<>();
+   // What we take over per state (bits: hat, jacket, left/right sleeve, left/right trousers): AstraRenderState.astra$skinTake.
+   /** Meshes per skin texture, wide and slim arms apart (no key string built per call). */
+   private static final Map<Identifier, Mesh[]> MESHES = new HashMap<>();
+   private static final Map<Identifier, Mesh[]> MESHES_SLIM = new HashMap<>();
+   /** Skins that couldn't be read: not tried again every frame, only once the texture object changes or after 1 s. */
+   private static final Map<Identifier, Object[]> FAILED = new HashMap<>();
    private static final int HAT = 1;
    private static final int JACKET = 2;
    private static final int LEFT_SLEEVE = 4;
@@ -49,7 +52,7 @@ public class SkinLayers3D extends RenderLayer<AvatarRenderState, PlayerModel> {
          | (s.showLeftPants ? LEFT_PANTS : 0) | (s.showRightPants ? RIGHT_PANTS : 0);
       double range = Effects.skinLayersRange;
       if (!Effects.skinLayers3d || s.isInvisible || s.skin == null || s.distanceToCameraSq > range * range || mesh(s) == null) {
-         WANTED.remove(s);
+         ((AstraRenderState)s).astra$setSkinTake(0);
          return;
       }
 
@@ -66,7 +69,7 @@ public class SkinLayers3D extends RenderLayer<AvatarRenderState, PlayerModel> {
          take &= ~(LEFT_PANTS | RIGHT_PANTS);
       }
 
-      WANTED.put(s, take);
+      ((AstraRenderState)s).astra$setSkinTake(take);
       s.showHat &= (take & HAT) == 0;
       s.showJacket &= (take & JACKET) == 0;
       s.showLeftSleeve &= (take & LEFT_SLEEVE) == 0;
@@ -77,8 +80,8 @@ public class SkinLayers3D extends RenderLayer<AvatarRenderState, PlayerModel> {
 
    @Override
    public void submit(PoseStack matrices, SubmitNodeCollector queue, int light, AvatarRenderState s, float yaw, float pitch) {
-      Integer take = WANTED.get(s);
-      if (take == null || take == 0) {
+      int take = ((AstraRenderState)s).astra$skinTake();
+      if (take == 0) {
          return;
       }
 
@@ -132,40 +135,55 @@ public class SkinLayers3D extends RenderLayer<AvatarRenderState, PlayerModel> {
    static Mesh[] mesh(AvatarRenderState s) {
       Identifier tex = s.skin.body().texturePath();
       boolean slim = s.skin.model() == PlayerModelType.SLIM;
-      String key = tex + (slim ? "#slim" : "");
-      if (MESHES.containsKey(key)) {
-         return MESHES.get(key);
+      Map<Identifier, Mesh[]> cache = slim ? MESHES_SLIM : MESHES;
+      Mesh[] have = cache.get(tex);
+      if (have != null) {
+         return have;
       }
 
-      NativeImage img = pixels(tex);
-      if (img == null || img.getHeight() < 64) {
-         return null;
-      }
-
-      int aw = slim ? 3 : 4;
-      Mesh[] m = new Mesh[]{
-         build(img, 32, 0, 8, 8, 8, -4, -8, -4),
-         build(img, 16, 32, 8, 12, 4, -4, 0, -2),
-         build(img, 40, 32, aw, 12, 4, slim ? -2 : -3, -2, -2),
-         build(img, 48, 48, aw, 12, 4, -1, -2, -2),
-         build(img, 0, 32, 4, 12, 4, -2, 0, -2),
-         build(img, 0, 48, 4, 12, 4, -2, 0, -2)
-      };
-      MESHES.put(key, m);
-      return m;
-   }
-
-   private static NativeImage pixels(Identifier tex) {
       Minecraft mc = Minecraft.getInstance();
       AbstractTexture t = mc.getTextureManager().getTexture(tex);
-      if (t instanceof DynamicTexture d && d.getPixels() != null) {
-         return d.getPixels();
+      Object[] failed = FAILED.get(tex);
+      if (failed != null && failed[0] == t && System.currentTimeMillis() < (Long)failed[1]) {
+         return null;
       }
 
-      try (InputStream in = mc.getResourceManager().open(tex)) {
-         return NativeImage.read(in);
-      } catch (Exception ignored) {
-         return null;
+      boolean own = false;
+      NativeImage img = null;
+      if (t instanceof DynamicTexture d && d.getPixels() != null) {
+         img = d.getPixels();
+      } else {
+         try (InputStream in = mc.getResourceManager().open(tex)) {
+            img = NativeImage.read(in);
+            own = true;
+         } catch (Exception ignored) {
+            img = null;
+         }
+      }
+
+      try {
+         if (img == null || img.getHeight() < 64) {
+            FAILED.put(tex, new Object[]{t, System.currentTimeMillis() + 1000L});
+            return null;
+         }
+
+         FAILED.remove(tex);
+         int aw = slim ? 3 : 4;
+         Mesh[] m = new Mesh[]{
+            build(img, 32, 0, 8, 8, 8, -4, -8, -4),
+            build(img, 16, 32, 8, 12, 4, -4, 0, -2),
+            build(img, 40, 32, aw, 12, 4, slim ? -2 : -3, -2, -2),
+            build(img, 48, 48, aw, 12, 4, -1, -2, -2),
+            build(img, 0, 32, 4, 12, 4, -2, 0, -2),
+            build(img, 0, 48, 4, 12, 4, -2, 0, -2)
+         };
+         cache.put(tex, m);
+         return m;
+      } finally {
+         if (own && img != null) {
+            // read from the resources only to build the meshes: free its memory (it used to stay allocated)
+            img.close();
+         }
       }
    }
 
@@ -298,13 +316,17 @@ public class SkinLayers3D extends RenderLayer<AvatarRenderState, PlayerModel> {
    /** Settings changed (thickness): rebuild. */
    public static void clear() {
       MESHES.clear();
+      MESHES_SLIM.clear();
+      FAILED.clear();
    }
 
    public static int meshCountForTest() {
       int n = 0;
-      for (Mesh[] m : MESHES.values()) {
-         for (Mesh x : m) {
-            n += x.quads.size();
+      for (Map<Identifier, Mesh[]> cache : List.of(MESHES, MESHES_SLIM)) {
+         for (Mesh[] m : cache.values()) {
+            for (Mesh x : m) {
+               n += x.quads.size();
+            }
          }
       }
 

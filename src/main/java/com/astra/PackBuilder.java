@@ -58,7 +58,7 @@ public final class PackBuilder {
       int cobwebOpacity
    ) throws IOException {
       PackBuilder.Built b = build(selections, variants, toggles, shieldColor, disabledShieldColor, cobwebOpacity);
-      reloadIfChanged(b);
+      commitWhenIdle(b, new CompletableFuture<>());
       return b.written();
    }
 
@@ -83,10 +83,103 @@ public final class PackBuilder {
          } catch (IOException e) {
             throw new CompletionException(e);
          }
-      }, BUILDER).thenApplyAsync(b -> {
-         reloadIfChanged(b);
-         return b.written();
+      }, BUILDER).thenComposeAsync(b -> {
+         CompletableFuture<Integer> done = new CompletableFuture<>();
+         commitWhenIdle(b, done);
+         return done;
       }, client);
+   }
+
+   /** Since when the newest pack waits to go in (for a log line when something keeps it out). */
+   private static long waitSince;
+   private static boolean waitLogged;
+
+   /** The newest pack built: only that one is brought into the game (an older one waiting is dropped). */
+   private static volatile PackBuilder.Built newest;
+
+   /**
+    * Brings a built pack into the game (on the game thread). The pack is built in a folder of its own and copied
+    * into Astra's resource pack only while no reload reads that pack: building straight into it during a reload
+    * (Apply pressed twice, F3+T, a server pack...) let that reload load a half-written pack (pictures missing), and
+    * the next live change only looked at what differed from the pack it thought was loaded - the style never showed.
+    * While a reload runs this waits for it instead of starting a second one.
+    */
+   private static void commitWhenIdle(PackBuilder.Built b, CompletableFuture<Integer> done) {
+      Minecraft client = Minecraft.getInstance();
+      if (b != newest) {
+         // A newer Apply is on its way: it carries this change too.
+         done.complete(b.written());
+         return;
+      }
+
+      if (LiveStyles.reloadRunning(client) || !BUILD_LOCK.tryLock()) {
+         if (waitSince == 0L) {
+            waitSince = System.currentTimeMillis();
+         } else if (!waitLogged && System.currentTimeMillis() - waitSince > 20000L) {
+            waitLogged = true;
+            AstraClient.LOGGER.warn("Styles still waiting to go in after 20 s: overlay {}, background reload {}, lock held {}",
+               client.getOverlay() == null ? "none" : client.getOverlay().getClass().getName(), BackgroundReload.running(), BUILD_LOCK.isLocked());
+         }
+
+         CompletableFuture.runAsync(() -> {
+         }, CompletableFuture.delayedExecutor(50L, java.util.concurrent.TimeUnit.MILLISECONDS)).thenRunAsync(() -> commitWhenIdle(b, done), client);
+         return;
+      }
+
+      try {
+         if (b != newest) {
+            done.complete(b.written());
+            return;
+         }
+
+         waitSince = 0L;
+         waitLogged = false;
+         Path live = client.getResourcePackDirectory().resolve(FOLDER);
+         sync(b.root(), live, b.now());
+         reloadIfChanged(new PackBuilder.Built(b.written(), LiveStyles.changed(b.now()), b.now(), live.resolve("assets"), b.root()));
+         done.complete(b.written());
+      } catch (Throwable e) {
+         done.completeExceptionally(e);
+      } finally {
+         BUILD_LOCK.unlock();
+      }
+   }
+
+   /** What Astra's resource pack folder holds now (path under assets/ -> checksum); null = not read yet. */
+   private static java.util.Map<String, Long> inLiveFolder;
+
+   /** Makes Astra's resource pack folder the same as the built one, writing only the files that changed. */
+   private static void sync(Path built, Path live, java.util.Map<String, Long> now) throws IOException {
+      Path from = built.resolve("assets");
+      Path to = live.resolve("assets");
+      java.util.Map<String, Long> have = inLiveFolder != null && Files.isDirectory(to) ? inLiveFolder : LiveStyles.snapshot(to);
+      if (have == null) {
+         have = java.util.Map.of();
+      }
+
+      Files.createDirectories(live);
+      for (String top : new String[]{"pack.mcmeta", "pack.png"}) {
+         Path f = built.resolve(top);
+         if (Files.isRegularFile(f) && (!Files.isRegularFile(live.resolve(top)) || Files.mismatch(f, live.resolve(top)) != -1L)) {
+            com.astra.AtomicIo.writeSync(live.resolve(top), Files.readAllBytes(f));
+         }
+      }
+
+      for (var en : now.entrySet()) {
+         if (!en.getValue().equals(have.get(en.getKey())) || !Files.isRegularFile(to.resolve(en.getKey()))) {
+            Path dest = to.resolve(en.getKey());
+            Files.createDirectories(dest.getParent());
+            com.astra.AtomicIo.writeSync(dest, Files.readAllBytes(from.resolve(en.getKey())));
+         }
+      }
+
+      for (String rel : have.keySet()) {
+         if (!now.containsKey(rel)) {
+            Files.deleteIfExists(to.resolve(rel));
+         }
+      }
+
+      inLiveFolder = now;
    }
 
    private static void reloadIfChanged(PackBuilder.Built b) {
@@ -96,7 +189,20 @@ public final class PackBuilder {
       // Astra's pack is on: style changes go on live, wherever the player put it among their own
       // packs (moving it back to the top meant a full reload on every change).
       boolean selected = now.contains(PACK_ID);
-      if (!b.changed() && selected) {
+      Map<Category, String> missing = lastMissing;
+      lastNotice = missing.isEmpty() ? null : "Style not found: " + String.join(", ", missing.keySet().stream().map(c -> c.displayName).toList())
+         + (AstraStyles.syncing() ? " (still downloading from the Astra server - it goes on by itself once it is here)" : " (not downloaded - check your connection - or removed)");
+      String above = selected ? coveringPack(client, manager, now, b.now()) : null;
+      if (above != null) {
+         // A pack of the player's own lies above Astra's and has the same picture (a PvP pack's inventory...): the
+         // style only showed until the next reload / restart, and pressing Apply again changed nothing. Astra's pack
+         // goes back on top (below server packs) and everything reloads once.
+         AstraClient.LOGGER.info("Resource pack {} lies above Astra's and covers the styles: moving Astra's pack up", above);
+         LiveStyles.loadedNow(b.assets(), b.now());
+         LiveStyles.hideNextReload = true;
+         LiveStyles.hiddenReloads++;
+         enableAndReload(client);
+      } else if (!b.changed() && selected) {
          AstraClient.LOGGER.info("Pack unchanged, no reload needed");
       } else if (selected && LiveStyles.applyLive(b.assets(), b.now())) {
          // Swapped in place, or only the parts of the game that use the changed files reloaded.
@@ -106,6 +212,85 @@ public final class PackBuilder {
          LiveStyles.hideNextReload = true;
          LiveStyles.hiddenReloads++;
          enableAndReload(client);
+      }
+   }
+
+   /** What the player should know about the last Apply (a server pack covers it, a style wasn't found); null = nothing. */
+   public static volatile String lastNotice;
+   /** Picked styles the last build couldn't find (category -> style id): built again once they are here. */
+   private static volatile Map<Category, String> lastMissing = Map.of();
+
+   /**
+    * A movable pack above Astra's that has one of the pictures Astra's pack puts in (its id), or null. A server
+    * pack doing that can't be moved (unless "Styles over Server Packs" is on): that only sets lastNotice.
+    */
+   private static String coveringPack(Minecraft client, PackRepository manager, List<String> ids, Map<String, Long> files) {
+      int me = ids.indexOf(PACK_ID);
+      java.util.Set<String> movable = new java.util.HashSet<>();
+      java.util.Set<String> server = new java.util.HashSet<>();
+      for (int i = me + 1; i < ids.size(); i++) {
+         net.minecraft.server.packs.repository.Pack p = manager.getPack(ids.get(i));
+         if (p == null) {
+            continue;
+         }
+
+         if (p.getPackSource() == net.minecraft.server.packs.repository.PackSource.SERVER || ids.get(i).startsWith("server")) {
+            server.add(ids.get(i));
+         } else if (!p.isFixedPosition()) {
+            movable.add(ids.get(i));
+         }
+      }
+
+      if (movable.isEmpty() && server.isEmpty() || files == null) {
+         return null;
+      }
+
+      boolean serverCovers = false;
+      var rm = client.getResourceManager();
+      for (String rel : files.keySet()) {
+         if (!rel.startsWith("minecraft/textures/") || !rel.endsWith(".png")) {
+            continue;
+         }
+
+         List<net.minecraft.server.packs.resources.Resource> stack = rm.getResourceStack(
+            net.minecraft.resources.Identifier.withDefaultNamespace(rel.substring("minecraft/".length()))
+         );
+         if (stack.isEmpty()) {
+            continue;
+         }
+
+         String top = stack.get(stack.size() - 1).sourcePackId();
+         if (movable.contains(top)) {
+            return top;
+         }
+
+         serverCovers |= server.contains(top);
+      }
+
+      if (serverCovers && !com.astra.styles.StyleFx.stylesOverServer) {
+         lastNotice = "This server's resource pack covers some of your styles - turn on \"Styles over Server Packs\" to see them";
+      }
+
+      return null;
+   }
+
+   /** After new styles came from the server: the pack is built again if a picked style was missing and is here now. */
+   public static void retryMissing(Map<Category, List<Variant>> variants) {
+      Map<Category, String> missing = lastMissing;
+      if (missing.isEmpty() || VariantRegistry.pending(variants)) {
+         return;
+      }
+
+      boolean found = false;
+      for (var en : missing.entrySet()) {
+         found |= en.getValue().equals(AstraConfig.get(en.getKey())) && VariantRegistry.find(variants.get(en.getKey()), en.getValue()) != null;
+      }
+
+      if (found) {
+         AstraClient.LOGGER.info("A picked style that was missing is here now: building the pack again");
+         Minecraft.getInstance().execute(() -> applyAsync(
+            AstraConfig.all(), variants, AstraConfig.toggles(), AstraConfig.shieldColor(), AstraConfig.disabledShieldColor(), AstraConfig.cobwebOpacity()
+         ));
       }
    }
 
@@ -128,7 +313,33 @@ public final class PackBuilder {
       return crc.getValue();
    }
 
-   private static synchronized PackBuilder.Built build(
+   /** Building and copying into Astra's pack never overlap (the game thread only tries, it never waits). */
+   private static final java.util.concurrent.locks.ReentrantLock BUILD_LOCK = new java.util.concurrent.locks.ReentrantLock();
+
+   /** Where the pack is built before it is copied into Astra's resource pack. */
+   private static Path buildFolder() {
+      return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("astra").resolve("pack_build");
+   }
+
+   private static PackBuilder.Built build(
+      Map<Category, String> selections,
+      Map<Category, List<Variant>> variants,
+      Map<Toggle, Boolean> toggles,
+      int shieldColor,
+      int disabledShieldColor,
+      int cobwebOpacity
+   ) throws IOException {
+      BUILD_LOCK.lock();
+      try {
+         PackBuilder.Built b = buildLocked(selections, variants, toggles, shieldColor, disabledShieldColor, cobwebOpacity);
+         newest = b;
+         return b;
+      } finally {
+         BUILD_LOCK.unlock();
+      }
+   }
+
+   private static PackBuilder.Built buildLocked(
       Map<Category, String> selections,
       Map<Category, List<Variant>> variants,
       Map<Toggle, Boolean> toggles,
@@ -142,8 +353,9 @@ public final class PackBuilder {
       }
 
       Minecraft client = Minecraft.getInstance();
-      Path root = client.getResourcePackDirectory().resolve("astra");
-      LiveStyles.rememberIfFirst(root.resolve("assets"));
+      // What the game loaded at start is in Astra's resource pack; the new pack is built next to it.
+      LiveStyles.rememberIfFirst(client.getResourcePackDirectory().resolve(FOLDER).resolve("assets"));
+      Path root = buildFolder();
 
       BlockDrawings.ensureMigrated();
       deleteRecursively(root.resolve("assets"));
@@ -151,16 +363,22 @@ public final class PackBuilder {
       writeMcmeta(root);
       writeIcon(root);
       CustomSounds.writeInto(root);
+      SoundPacks.writeInto(root);
       OldPotions.writeInto(root);
       Path textures = root.resolve("assets/minecraft/textures");
       int written = 0;
       Map<String, List<PackBuilder.RegionJob>> regionJobs = new LinkedHashMap<>();
+      Map<Category, String> missing = new EnumMap<>(Category.class);
       boolean legacy = toggles.getOrDefault(Toggle.LEGACY_GLINT, false) && (Variant.legacyGlintAvailable() || LegacyGlint.await(8000L) != null);
       Variant.legacyGlint = legacy;
 
       for (Category c : Category.values()) {
          String id = selections.getOrDefault(c, "vanilla");
          Variant v = VariantRegistry.find(variants.get(c), id);
+         if (v == null && !"vanilla".equals(id)) {
+            missing.put(c, id);
+         }
+
          boolean legacyVanilla = legacy && c == Category.GLINT && (v == null || v.isVanilla());
          if (legacyVanilla) {
             v = new Variant.Vanilla();
@@ -374,7 +592,15 @@ public final class PackBuilder {
       Paths.relocate(textures);
       ConfigSync.push();
       java.util.Map<String, Long> now = LiveStyles.snapshot(root.resolve("assets"));
-      return new PackBuilder.Built(written, LiveStyles.changed(now), now, root.resolve("assets"));
+      lastMissing = missing;
+      if (!missing.isEmpty()) {
+         AstraClient.LOGGER.warn("Picked styles not found (not downloaded yet or removed): {}", missing);
+         // A fresh install / new PC: the Astra server's styles may not be here yet. Fetch them; the pack is built
+         // again once they are (retryMissing).
+         AstraStyles.refresh(false);
+      }
+
+      return new PackBuilder.Built(written, LiveStyles.changed(now), now, root.resolve("assets"), root);
    }
 
    private static int writeDrawnTextures(Path root, Path textures, ItemTextures.Entry item, Path main, int frameTime, Function<String, Path> faceFile) throws IOException {
@@ -1087,7 +1313,8 @@ public final class PackBuilder {
       }
    }
 
-   public record Built(int written, boolean changed, java.util.Map<String, Long> now, Path assets) {
+   /** assets = Astra's resource pack's assets folder once copied there (the build folder's before), root = the build folder. */
+   public record Built(int written, boolean changed, java.util.Map<String, Long> now, Path assets, Path root) {
    }
 
    private record RegionJob(Variant variant, Category.Target target) {

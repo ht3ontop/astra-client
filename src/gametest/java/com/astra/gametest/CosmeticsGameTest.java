@@ -51,6 +51,12 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
 
    @Override
    public void runTest(ClientGameTestContext context) {
+      // The test drives every screen itself, standing in for you: ScreenGuard (chat / inventory don't close without a
+      // key or click from you) would otherwise keep them open after context.setScreen(() -> null) and hide later
+      // screenshots. Only the screenguard mode checks the guard itself.
+      if (!"screenguard".equals(only())) {
+         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.START_CLIENT_TICK.register(client -> com.astra.ScreenGuard.input());
+      }
       // ASTRA_ONLY=bench: repeatable performance benchmark (PerfBench): frame times, allocations, tick time, Astra's share, menus.
       if ("profshot".equals(only())) {
          PerfBench.profilesShots(context);
@@ -58,9 +64,129 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          return;
       }
 
+      // ASTRA_ONLY=macefx2 (or azbmace): real mace smashes with the second set of mace effects (MaceArtTest).
+      if ("macefx2".equals(only()) || "azbmace".equals(only())) {
+         MaceArtTest.run(context);
+         context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+         return;
+      }
+
+      // ASTRA_ONLY=borderless: Fullscreen Mode Borderless / Exclusive, window checks and FPS in both (BorderlessTest).
+      if ("borderless".equals(only())) {
+         context.runOnClient(client -> com.astra.Effects.lagSpikeGuard = false);
+         BorderlessTest.run(context);
+         context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+         return;
+      }
+
+      // ASTRA_ONLY=killfx25: the seven 2.5 kill effects, played on a killed armor stand (KillFx25Test).
+      if ("killfx25".equals(only())) {
+         context.runOnClient(client -> com.astra.Effects.lagSpikeGuard = false);
+         KillFx25Test.run(context);
+         context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+         return;
+      }
+
+      // ASTRA_ONLY=styleedge: inventory style Apply with a pack above Astra's, Astra's pack off, a missing style (StyleEdgeTest).
+      if ("styleedge".equals(only())) {
+         context.runOnClient(client -> com.astra.Effects.lagSpikeGuard = false);
+         StyleEdgeTest.run(context);
+         context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+         return;
+      }
+
+      // ASTRA_ONLY=stylestuck: Apply of inventory styles while another mod's overlay stays up (StyleStuckOverlayTest).
+      if ("stylestuck".equals(only())) {
+         context.runOnClient(client -> com.astra.Effects.lagSpikeGuard = false);
+         StyleStuckOverlayTest.run(context);
+         context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+         return;
+      }
+
+      // ASTRA_ONLY=styleapplyall: every Looks style applied and checked on the GPU (StyleApplyAllTest).
+      if ("styleapplyall".equals(only())) {
+         context.runOnClient(client -> com.astra.Effects.lagSpikeGuard = false);
+         StyleApplyAllTest.run(context);
+         context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+         return;
+      }
+
+      // ASTRA_ONLY=updsig: the auto-updater's release signature check (UpdateSigTest), signed / tampered / missing sig.
+      if ("updsig".equals(only())) {
+         java.util.List<String> fails;
+         try {
+            fails = UpdateSigTest.run(null);
+         } catch (Exception e) {
+            throw new AssertionError("updsig: " + e, e);
+         }
+
+         if (!fails.isEmpty()) {
+            throw new AssertionError("updsig failed: " + fails);
+         }
+
+         System.out.println("[astra-test] updsig ALL PASSED");
+         return;
+      }
+
       // ASTRA_ONLY=wishes: watermark switch, module hold keys, Style Combos first, Design colours (ClientWishesTest).
+      // ASTRA_ONLY=armortext: Armor HUD Hotbar and Simple styles with durability in percent and as a number.
+      if ("armortext".equals(only())) {
+         try (var sp = context.worldBuilder().create()) {
+            context.waitTicks(20);
+            sp.getServer().runCommand("gamemode survival @a");
+            context.waitTicks(10);
+            context.runOnClient(client -> {
+               net.minecraft.world.item.Item[] it = {net.minecraft.world.item.Items.DIAMOND_HELMET, net.minecraft.world.item.Items.DIAMOND_CHESTPLATE, net.minecraft.world.item.Items.NETHERITE_LEGGINGS, net.minecraft.world.item.Items.IRON_BOOTS};
+               net.minecraft.world.entity.EquipmentSlot[] sl = {net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+               float[] dmg = {0.0F, 0.35F, 0.7F, 0.93F};
+               for (int i = 0; i < 4; i++) {
+                  var st = new net.minecraft.world.item.ItemStack(it[i]);
+                  st.setDamageValue(Math.round(st.getMaxDamage() * dmg[i]));
+                  client.player.setItemSlot(sl[i], st);
+               }
+               client.player.setXRot(-20.0F);
+               Effects.armorHud = true;
+            });
+            String[][] cases = {{"4", "0", "hotbar-percent"}, {"4", "1", "hotbar-number"}, {"5", "0", "simple-percent"}, {"5", "1", "simple-number"}, {"4", "2", "hotbar-bar"}};
+            for (String[] c : cases) {
+               context.runOnClient(client -> {
+                  Effects.armorHudMode = Integer.parseInt(c[0]);
+                  Effects.armorHudText = Integer.parseInt(c[1]);
+               });
+               context.waitTicks(6);
+               context.takeScreenshot("armortext-" + c[2]);
+            }
+            context.runOnClient(client -> {
+               Effects.armorHud = false;
+               Effects.armorHudMode = 0;
+               Effects.armorHudText = 2;
+            });
+         }
+         return;
+      }
+
+      // ASTRA_ONLY=pinset: Settings with "Check for update" and "Check for rank" pinned at the very top.
+      if ("pinset".equals(only())) {
+         try (var sp = context.worldBuilder().create()) {
+            context.waitTicks(20);
+            context.setScreen(() -> new AstraScreen(null));
+            context.waitForScreen(AstraScreen.class);
+            context.runOnClient(client -> ((AstraScreen)client.screen).showNavForTest("SETTINGS", null));
+            context.waitTicks(10);
+            context.takeScreenshot("pinset-settings");
+         }
+         return;
+      }
+
       if ("wishes".equals(only())) {
          ClientWishesTest.run(context);
+         context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
+         return;
+      }
+
+      // ASTRA_ONLY=combotweaks: GUI Tweaks saved in and put back by style combos (ComboGuiTweaksTest).
+      if ("combotweaks".equals(only())) {
+         ComboGuiTweaksTest.run(context);
          context.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
          return;
       }
@@ -161,10 +287,24 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          return;
       }
 
+      if ("blastglint".equals(only())) {
+         // ASTRA_ONLY=blastglint: Steady Blast Protection glow off / on, on armour stands, the player and in the preview.
+         context.waitFor(client -> client.getOverlay() == null);
+         BlastGlintTest.run(context);
+         return;
+      }
+
       if ("armorprev".equals(only())) {
          // ASTRA_ONLY=armorprev: Armor Glint module preview, studio glint settings, Looks armour and glint cards.
          context.waitFor(client -> client.getOverlay() == null);
          ArmorPreviewTest.run(context);
+         return;
+      }
+
+      if ("azbsounds".equals(only())) {
+         // ASTRA_ONLY=azbsounds: Looks > Sound Packs - Astra's own sound, your own pack and Off go into the game (AzbSoundsTest).
+         context.waitFor(client -> client.getOverlay() == null);
+         AzbSoundsTest.run(context);
          return;
       }
 
@@ -179,6 +319,13 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          // ASTRA_ONLY=announce: an admin announcement and a private Astra message arriving in chat, once per id (AnnounceTest).
          context.waitFor(client -> client.getOverlay() == null);
          AnnounceTest.run(context);
+         return;
+      }
+
+      if ("staffrank".equals(only())) {
+         // ASTRA_ONLY=staffrank: Owner / Admin next to the nametag and in chat, group emotes gone (StaffRankTest).
+         context.waitFor(client -> client.getOverlay() == null);
+         StaffRankTest.run(context);
          return;
       }
 
@@ -391,9 +538,22 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          return;
       }
 
+      // ASTRA_ONLY=stunslam: Stun Slam Streak: real slams on a blocking player, then every level frozen at several moments (StunSlamTest).
+      if ("stunslam".equals(only())) {
+         StunSlamTest.run(context);
+         return;
+      }
+
       // ASTRA_ONLY=edlefx: Obsidian Cut, Moonfall and Silver Moment frozen at several moments (EdleFxTest).
       if ("edlefx".equals(only())) {
          EdleFxTest.run(context);
+         return;
+      }
+
+      // ASTRA_ONLY=critrise: real crits on a husk with each new rise crit style (CritStylesTest).
+      if ("critrise".equals(only())) {
+         context.runOnClient(client -> com.astra.Effects.lagSpikeGuard = false);
+         CritStylesTest.run(context);
          return;
       }
 
@@ -407,6 +567,7 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          PrestigeTest.run(context);
          return;
       }
+
 
       // ASTRA_ONLY=styles3d: the imported head / back / aura models on your own player, third person from the front.
       if ("styles3d".equals(only())) {
@@ -6040,7 +6201,11 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
             }
          });
          context.takeScreenshot("astra-inventory-scale-1.5");
-         context.runOnClient(client -> client.setScreen(null));
+         // ScreenGuard blocks an inventory close with no key / click from you: count this close as yours.
+         context.runOnClient(client -> {
+            com.astra.ScreenGuard.input();
+            client.setScreen(null);
+         });
          context.waitTicks(5);
          context.runOnClient(client -> {
             System.out.println("[astra-test] inventory scale closed: window=" + client.getWindow().getGuiScale());
@@ -6192,13 +6357,23 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          context.waitTicks(20);
          context.takeScreenshot("astra-mini-float");
          // Mini figure riding the arm while walking forward.
+         double[] walkFrom = new double[3];
          context.runOnClient(client -> {
+            walkFrom[0] = client.player.getX();
+            walkFrom[1] = client.player.getY();
+            walkFrom[2] = client.player.getZ();
             Cosmetics.pick("mini", 9651);
             client.options.keyUp.setDown(true);
          });
          context.waitTicks(12);
          context.takeScreenshot("astra-mini-walking");
-         context.runOnClient(client -> client.options.keyUp.setDown(false));
+         // Walking forward puts a block between you and the front camera, which then sits on your face and hides the
+         // next shots (pets, hats, auras): back to where the walk started.
+         context.runOnClient(client -> {
+            client.options.keyUp.setDown(false);
+            client.player.setPos(walkFrom[0], walkFrom[1], walkFrom[2]);
+            client.player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+         });
 
          // Pets flying around you.
          for (int[] pet : new int[][]{{9661, 0}, {9662, 1}, {9663, 2}, {9664, 3}}) {
@@ -6215,18 +6390,21 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
             Cosmetics.pick("mini", 0);
          });
          // Real 3D hats, from the front and a little to the side.
-         String[] hats3d = {"crown", "halo", "headphones", "tophat", "witch", "viking", "party", "santa", "catears", "horns", "propeller", "flowers", "shades", "hearts"};
-         for (int h = 0; h < hats3d.length; h++) {
-            int id = 9180 + h;
+         // (The old server hats 9180-9193 are gone from the catalog: these are built-in model / geo hats.)
+         int[] hatIds = {9900, 9906, 9907, 9908, 9911, 9934, 9196, 9198, 9205, 9207, 9211, 9219, 9220, 9224};
+         for (int h = 0; h < hatIds.length; h++) {
+            int id = hatIds[h];
             context.runOnClient(client -> Cosmetics.pick("hat", id));
             context.waitTicks(h == 0 ? 20 : 6);
-            context.takeScreenshot("astra-hat3d-" + hats3d[h]);
+            Cosmetics.Cosmetic hc = Cosmetics.byId(id);
+            context.takeScreenshot("astra-hat3d-" + (hc == null ? String.valueOf(id) : hc.name().toLowerCase().replace(' ', '_').replace("'", "")));
          }
 
          context.runOnClient(client -> Cosmetics.pick("hat", 0));
          // Bandana over an iron helmet; head pet with someone's skin, big and slow.
          sp.getServer().runCommand("item replace entity @a armor.head with iron_helmet");
-         context.runOnClient(client -> Cosmetics.pick("hat", 9170));
+         // (The bandana 9170 is gone from the catalog: the Aviator Cap over the helmet instead.)
+         context.runOnClient(client -> Cosmetics.pick("hat", 9221));
          context.waitTicks(15);
          context.takeScreenshot("astra-bandana-helmet");
          sp.getServer().runCommand("item replace entity @a armor.head with air");
@@ -6264,6 +6442,8 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          context.takeScreenshot("astra-trail-ribbon");
          context.runOnClient(client -> {
             client.options.keyUp.setDown(false);
+            client.player.setPos(walkFrom[0], walkFrom[1], walkFrom[2]);
+            client.player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
             Cosmetics.pick("trail", 0);
             Cosmetics.pick("wings", 9421);
          });
@@ -6286,7 +6466,7 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
             com.astra.Extras.setTint("hat", "1bd96a");
             Cosmetics.pick("cape", 9075);
             Cosmetics.pick("wings", 9402);
-            Cosmetics.pick("hat", 9180);
+            Cosmetics.pick("hat", 9900);
             client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
          });
          context.waitTicks(25);
@@ -6463,6 +6643,7 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          context.runOnClient(client -> {
             Effects.glowPlayers = true;
             Effects.glowStyle = 2;
+            Effects.glowOutline = true;
             Effects.glowColor = 0xFFFFFF;
             // Look at CarpetSteve (2 blocks east), so the screenshot shows the look.
             client.player.setYRot(-90.0F);
@@ -6494,7 +6675,7 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          });
          context.takeScreenshot("astra-glow-shader-wall");
          sp.getServer().runCommand("fill " + wall[0] + " " + wall[1] + " " + (wall[2] - 3) + " " + wall[0] + " " + (wall[1] + 3) + " " + (wall[2] + 3) + " air");
-         context.runOnClient(client -> Effects.glowPlayers = false);
+         context.runOnClient(client -> { Effects.glowPlayers = false; Effects.glowOutline = false; });
          context.waitTicks(5);
          context.runOnClient(client -> {
             var server = client.getSingleplayerServer();
@@ -6854,7 +7035,8 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          // Menu layout "Top bar": the pages as tabs above the frame.
          context.runOnClient(client -> {
             com.astra.MenuTheme.navLayout = 1;
-            ((AstraScreen)client.screen).showNavForTest("HUGOSMP", null);
+            // (The HugoSMP page is gone from the nav; Modules shows the top bar just as well.)
+            ((AstraScreen)client.screen).showNavForTest("MODULES", null);
          });
          context.waitTicks(8);
          context.takeScreenshot("astra-layout-topbar");
@@ -7755,7 +7937,8 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          context.takeScreenshot("astra-armorhud-settings");
          // Looks: all looks in a list on the left, the picked one open on the right.
          context.runOnClient(client -> {
-            if (!((AstraScreen)client.screen).goNavForTest("LOOKS")) {
+            // Glass / Graphite (Lab) open a look as a full page by design; only the Classic menu has it on the right.
+            if (!((AstraScreen)client.screen).goNavForTest("LOOKS") && !com.astra.gui.lab.Lab.on()) {
                throw new AssertionError("Looks: nothing open next to the list");
             }
          });
@@ -8122,7 +8305,8 @@ public final class CosmeticsGameTest implements FabricClientGameTest {
          context.takeScreenshot("astra-screenshots-gallery");
          context.setScreen(() -> new AstraScreen(null));
          context.waitForScreen(AstraScreen.class);
-         for (String tab : new String[]{"PVP", "COSMETICS", "PIXEL", "EFFECTS", "THEME", "VIP", "SOUNDS", "PHOTO", "FRIENDS", "ACCOUNT", "DEBUG", "HUGOSMP"}) {
+         // (The HugoSMP section is gone from Section; the Modules section instead.)
+         for (String tab : new String[]{"PVP", "COSMETICS", "PIXEL", "EFFECTS", "THEME", "VIP", "SOUNDS", "PHOTO", "FRIENDS", "ACCOUNT", "DEBUG", "MODS"}) {
             openTab(context, tab);
             context.waitTicks(10);
             context.takeScreenshot("astra-tab-" + tab.toLowerCase());

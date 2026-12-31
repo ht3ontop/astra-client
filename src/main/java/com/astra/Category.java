@@ -207,6 +207,16 @@ public enum Category {
       t("block/reinforced_deepslate_bottom.png")
    ),
    STONE("stone", "Stone", Group.BLOCK_LOOKS, List.of(), t("block/stone.png", "blocks/stone.png")),
+   // 2.5: cobblestone and grass block looks
+   COBBLESTONE("cobblestone", "Cobblestone", Group.BLOCK_LOOKS, List.of(), t("block/cobblestone.png", "blocks/cobblestone.png")),
+   GRASS_BLOCK(
+      "grass_block",
+      "Grass Block",
+      Group.BLOCK_LOOKS,
+      List.of("models/block/grass_block.json"),
+      t("block/grass_block_top.png", "blocks/grass_top.png"),
+      t("block/grass_block_side.png", "blocks/grass_side.png")
+   ),
    // Ores from your resource packs (the deepslate ores are under Deepslate)
    ORES(
       "ores",
@@ -321,6 +331,9 @@ public enum Category {
       t("item/lingering_potion.png", "items/potion_bottle_lingering.png"),
       t("item/potion_overlay.png", "items/potion_overlay.png")
    ),
+   // 2.5: firework rockets and fishing rods
+   FIREWORK_ROCKET("firework_rocket", "Rockets", Group.TEXTURES, List.of(), t("item/firework_rocket.png", "items/fireworks.png")),
+   FISHING_ROD("fishing_rod", "Fishing Rods", Group.TEXTURES, List.of(), t("item/fishing_rod.png", "items/fishing_rod_uncast.png"), t("item/fishing_rod_cast.png", "items/fishing_rod_cast.png")),
    PARTICLES(
       "particles",
       "Particles",

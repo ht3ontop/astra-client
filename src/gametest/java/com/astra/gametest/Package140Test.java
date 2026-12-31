@@ -21,7 +21,8 @@ final class Package140Test {
 
    static void run(ClientGameTestContext context, TestSingleplayerContext sp) {
       context.runOnClient(client -> {
-         check(com.astra.PlayerRanks.Rank.OWNER.colour == 0xB228FF && com.astra.PlayerRanks.Rank.ADMIN.colour == 0xFF4048, "rank colours");
+         // Rank colours were redone on 2026-12-22 (Owner red, Administrator blue).
+         check(com.astra.PlayerRanks.Rank.OWNER.colour == 0xFF5A64 && com.astra.PlayerRanks.Rank.ADMIN.colour == 0x4CC3FF, "rank colours");
          System.out.println("[astra-test] mouse tweaks allowed: " + com.astra.Ranks.mouseTweaks());
       });
 

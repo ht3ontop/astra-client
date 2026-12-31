@@ -119,6 +119,33 @@ public final class PlayerRanks {
       return all.isEmpty() ? null : all.get(0);
    }
 
+   /**
+    * Owner or Admin as the backend confirmed it, else null: only this one is written out as text next to the
+    * nametag and in chat. No built-in account and no friends list here, just the backend's own answer.
+    */
+   public static Rank staff(UUID id) {
+      if (id == null || !Badges.has(id)) {
+         return null;
+      }
+
+      boolean me = Cosmetics.isMe(id);
+      if (me && System.getProperty("astra.testRank") != null) {
+         Rank r = top(id);
+         return r == Rank.OWNER || r == Rank.ADMIN ? r : null;
+      }
+
+      if (me ? Vip.owner() : Badges.owner(id)) {
+         return Rank.OWNER;
+      }
+
+      return Badges.admin(id) ? Rank.ADMIN : null;
+   }
+
+   /** "Owner" / "Admin" in the rank's colour, with text in front of it. */
+   static MutableComponent staffText(String before, Rank rank) {
+      return Component.literal(before + (rank == Rank.OWNER ? "Owner" : "Admin")).setStyle(Style.EMPTY.withColor(TextColor.fromRgb(rank.colour)));
+   }
+
    /** Your own highest rank (for the menu colour). */
    public static Rank mine() {
       net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();

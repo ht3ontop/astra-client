@@ -594,6 +594,7 @@ public class AstraScreen extends AstraBaseScreen {
          case CLIENT_KITS -> this.panels.computeIfAbsent(Group.CLIENT_KITS, g -> new ClientKitsPanel(this, this.font));
          case FIGHT_PRESETS -> this.panels.computeIfAbsent(Group.FIGHT_PRESETS, g -> new FightPresetsPanel(this, this.font));
          case PACK_SKY -> this.panels.computeIfAbsent(Group.PACK_SKY, g -> new PackSkyPanel(this, this.font));
+         case SOUND_PACKS -> this.panels.computeIfAbsent(Group.SOUND_PACKS, g -> new SoundPacksPanel(this, this.font));
          case MOD_EFFECT_COMBOS -> this.panels.computeIfAbsent(Group.MOD_EFFECT_COMBOS, g -> new EffectCombosPanel(this, this.font));
          case STYLE_COMBOS -> this.panels.computeIfAbsent(Group.STYLE_COMBOS, g -> new StyleCombosPanel(this, this.font));
          case STUDIO_HEAD, STUDIO_FACE, STUDIO_BACK, STUDIO_TAIL, STUDIO_PET, STUDIO_AURA -> this.panels.computeIfAbsent(this.group, g -> new StudioCosmeticsPanel(this, this.font, g));
@@ -1062,7 +1063,7 @@ public class AstraScreen extends AstraBaseScreen {
                   ctx.drawString(this.font, g, b.x + b.w / 2 - this.font.width(g) / 2, b.y + 10, -1, false);
                }
 
-               String label = isApply && justApplied() ? "Applied" : isApply && unsaved > 0 ? "Apply (" + unsaved + ")" : b.label;
+               String label = isApply && applyBusy() != null ? applyBusy() : isApply && justApplied() ? "Applied" : isApply && unsaved > 0 ? "Apply (" + unsaved + ")" : b.label;
                ctx.drawCenteredString(this.font, label, b.x + b.w / 2, b.y + b.h - 13, -1);
             }
          }
@@ -3696,6 +3697,18 @@ public class AstraScreen extends AstraBaseScreen {
    /** When Apply was pressed last: the button says "Applied" for a moment. */
    private static long appliedAt;
 
+   /** The last Apply: the button says "Applying…" until its styles are really in the game. */
+   private static java.util.concurrent.CompletableFuture<Integer> lastApply;
+
+   /** "Downloading…" while the Astra server's styles download, "Applying…" while an Apply is still going in; else null. */
+   private static String applyBusy() {
+      if (com.astra.AstraStyles.syncing()) {
+         return "Downloading…";
+      }
+
+      return lastApply != null && !lastApply.isDone() ? "Applying…" : null;
+   }
+
    private static boolean justApplied() {
       return System.currentTimeMillis() - appliedAt < 1600L;
    }
@@ -3729,10 +3742,27 @@ public class AstraScreen extends AstraBaseScreen {
       if (!this.noAutosave) {
          Profiles.autosave(this.currentSetup());
       }
-      PackBuilder.applyAsync(this.pending, this.variants, this.toggles, this.shieldColor, this.disabledShieldColor, this.cobwebOpacity)
+      lastApply = PackBuilder.applyAsync(this.pending, this.variants, this.toggles, this.shieldColor, this.disabledShieldColor, this.cobwebOpacity);
+      lastApply
          .whenComplete((n, e) -> {
             if (e == null) {
+               // "Applied" counts from when the styles are in, not from the click.
+               appliedAt = System.currentTimeMillis();
+            }
+
+            if (e == null) {
                AstraClient.LOGGER.info("Applied {} files", n);
+               String notice = PackBuilder.lastNotice;
+               if (notice != null) {
+                  // Applied, but something keeps (part of) it from showing: say what.
+                  this.minecraft.execute(() -> {
+                     Component msg = Component.literal("⚠ " + notice).withStyle(ChatFormatting.YELLOW);
+                     this.status = msg;
+                     if (this.minecraft.player != null) {
+                        this.minecraft.gui.setOverlayMessage(msg, false);
+                     }
+                  });
+               }
             } else {
                AstraClient.LOGGER.error("Failed to build pack", e);
                Throwable cause = e.getCause() != null ? e.getCause() : e;
@@ -5264,7 +5294,7 @@ public class AstraScreen extends AstraBaseScreen {
             boolean hover = b.contains(mx, my);
             if (b.kind == AstraScreen.Kind.PRIMARY) {
                round(ctx, b.x, b.y, b.w, b.h, hover ? com.astra.MenuTheme.accentHover() : com.astra.MenuTheme.accent());
-               String label = b.label.equals("✔ Apply") && justApplied() ? "✔ Applied" : b.label.equals("✔ Apply") && unsaved > 0 ? "✔ Apply (" + unsaved + ")" : b.label;
+               String label = b.label.equals("✔ Apply") && applyBusy() != null ? applyBusy() : b.label.equals("✔ Apply") && justApplied() ? "✔ Applied" : b.label.equals("✔ Apply") && unsaved > 0 ? "✔ Apply (" + unsaved + ")" : b.label;
                Component t = Component.literal(label).withStyle(ChatFormatting.BOLD);
                ctx.drawString(this.font, t, b.x + (b.w - this.font.width(t)) / 2, b.y + (b.h - 8) / 2 + 1, -1, false);
             } else {
@@ -5309,7 +5339,7 @@ public class AstraScreen extends AstraBaseScreen {
       for (AstraScreen.Btn b : this.buttons) {
          if (b.kind == AstraScreen.Kind.BUTTON || b.kind == AstraScreen.Kind.PRIMARY) {
             boolean primary = b.kind == AstraScreen.Kind.PRIMARY;
-            String label = primary && b.label.equals("\u2714 Apply") && justApplied() ? "Applied" : primary && b.label.equals("\u2714 Apply") && n > 0 ? "Apply (" + n + ")" : PanelBase.labText(b.label);
+            String label = primary && b.label.equals("\u2714 Apply") && applyBusy() != null ? applyBusy() : primary && b.label.equals("\u2714 Apply") && justApplied() ? "Applied" : primary && b.label.equals("\u2714 Apply") && n > 0 ? "Apply (" + n + ")" : PanelBase.labText(b.label);
             com.astra.gui.lab.Icon icon = b.label.startsWith("\u2714") ? com.astra.gui.lab.Icon.CHECK : null;
             LabUi.button("footer:" + b.label, label, icon, b.x, b.y, b.w, b.h, mx, my, primary);
          }

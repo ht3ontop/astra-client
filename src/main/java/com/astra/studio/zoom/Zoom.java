@@ -19,7 +19,7 @@ public final class Zoom {
    private static volatile long worldFovNanos;
 
    public static void register(Category category) {
-      key = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.astrax.zoom", Type.KEYSYM, -1, category));
+      key = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.astrax.zoom", Type.KEYSYM, com.astra.compat.Keys.NONE, category));
    }
 
    public static KeyMapping key() {

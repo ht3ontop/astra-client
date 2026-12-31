@@ -26,7 +26,8 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 public final class MaceEffect {
-    public static final String[][] EFFECTS = new String[][]{{"ring", "Shockwave Ring"}, {"crater", "Crater"}, {"lightning", "Lightning Slam"}, {"anime", "Anime Impact"}, {"meteor", "Meteor Impact"}, {"shatter", "Glass Shatter"}, {"gravity", "Gravity Pulse"}, {"damage", "Damage Number"}};
+    public static final String[][] EFFECTS = new String[][]{{"ring", "Shockwave Ring"}, {"crater", "Crater"}, {"lightning", "Lightning Slam"}, {"anime", "Anime Impact"}, {"meteor", "Meteor Impact"}, {"shatter", "Glass Shatter"}, {"gravity", "Gravity Pulse"}, {"damage", "Damage Number"},
+        {"twinwave", "Twin Wave"}, {"circle", "Glow Circle"}, {"firemeteor", "Fire Meteor"}, {"thunder", "Thunder Strike"}, {"cracks", "Ground Cracks"}, {"runes", "Rune Circle"}, {"blackhole", "Black Hole"}, {"crystals", "Ice Crystals"}, {"blades", "Blades"}, {"windburst", "Wind Burst"}, {"nova", "Nova"}};
     private static final List<Fx> FX = new ArrayList<Fx>();
     private static final Random RANDOM = new Random();
 
@@ -76,6 +77,9 @@ public final class MaceEffect {
         }
         if (t.hurtTime > p.hurtBefore() || p.hurtBefore() > 0 && t.hurtTime == t.hurtDuration || t.isDeadOrDying()) {
             pending = null;
+            if (com.astra.StunSlamStreak.replacesMace()) {
+                return;
+            }
             MaceEffect.play(StyleFx.maceEffect, new Vec3(t.getX(), t.getY(), t.getZ()), p.fall(), t.getBbHeight());
         }
     }
@@ -102,6 +106,9 @@ public final class MaceEffect {
     public static void play(String effect, Vec3 at, double fall, float height) {
         if ("lightning".equals(effect)) {
             KillEffect.play("lightning", at, "", 0);
+        }
+        if (MaceArt.has(effect)) {
+            MaceArt.sound(effect, at);
         }
         if (FX.size() > 16) {
             FX.remove(0);
@@ -169,6 +176,11 @@ public final class MaceEffect {
                 }
                 case "gravity": {
                     MaceEffect.gravity(matrices, consumers, fx2, t);
+                    break;
+                }
+                case "twinwave", "circle", "firemeteor", "thunder", "cracks", "runes", "blackhole", "crystals", "blades", "windburst", "nova": {
+                    MaceArt.draw(matrices, consumers, fx2.type, sec, (int)(fx2.start % 100003L), fx2.color,
+                        (float)((cam.x - fx2.x) / size), (float)((cam.y - fx2.y) / size), (float)((cam.z - fx2.z) / size));
                     break;
                 }
                 default: {
@@ -583,7 +595,7 @@ public final class MaceEffect {
                 case "meteor" -> 1500L;
                 case "shatter" -> 1500L;
                 case "gravity" -> 1300L;
-                default -> 1700L;
+                default -> MaceArt.lifeMs(this.type);
             };
         }
 

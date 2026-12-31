@@ -123,9 +123,9 @@ final class EffectsPanel {
       // Kill effect / mace pages in a world: a live preview window on the right.
       this.previewKind = null;
       if ((group == Group.EFFECTS_COMBAT || group == Group.EFFECTS_WEAPONS || group == Group.MOD_RENDERS || group == Group.MOD_POP_CHAMS
-         || group == Group.MOD_DEATH_FX || group == Group.MOD_KILLSTREAK || group == Group.MOD_ARMOR_GLINT)) {
+         || group == Group.MOD_DEATH_FX || group == Group.MOD_KILLSTREAK || group == Group.MOD_ARMOR_GLINT || group == Group.MOD_STUN_STREAK)) {
          this.previewKind = group == Group.EFFECTS_COMBAT ? "kill" : group == Group.MOD_RENDERS ? "render" : group == Group.MOD_POP_CHAMS ? "pop"
-            : group == Group.MOD_DEATH_FX ? "death" : group == Group.MOD_KILLSTREAK ? "streak" : group == Group.MOD_ARMOR_GLINT ? "armorglint" : "mace";
+            : group == Group.MOD_DEATH_FX ? "death" : group == Group.MOD_KILLSTREAK ? "streak" : group == Group.MOD_ARMOR_GLINT ? "armorglint" : group == Group.MOD_STUN_STREAK ? "stunslam" : "mace";
          if (w > 330) {
             // Wide page: the window on the right of the rows.
             int pw = Math.min(170, w * 2 / 5);
@@ -1317,15 +1317,24 @@ final class EffectsPanel {
                .slider(-150.0, 150.0, 0.0, v -> Math.round(v) + " px", () -> Effects.scoreboardY, v -> Effects.scoreboardY = (int)Math.round(v)).when(() -> !Effects.scoreboardHide));
             break;
          case MOD_ARMOR_HUD:
-            this.rows.add(new EffectsPanel.Row("Armor HUD", "Your armour (and held items) with how much durability is left. uku = a small hotbar of your armour left of the hotbar, Simple = your four pieces in a row above the hunger bar, like Simple Armor HUD").toggle(() -> Effects.armorHud, v -> Effects.armorHud = v));
+            this.rows.add(new EffectsPanel.Row("Armor HUD", "Your armour (and held items) with how much durability is left, as a list, bars, a small hotbar or a simple row").toggle(() -> Effects.armorHud, v -> Effects.armorHud = v));
             // The styles get their own row (next to the name they covered it up).
-            this.rows.add(new EffectsPanel.Row("  Style", "Percent / Number / Bar next to each piece, Bars = just durability bars, uku = a small armour hotbar left of the hotbar, Simple = your four pieces in a row above the hunger bar (like Simple Armor HUD)")
-               .choices(new String[]{"Percent", "Number", "Bar", "Bars", "uku", "Simple"}, () -> Effects.armorHudMode, i -> {
+            // Style = the layout, Durability = how much is left is shown (List keeps its old modes 0-2).
+            this.rows.add(new EffectsPanel.Row("  Style", "List = items with durability next to them, Bars = just durability bars, Hotbar = a small armour hotbar left of the hotbar, Simple = your four pieces in a row above the hunger bar")
+               .choices(new String[]{"List", "Bars", "Hotbar", "Simple"}, () -> Effects.armorHudMode <= 2 ? 0 : Effects.armorHudMode - 2, i -> {
                   // Picking a style also turns the HUD on (picking one with it off showed nothing).
-                  Effects.armorHudMode = i;
+                  Effects.armorHudMode = i == 0 ? Math.min(2, Effects.armorHudText) : i + 2;
                   Effects.armorHud = true;
                })
                .swatch("Bar colour", () -> Effects.armorHudBarColor, c -> Effects.armorHudBarColor = c, () -> Effects.armorHudMode == 3));
+            this.rows.add(new EffectsPanel.Row("  Durability", "How much is left: in percent, as a number, or only the bar")
+               .choices(new String[]{"Percent", "Number", "Bar only"}, () -> Effects.armorHudMode <= 2 ? Effects.armorHudMode : Effects.armorHudText, i -> {
+                  Effects.armorHudText = i;
+                  if (Effects.armorHudMode <= 2) {
+                     Effects.armorHudMode = i;
+                  }
+               })
+               .when(() -> Effects.armorHud && Effects.armorHudMode != 3));
             this.rows.add(new EffectsPanel.Row("  Size", "Bigger or smaller (every style)")
                .slider(0.5, 2.0, 0.05, v -> String.format(java.util.Locale.ROOT, "%.2fx", v), () -> Effects.armorHudScale, v -> Effects.armorHudScale = v)
                .when(() -> Effects.armorHud));
@@ -1430,6 +1439,10 @@ final class EffectsPanel {
                .slider(10.0, 260.0, 260.0, v -> v >= 260.0 ? "Unlimited" : Math.round(v) + " FPS", () -> o.framerateLimit().get(), v -> com.astra.PerfVideo.set(o.framerateLimit(), (int)(Math.round(v / 10.0) * 10))));
             this.rows.add(new EffectsPanel.Row("VSync", "Off = more FPS (and no input delay)")
                .toggle(() -> o.enableVsync().get(), v -> com.astra.PerfVideo.set(o.enableVsync(), v)));
+            this.rows.add(new EffectsPanel.Row("Fullscreen Mode", com.astra.Fullscreen.live()
+                  ? "Borderless: Discord overlay and other windows show over the game. Exclusive: Minecraft's normal fullscreen"
+                  : "Borderless: Discord overlay and other windows show over the game. Exclusive: Minecraft's normal fullscreen. Applies after a restart")
+               .choices(com.astra.Fullscreen.MODES, com.astra.Fullscreen::shown, com.astra.Fullscreen::set));
             this.rows.add(new EffectsPanel.Row("Mipmap Levels", "Smoother far-away textures. Changing it reloads textures")
                .slider(0.0, 4.0, 4.0, v -> Math.round(v) == 0 ? "Off" : String.valueOf(Math.round(v)), () -> o.mipmapLevels().get(), v -> com.astra.PerfVideo.set(o.mipmapLevels(), (int)Math.round(v))));
             break;
@@ -1479,6 +1492,54 @@ final class EffectsPanel {
             this.rows.add(new EffectsPanel.Row("  Rare items only", "No beam for common items (dirt, cobblestone...)").toggle(() -> Effects.lootBeamsRareOnly, v -> Effects.lootBeamsRareOnly = v).when(() -> Effects.lootBeams));
             this.rows.add(new EffectsPanel.Row("  Height", "How tall the beams are")
                .slider(1.0, 12.0, 4.0, v -> Math.round(v) + " blocks", () -> Effects.lootBeamHeight, v -> Effects.lootBeamHeight = (int)Math.round(v)).when(() -> Effects.lootBeams));
+            break;
+         case MOD_STUN_STREAK:
+            com.astra.StunSlamStreak.load();
+            this.rows.add(new EffectsPanel.Row("Stun Slam Streak", "Axe breaks the shield, the mace smash lands right after: that is one. Levels at 1, 2, 3, 5, 7 and 10 in a row").toggle(() -> com.astra.StunSlamStreak.on, com.astra.StunSlamStreak::set));
+            this.rows.add(new EffectsPanel.Row("Show on HUD", "The crest with your streak. Move it in the HUD editor").toggle(() -> com.astra.StunSlamStreak.hud, v -> {
+               com.astra.StunSlamStreak.hud = v;
+               com.astra.StunSlamStreak.save();
+            }));
+            this.rows.add(new EffectsPanel.Row("Effects in the world", "Where the slam landed. Every level adds something. Only you see it").toggle(() -> com.astra.StunSlamStreak.worldFx, v -> {
+               com.astra.StunSlamStreak.worldFx = v;
+               com.astra.StunSlamStreak.save();
+            }));
+            this.rows.add(new EffectsPanel.Row("  Size", "How big the effects are").slider(50.0, 150.0, 100.0, v -> Math.round(v / 5.0) * 5 + " %", () -> com.astra.StunSlamStreak.size, v -> {
+               com.astra.StunSlamStreak.size = (int)(Math.round(v / 5.0) * 5);
+               com.astra.StunSlamStreak.save();
+            }).when(() -> com.astra.StunSlamStreak.worldFx));
+            this.rows.add(new EffectsPanel.Row("  Strength", "How bright the effects are").slider(20.0, 100.0, 100.0, v -> Math.round(v / 5.0) * 5 + " %", () -> com.astra.StunSlamStreak.strength, v -> {
+               com.astra.StunSlamStreak.strength = (int)(Math.round(v / 5.0) * 5);
+               com.astra.StunSlamStreak.save();
+            }).when(() -> com.astra.StunSlamStreak.worldFx));
+            this.rows.add(new EffectsPanel.Row("  Instead of Mace Effects", "A stun slam shows only this effect, not your Mace Effect on top of it").toggle(() -> com.astra.StunSlamStreak.replaceMace, v -> {
+               com.astra.StunSlamStreak.replaceMace = v;
+               com.astra.StunSlamStreak.save();
+            }).when(() -> com.astra.StunSlamStreak.worldFx));
+            this.rows.add(new EffectsPanel.Row("Sound", "A deep hit that gets richer with every level").toggle(() -> com.astra.StunSlamStreak.sound, v -> {
+               com.astra.StunSlamStreak.sound = v;
+               com.astra.StunSlamStreak.save();
+            }));
+            this.rows.add(new EffectsPanel.Row("  Volume", "How loud it is").slider(0.0, 100.0, 70.0, v -> Math.round(v / 5.0) * 5 + " %", () -> com.astra.StunSlamStreak.volume, v -> {
+               com.astra.StunSlamStreak.volume = (int)(Math.round(v / 5.0) * 5);
+               com.astra.StunSlamStreak.save();
+            }).when(() -> com.astra.StunSlamStreak.sound));
+            this.rows.add(new EffectsPanel.Row("Time limit", "Off: only a missed slam or your death ends the streak. Else it also ends when the next stun slam takes longer than this").choices(com.astra.StunSlamStreak.TIMES, () -> com.astra.StunSlamStreak.timeLimit, v -> {
+               com.astra.StunSlamStreak.timeLimit = v;
+               com.astra.StunSlamStreak.save();
+            }));
+            this.rows.add(new EffectsPanel.Row("A missed slam ends it", "You break the shield while falling, but no mace smash hits. Normal hits don't matter. Your own death always ends the streak").toggle(() -> com.astra.StunSlamStreak.endOnMiss, v -> {
+               com.astra.StunSlamStreak.endOnMiss = v;
+               com.astra.StunSlamStreak.save();
+            }));
+            this.rows.add(new EffectsPanel.Row("Best streak", "Your longest streak so far: " + com.astra.StunSlamStreak.best).button("Reset", () -> {
+               com.astra.StunSlamStreak.best = com.astra.StunSlamStreak.streak();
+               com.astra.StunSlamStreak.save();
+            }));
+            this.rows.add(new EffectsPanel.Row("Try it", "Plays all six levels in front of you").button("Play", () -> {
+               com.astra.StunSlamStreak.playAll();
+               net.minecraft.client.Minecraft.getInstance().setScreen(null);
+            }));
             break;
          case MOD_SILVER_MOMENT:
             this.rows.add(new EffectsPanel.Row("Silver Moment", "After your own kill a wave runs out from the body and turns the world silver. You and your weapon keep your colours, then the colour flows back. Only you see it").toggle(() -> Effects.silverMoment, v -> Effects.silverMoment = v));
@@ -1849,6 +1910,8 @@ final class EffectsPanel {
             this.rows.add(new EffectsPanel.Row("Blast Prot glint", "Armour and books with Blast Protection get a glint in this colour")
                .toggle(() -> Effects.armorGlintBlast, v -> Effects.armorGlintBlast = v)
                .swatch("Blast Prot colour", () -> Effects.armorGlintBlastColor, c -> Effects.armorGlintBlastColor = c & 0xFFFFFF));
+            this.rows.add(new EffectsPanel.Row("Steady Blast Protection glow", "Worn Blast Protection armour glows evenly in its colour all the time, the moving glint on top")
+               .toggle(() -> Effects.armorGlintBlastSteady, v -> Effects.armorGlintBlastSteady = v));
             this.rows.add(new EffectsPanel.Row("Prot glint", "Armour and books with Protection get a glint in this colour")
                .toggle(() -> Effects.armorGlintProt, v -> Effects.armorGlintProt = v)
                .swatch("Prot colour", () -> Effects.armorGlintProtColor, c -> Effects.armorGlintProtColor = c & 0xFFFFFF));
@@ -1890,7 +1953,7 @@ final class EffectsPanel {
                com.astra.PvpFx.critStyle = v;
                com.astra.PvpFx.save();
             }));
-            this.rows.add(new EffectsPanel.Row("Colour", "For Sparks, Flash and Pixels").swatch("Colour", () -> com.astra.PvpFx.critColor, v -> {
+            this.rows.add(new EffectsPanel.Row("Colour", "For Sparks, Flash, Pixels and Colour").swatch("Colour", () -> com.astra.PvpFx.critColor, v -> {
                com.astra.PvpFx.critColor = v & 0xFFFFFF;
                com.astra.PvpFx.save();
             }));
@@ -2079,6 +2142,10 @@ final class EffectsPanel {
       String pk = this.previewKind;
       if (pk.equals("armorglint")) {
          this.armorGlintPreview(ctx, x0, y0, x1, y1);
+         return;
+      }
+      if (pk.equals("stunslam")) {
+         com.astra.StunSlamStreak.preview(ctx, x0, y0, x1, y1);
          return;
       }
       String deathName = "Off";

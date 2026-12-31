@@ -43,10 +43,13 @@ public final class GuiScales {
 
    /** The Precise GUI Scale mod does all this itself: Astra stays out of its way then. */
    public static boolean otherMod() {
-      var fl = net.fabricmc.loader.api.FabricLoader.getInstance();
-      // NoRisk Client draws its own HUD and menus for the normal GUI scale: Astra's scales shifted them to the top left.
-      return fl.isModLoaded("precise-gui-scale") || fl.isModLoaded("nrcclient");
+      return OTHER_MOD;
    }
+
+   /** Mods can't come or go while the game runs (asked several times per frame through the window's scale getters). */
+   private static final boolean OTHER_MOD = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("precise-gui-scale")
+      // NoRisk Client draws its own HUD and menus for the normal GUI scale: Astra's scales shifted them to the top left.
+      || net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("nrcclient");
 
    /** Anything set at all (else every hook does nothing). */
    public static boolean active() {

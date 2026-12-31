@@ -30,8 +30,6 @@ public final class EmoteSync {
    private static volatile long waitOffUntil;
    private static volatile int round;
    private static String want = "";
-   private static boolean wantGroup;
-   private static UUID wantHost;
    private static long wantAt;
    private static boolean unsent;
    private static volatile boolean sending;
@@ -43,10 +41,8 @@ public final class EmoteSync {
    private EmoteSync() {
    }
 
-   public static void mine(String id, boolean group, UUID host) {
+   public static void mine(String id) {
       want = id;
-      wantGroup = group;
-      wantHost = host;
       wantAt = Util.getMillis();
       unsent = true;
    }
@@ -71,21 +67,11 @@ public final class EmoteSync {
                unsent = false;
                sending = true;
                String id = want;
-               String host = wantHost == null ? null : OnlineCosmetics.hex(wantHost);
-               boolean group = wantGroup;
                THREADS.execute(
                   () -> {
                      try {
                         JsonObject b = new JsonObject();
                         b.addProperty("i", id);
-                        if (group) {
-                           b.addProperty("g", 1);
-                        }
-
-                        if (host != null) {
-                           b.addProperty("j", host);
-                        }
-
                         OnlineCosmetics.sendEmote(b.toString());
                         sent = id;
                      } catch (Exception var7x) {
@@ -180,9 +166,7 @@ public final class EmoteSync {
                return false;
             } else {
                KNOWN.put(id, t);
-               boolean group = group(m);
-               UUID host = host(m);
-               Minecraft.getInstance().execute(() -> Emotes.remote(id, i, age, group, host));
+               Minecraft.getInstance().execute(() -> Emotes.remote(id, i, age));
                return true;
             }
          } catch (RuntimeException var11) {
@@ -193,16 +177,7 @@ public final class EmoteSync {
       }
    }
 
-   static boolean group(JsonObject o) {
-      return o.has("g") && o.get("g").isJsonPrimitive() && o.get("g").getAsInt() == 1;
-   }
-
-   static UUID host(JsonObject o) {
-      String j = o.has("j") && o.get("j").isJsonPrimitive() ? o.get("j").getAsString() : "";
-      return j.matches("[0-9a-f]{32}") ? OnlineCosmetics.fromHex(j) : null;
-   }
-
-   static void live(UUID id, String i, long t, boolean group, UUID host) {
+   static void live(UUID id, String i, long t) {
       int r = round;
       Minecraft mc = Minecraft.getInstance();
       mc.execute(() -> {
@@ -220,7 +195,7 @@ public final class EmoteSync {
                Long before = KNOWN.get(id);
                if (before == null || before < t) {
                   KNOWN.put(id, t);
-                  Emotes.remote(id, i, 0L, group, host);
+                  Emotes.remote(id, i, 0L);
                }
             }
          }

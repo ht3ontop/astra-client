@@ -133,7 +133,7 @@ final class LiveEmotes {
             String i = o.get("i").getAsString();
             long t = o.get("t").getAsLong();
             if (u.length() == 32 && i.length() <= 24) {
-               EmoteSync.live(OnlineCosmetics.fromHex(u), i, t, EmoteSync.group(o), EmoteSync.host(o));
+               EmoteSync.live(OnlineCosmetics.fromHex(u), i, t);
             }
          } catch (RuntimeException var6) {
          }

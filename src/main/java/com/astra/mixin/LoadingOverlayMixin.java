@@ -103,12 +103,19 @@ public abstract class LoadingOverlayMixin {
     * The loading screen counts as a pause screen, and then the game doesn't draw the world at all: with the overlay
     * hidden for a style change that left a black screen (and a black menu background). Not a pause screen then.
     */
+   //#if MC >= 26.1
+   //$$ // 26.x: Overlay.isPausing() (always true) is not declared in LoadingOverlay, so it can't be injected: override it.
+   //$$ public boolean isPausing() {
+   //$$    return !(com.astra.QuietReload.active() && this.minecraft.level != null && (astra$first == null || astra$first != (LoadingOverlay)(Object)this));
+   //$$ }
+   //#else
    @Inject(method = "isPauseScreen", at = @At("HEAD"), cancellable = true)
    private void astra$quietNoPause(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
       if (com.astra.QuietReload.active() && this.minecraft.level != null && (astra$first == null || astra$first != (LoadingOverlay)(Object)this)) {
          cir.setReturnValue(false);
       }
    }
+   //#endif
 
    @Inject(method = "render", at = @At("TAIL"))
    private void astra$launch(GuiGraphics ctx, int mouseX, int mouseY, float delta, CallbackInfo ci) {

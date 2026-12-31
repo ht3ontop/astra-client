@@ -49,7 +49,7 @@ public abstract class Variant {
       return LegacyGlint.ready() || classicGlintPack != null;
    }
 
-   static byte[] readVanilla(String texturePath) throws IOException {
+   public static byte[] readVanilla(String texturePath) throws IOException {
       texturePath = Paths.game(texturePath);
       boolean glint = texturePath.startsWith("misc/enchanted_") && texturePath.endsWith(".png");
       if (legacyGlint && glint) {

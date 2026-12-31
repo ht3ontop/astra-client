@@ -30,7 +30,6 @@ import com.astra.studio.cosmetic.PetWalk;
 import com.astra.studio.emote.EmoteGames;
 import com.astra.studio.emote.EmoteProps;
 import com.astra.studio.emote.Emotes;
-import com.astra.studio.emote.GroupHint;
 import com.astra.studio.emote.Seat;
 import com.astra.studio.fun.AutoText;
 import com.astra.studio.fun.CritEffects;
@@ -114,7 +113,7 @@ public class StudioClient implements ClientModInitializer {
       }
 
       Category keyCategory = Category.register(Identifier.fromNamespaceAndPath("astrax", "main"));
-      openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.astrax.open", Type.KEYSYM, -1, keyCategory));
+      openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.astrax.open", Type.KEYSYM, com.astra.compat.Keys.NONE, keyCategory));
       Zoom.register(keyCategory);
       ClientTickEvents.END_CLIENT_TICK.register(Safe.tick("Zoom", Zoom::tick));
       ClientTickEvents.END_CLIENT_TICK.register(Safe.tick("CustomCrosshair", CustomCrosshair::tick));
@@ -199,7 +198,6 @@ public class StudioClient implements ClientModInitializer {
       ClientTickEvents.END_CLIENT_TICK.register(Safe.tick("BanCheck", BanCheck::tick));
       ClientTickEvents.END_CLIENT_TICK.register(Safe.tick("ModUpdate", ModUpdate::tick));
       Emotes.register(keyCategory);
-      GroupHint.register();
       ClientTickEvents.END_CLIENT_TICK.register(Safe.tick("Emotes", Emotes::tick));
       Friends.register(keyCategory);
       ClientTickEvents.END_CLIENT_TICK.register(Safe.tick("Friends", Friends::tick));

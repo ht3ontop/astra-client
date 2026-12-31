@@ -10,10 +10,12 @@ final class Package137Test {
    }
 
    static void run(ClientGameTestContext context) {
-      int[] capes = {9018, 9074, 9075, 9070, 9077, 9078, 9079};
-      int[] backs = {9600, 9601, 9602, 9600, 9601, 9602, 9601};
+      // The 1.37 server cosmetics (capes 9018 / 9070, straw hat 9195, backs 9600-9602) are gone from the catalog
+      // (the backend now lists only Minecraft capes): built-in capes, the Straw Hat 9908 and back items 9913-9915.
+      int[] capes = {9048, 9074, 9075, 9067, 9077, 9078, 9079};
+      int[] backs = {9913, 9914, 9915, 9913, 9914, 9915, 9914};
       context.runOnClient(client -> {
-         for (int id : new int[]{9018, 9079, 9195, 9600, 9601, 9602}) {
+         for (int id : new int[]{9048, 9079, 9908, 9913, 9914, 9915}) {
             if (Cosmetics.byId(id) == null) {
                throw new AssertionError("cosmetic missing: " + id);
             }
@@ -22,7 +24,7 @@ final class Package137Test {
          Cosmetics.pick("wings", 0);
          Cosmetics.pick("aura", 0);
          Cosmetics.pick("trail", 0);
-         Cosmetics.pick("hat", 9195);
+         Cosmetics.pick("hat", 9908);
          client.player.setXRot(0.0F);
       });
       for (int i = 0; i < capes.length; i++) {
@@ -43,7 +45,7 @@ final class Package137Test {
       context.takeScreenshot("astra-137-chimes-a");
       context.waitTicks(12);
       context.takeScreenshot("astra-137-chimes-b");
-      for (int back : new int[]{9601, 9602}) {
+      for (int back : new int[]{9914, 9915}) {
          context.runOnClient(client -> {
             Cosmetics.pick("cape", 0);
             Cosmetics.pick("back", back);
@@ -53,7 +55,7 @@ final class Package137Test {
          context.takeScreenshot("astra-137-nocape-" + back);
       }
 
-      for (int back : new int[]{9600, 9601, 9602}) {
+      for (int back : new int[]{9913, 9914, 9915}) {
          context.runOnClient(client -> {
             Cosmetics.pick("back", back);
             client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);

@@ -196,6 +196,14 @@ public final class Canvas {
 
     void flush() {
         if (count == 0) return;
+        //#if MC >= 26.3
+        //$$ // Not built yet (before the first resource load, or during a reload): drawing it would ask the game for a
+        //$$ // pipeline that doesn't exist and crash. Drop this batch instead.
+        //$$ if (!compiled()) {
+        //$$     count = 0;
+        //$$     return;
+        //$$ }
+        //#endif
         atlas.uploadIfDirty();
         TextureSetup texture = TextureSetup.singleTexture(
             atlas.texture().getTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));

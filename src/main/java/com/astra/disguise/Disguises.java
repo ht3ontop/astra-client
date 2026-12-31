@@ -436,10 +436,10 @@ public final class Disguises {
    public static void register() {
       var cat = net.minecraft.client.KeyMapping.Category.register(net.minecraft.resources.Identifier.fromNamespaceAndPath("astra", "name_skin"));
       menuKey = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
-         new net.minecraft.client.KeyMapping("key.astra.name_skin.menu", com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, -1, cat));
+         new net.minecraft.client.KeyMapping("key.astra.name_skin.menu", com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, com.astra.compat.Keys.NONE, cat));
       for (int i = 0; i < SLOTS; i++) {
          SLOT_KEYS[i] = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
-            new net.minecraft.client.KeyMapping("key.astra.name_skin.profile_" + (i + 1), com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, -1, cat));
+            new net.minecraft.client.KeyMapping("key.astra.name_skin.profile_" + (i + 1), com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, com.astra.compat.Keys.NONE, cat));
       }
 
       com.astra.SafeTick.end(mc -> {

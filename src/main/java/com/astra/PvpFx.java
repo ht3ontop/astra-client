@@ -25,7 +25,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class PvpFx {
    public static final String[] STREAK_STYLES = {"Off", "Classic", "Neon", "Fire", "Gold", "Ice", "Minimal"};
-   public static final String[] CRIT_STYLES = {"Off", "Sparks", "Stars", "Hearts", "Flash", "Slash", "Souls", "Pixels", "Totem", "Electric"};
+   public static final String[] CRIT_STYLES = {"Off", "Sparks", "Stars", "Hearts", "Flash", "Slash", "Souls", "Pixels", "Totem", "Electric",
+      "Vanilla+", "Magic", "Flames", "Glitter", "Cherry", "Blood", "Snow", "Colour"};
 
    public static int streakStyle = 0;
    public static boolean streakSound = true;
@@ -245,7 +246,11 @@ public final class PvpFx {
          return false;
       }
 
-      spawnCrit(target.position().add(0.0, target.getBbHeight() * 0.6, 0.0), target.getBbWidth());
+      if (CritRise.handles(critStyle)) {
+         CritRise.spawn(critStyle, target.position(), target.getBbHeight(), critAmount, critColor);
+      } else {
+         spawnCrit(target.position().add(0.0, target.getBbHeight() * 0.6, 0.0), target.getBbWidth());
+      }
       return critHideVanilla;
    }
 
@@ -253,6 +258,12 @@ public final class PvpFx {
    public static void spawnCrit(Vec3 at, float width) {
       Minecraft mc = Minecraft.getInstance();
       if (mc.level == null) {
+         return;
+      }
+
+      if (CritRise.handles(critStyle)) {
+         // the test spot is the hit point: rise styles want the feet of a player-sized body
+         CritRise.spawn(critStyle, at.add(0.0, -1.08, 0.0), 1.8F, critAmount, critColor);
          return;
       }
 

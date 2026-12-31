@@ -25,12 +25,13 @@ final class Package150Test {
 
    static void run(ClientGameTestContext context, TestSingleplayerContext sp) {
       context.runOnClient(client -> {
-         check(Cosmetics.KINDS.contains("waist") && Cosmetics.KINDS.contains("costume"), "new slots missing");
-         for (int id : new int[]{9800, 9801, 9850, 9851, 9852, 9853, 9200, 9206, 9754, 9760, 9606, 9611, 9244, 9248}) {
+         // The 1.50 waist / costume slots and their cosmetics (swim rings 98xx, costumes 985x, glasses 975x, backs
+         // 960x) were taken out (not in 2.3.3 either): only the geo hats and auras of this package are left.
+         for (int id : new int[]{9200, 9206, 9244, 9248}) {
             check(com.astra.geo.GeoCosmetics.has(Cosmetics.byId(id)), "cosmetic missing: " + id);
          }
 
-         for (String k : new String[]{"cape", "wings", "aura", "trail", "hat", "back", "face", "mini", "pet", "waist", "costume"}) {
+         for (String k : new String[]{"cape", "wings", "aura", "trail", "hat", "back", "face", "mini", "pet"}) {
             Cosmetics.pick(k, 0);
          }
       });
@@ -43,30 +44,17 @@ final class Package150Test {
          client.player.setXRot(12.0F);
       });
 
-      // costumes: each part on its body part
-      for (int id : new int[]{9850, 9851, 9852, 9853}) {
-         int before = context.computeOnClient(client -> com.astra.geo.GeoCosmetics.drawnForTest);
-         context.runOnClient(client -> Cosmetics.pick("costume", id));
-         context.waitTicks(id == 9850 ? 30 : 12);
-         int drawn = context.computeOnClient(client -> com.astra.geo.GeoCosmetics.drawnForTest) - before;
-         check(drawn >= 6, "costume " + id + " drew " + drawn + " parts");
-         context.takeScreenshot("astra-150-costume-" + id);
-      }
-
-      context.runOnClient(client -> Cosmetics.pick("costume", 0));
-      // swim rings and own hats + glasses
-      int[][] pairs = {{9800, 9200, 9754}, {9801, 9205, 9758}, {0, 9206, 9760}, {0, 9151, 9756}};
+      // own hats + the face slot
+      int[][] pairs = {{9200, 9935}, {9205, 0}, {9206, 9935}};
       for (int[] p : pairs) {
          context.runOnClient(client -> {
-            Cosmetics.pick("waist", p[0]);
-            Cosmetics.pick("hat", p[1]);
-            Cosmetics.pick("face", p[2]);
+            Cosmetics.pick("hat", p[0]);
+            Cosmetics.pick("face", p[1]);
          });
-         shot(context, "front-" + p[0] + "-" + p[1] + "-" + p[2], 12);
+         shot(context, "front-" + p[0] + "-" + p[1], 12);
       }
 
       context.runOnClient(client -> {
-         Cosmetics.pick("waist", 0);
          Cosmetics.pick("hat", 0);
          Cosmetics.pick("face", 0);
          client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -75,18 +63,25 @@ final class Package150Test {
       context.runOnClient(client -> Cosmetics.pick("wings", 9430));
       shot(context, "wings-yinyang", 15);
       context.runOnClient(client -> Cosmetics.pick("wings", 0));
-      for (int back : new int[]{9603, 9609, 9606, 9608, 9611}) {
+      for (int back : new int[]{9913, 9915, 9917}) {
          context.runOnClient(client -> {
             Cosmetics.pick("back", back);
-            Cosmetics.pick("cape", back == 9603 || back == 9609 ? 9018 : 0);
+            Cosmetics.pick("cape", back == 9913 ? 9048 : 0);
          });
          shot(context, "back-" + back, 15);
       }
 
       context.runOnClient(client -> {
+         // The guitar (9611, cape_offset) is gone: a stand-in back item with a cape offset, tried on, checks that
+         // the render state's owner (AstraRenderState) still finds what you wear.
+         com.google.gson.JsonObject d = new com.google.gson.JsonObject();
+         d.addProperty("cape_offset", 4);
+         Cosmetics.tryOn = new Cosmetics.Cosmetic(99611, "back", "Test guitar", d, 0L);
          var st = new net.minecraft.client.renderer.entity.state.AvatarRenderState();
-         Emotes.STATE_OWNER.put(st, client.player.getUUID());
-         check(com.astra.geo.GeoCosmetics.capeOffset(st) > 0.2F, "cape doesn't move out over the guitar");
+         com.astra.AstraRenderState.setOwner(st, client.player.getUUID());
+         float off = com.astra.geo.GeoCosmetics.capeOffset(st);
+         Cosmetics.tryOn = null;
+         check(off > 0.2F, "cape doesn't move out over the guitar: " + off);
          Cosmetics.pick("back", 0);
          Cosmetics.pick("cape", 0);
          client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);

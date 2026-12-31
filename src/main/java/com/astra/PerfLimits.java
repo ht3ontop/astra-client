@@ -9,6 +9,7 @@ import net.minecraft.client.particle.HugeExplosionParticle;
 import net.minecraft.client.particle.HugeExplosionSeedParticle;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.TerrainParticle;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -25,7 +26,13 @@ import net.minecraft.world.phys.Vec3;
  * kind, hiding entities behind walls, and fewer particles. Ported from ht3-fps (own code).
  */
 public final class PerfLimits {
-   private static final Map<Integer, long[]> SEEN = new HashMap<>();
+   /** Entity id -> (game time << 1 | blocked) of the last wall check (no boxing, no arrays). */
+   private static final it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap SEEN = new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap();
+
+   static {
+      SEEN.defaultReturnValue(Long.MIN_VALUE);
+   }
+
    private static long lastPrune;
    /** Bad Optimizations: frame counter of the light texture. */
    public static int lightFrame;
@@ -124,8 +131,17 @@ public final class PerfLimits {
 
    /** True when the entity shouldn't be drawn this frame. */
    public static boolean cullEntity(Entity entity, double camX, double camY, double camZ) {
+      return cullEntityEarly(entity, camX, camY, camZ) || cullEntityHidden(entity, camX, camY, camZ);
+   }
+
+   private static boolean exempt(Entity entity) {
       Minecraft mc = Minecraft.getInstance();
-      if (entity == mc.getCameraEntity() || entity == mc.player || mc.player != null && entity.hasPassenger(mc.player)) {
+      return entity == mc.getCameraEntity() || entity == mc.player || mc.player != null && entity.hasPassenger(mc.player);
+   }
+
+   /** The checks without rays (asked for every entity, also the ones off screen: the pile count needs them all). */
+   public static boolean cullEntityEarly(Entity entity, double camX, double camY, double camZ) {
+      if (exempt(entity)) {
          return false;
       }
 
@@ -134,19 +150,35 @@ public final class PerfLimits {
          return true;
       }
 
+      if (entity instanceof Display) {
+         // Servers build borders, holograms and scenery from these. One can be huge while its position is far away
+         // or inside a block, so neither the distance nor the wall check fits. The server sets their view range.
+         return false;
+      }
+
       if (Effects.perfItemPiles && (entity instanceof ItemEntity || entity instanceof ExperienceOrb) && crowded(entity)) {
          return true;
       }
 
-      double d2 = entity.distanceToSqr(camX, camY, camZ);
       if (Effects.perfEntityLimits) {
+         double d2 = entity.distanceToSqr(camX, camY, camZ);
          int limit = limitFor(entity);
          if (limit > 0 && d2 > (double)limit * limit) {
             return true;
          }
       }
 
-      return Effects.perfEntityCulling && !MiniMods.installed("entityculling") && d2 > 64.0 && hidden(entity, new Vec3(camX, camY, camZ));
+      return false;
+   }
+
+   /** Hidden behind blocks (two rays, cached): only asked for entities that would be drawn otherwise. */
+   public static boolean cullEntityHidden(Entity entity, double camX, double camY, double camZ) {
+      if (!Effects.perfEntityCulling || exempt(entity) || entity instanceof Display || MiniMods.installed("entityculling")) {
+         // Display entities: their position says nothing about where they show (see cullEntityEarly).
+         return false;
+      }
+
+      return entity.distanceToSqr(camX, camY, camZ) > 64.0 && hidden(entity, new Vec3(camX, camY, camZ));
    }
 
    private static final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap PILE = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
@@ -199,18 +231,22 @@ public final class PerfLimits {
       }
 
       long now = e.level().getGameTime();
-      long[] c = SEEN.get(e.getId());
-      if (c != null && now - c[0] >= 0L && now - c[0] < 4L) {
-         return c[1] == 1L;
+      long c = SEEN.get(e.getId());
+      if (c != Long.MIN_VALUE) {
+         long age = now - (c >> 1);
+         // at most 4 ticks old as before; re-checked in the entity's own slot of 4 so not all of them re-cast on the same tick
+         if (age >= 0L && age < 4L && (age == 0L || (now + e.getId() & 3L) != 0L)) {
+            return (c & 1L) == 1L;
+         }
       }
 
       Vec3 mid = e.getBoundingBox().getCenter();
       Vec3 top = new Vec3(mid.x, e.getBoundingBox().maxY - 0.05, mid.z);
       boolean blocked = ray(e, cam, mid) && ray(e, cam, top);
-      SEEN.put(e.getId(), new long[]{now, blocked ? 1L : 0L});
+      SEEN.put(e.getId(), now << 1 | (blocked ? 1L : 0L));
       if (now - lastPrune > 200L || SEEN.size() > 4096) {
          lastPrune = now;
-         SEEN.entrySet().removeIf(en -> now - en.getValue()[0] > 100L);
+         SEEN.int2LongEntrySet().removeIf(en -> now - (en.getLongValue() >> 1) > 100L);
       }
 
       return blocked;

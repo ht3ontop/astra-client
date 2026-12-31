@@ -135,7 +135,7 @@ public class GlowFeature extends RenderLayer<AvatarRenderState, PlayerModel> imp
          return;
       }
 
-      java.util.UUID owner = Emotes.STATE_OWNER.get(state);
+      java.util.UUID owner = com.astra.AstraRenderState.owner(state);
       Minecraft mc = Minecraft.getInstance();
       boolean self = owner != null && mc.player != null && owner.equals(mc.player.getUUID());
       // The Renders page's preview window: your model shows the look even with Renders or "Yourself" off.

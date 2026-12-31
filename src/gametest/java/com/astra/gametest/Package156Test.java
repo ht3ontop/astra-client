@@ -167,12 +167,13 @@ final class Package156Test {
 
       // 3) the new cosmetics: all GeckoLib, on the player
       context.runOnClient(client -> {
-         for (int id : new int[]{9151, 9165, 9180, 9191, 9204, 9207, 9208, 9209, 9210, 9211, 9185, 9186, 9187, 9189, 9193, 9195, 9170,
-            9761, 9762, 9763, 9764, 9765, 9766, 9612, 9613, 9614, 9615, 9616, 9617, 9802, 9803, 9804, 9249, 9250, 9251}) {
+         // Of the 1.56 cosmetics only these are still in the catalog (hats 9151-9195 except 9204-9211, glasses
+         // 9761-9766, backs 9612-9617 and the waist slot 9802-9804 were taken out; not in 2.3.3 either).
+         for (int id : new int[]{9204, 9207, 9208, 9209, 9210, 9211, 9249, 9250, 9251}) {
             check(com.astra.geo.GeoCosmetics.has(Cosmetics.byId(id)), "not GeckoLib: " + id);
          }
 
-         for (String k : new String[]{"cape", "wings", "aura", "trail", "hat", "back", "face", "mini", "pet", "waist", "costume"}) {
+         for (String k : new String[]{"cape", "wings", "aura", "trail", "hat", "back", "face", "mini", "pet"}) {
             Cosmetics.pick(k, 0);
          }
 
@@ -182,8 +183,7 @@ final class Package156Test {
       });
       sp.getServer().runCommand("tp " + me + " 60 -60 60 0 0");
       context.waitTicks(15);
-      int[][] fronts = {{9151, 9761}, {9180, 9764}, {9207, 9765}, {9208, 9762}, {9209, 9766}, {9210, 9763}, {9211, 0}, {9185, 0},
-         {9186, 0}, {9187, 0}, {9189, 0}, {9193, 0}, {9195, 0}, {9170, 0}, {9165, 0}, {9204, 0}};
+      int[][] fronts = {{9207, 9935}, {9208, 0}, {9209, 9935}, {9210, 0}, {9211, 0}, {9204, 0}};
       for (int[] f : fronts) {
          context.runOnClient(client -> {
             Cosmetics.pick("hat", f[0]);
@@ -204,7 +204,7 @@ final class Package156Test {
          Cosmetics.pick("face", 0);
          client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
       });
-      for (int back : new int[]{9612, 9613, 9614, 9615, 9616, 9617}) {
+      for (int back : new int[]{9913, 9914, 9915, 9916, 9917, 9933}) {
          context.runOnClient(client -> Cosmetics.pick("back", back));
          context.waitTicks(8);
          context.takeScreenshot("astra-156-back-" + back);
@@ -215,18 +215,14 @@ final class Package156Test {
          client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
          client.player.setXRot(28.0F);
       });
-      for (int[] wa : new int[][]{{9802, 9249}, {9803, 9250}, {9804, 9251}}) {
-         context.runOnClient(client -> {
-            Cosmetics.pick("waist", wa[0]);
-            Cosmetics.pick("aura", wa[1]);
-         });
+      for (int aura : new int[]{9249, 9250, 9251}) {
+         context.runOnClient(client -> Cosmetics.pick("aura", aura));
          context.waitTicks(10);
-         context.takeScreenshot("astra-156-waist-aura-" + wa[0]);
+         context.takeScreenshot("astra-156-aura-" + aura);
       }
 
       // the preview on the hats page
       context.runOnClient(client -> {
-         Cosmetics.pick("waist", 0);
          Cosmetics.pick("aura", 0);
          Cosmetics.pick("hat", 9210);
          client.options.hideGui = false;

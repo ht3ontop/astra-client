@@ -8,8 +8,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 
 /**
- * Looks › Style Combos: save the looks you have on now (every style, the switches, shield colours and
- * cobweb see-through) under a name, and put a combo back on with one click.
+ * Looks › Style Combos: save the looks you have on now (every style, the switches, shield colours,
+ * cobweb see-through and GUI Tweaks) under a name, and put a combo back on with one click.
  */
 final class StyleCombosPanel extends PanelBase {
    private EditBox name;
@@ -78,7 +78,7 @@ final class StyleCombosPanel extends PanelBase {
       int boxH = rowH - 4;
       if (names.isEmpty()) {
          // Nothing saved yet: show how it works instead of an empty page.
-         String[][] steps = {{"1", "Pick your looks", "Styles, colours, shield and cobweb settings"}, {"2", "Name it", "Type a name in the box above"}, {"3", "Press Save", "Then switch whole setups with one click"}};
+         String[][] steps = {{"1", "Pick your looks", "Styles, colours, shield, cobweb and GUI Tweaks"}, {"2", "Name it", "Type a name in the box above"}, {"3", "Press Save", "Then switch whole setups with one click"}};
          for (String[] st : steps) {
             roundBox(ctx, this.x, top, this.w, 30, MenuTheme.card());
             roundBox(ctx, this.x + 6, top + 5, 20, 20, AstraScreen.withAlpha(MenuTheme.accent(), 0x40));
@@ -109,7 +109,7 @@ final class StyleCombosPanel extends PanelBase {
 
          roundBox(ctx, this.x, ry, this.w, boxH, hover ? MenuTheme.cardHover() : MenuTheme.card());
          int looks = StyleCombos.looks(n);
-         String count = looks + (looks == 1 ? " look" : " looks");
+         String count = looks + (looks == 1 ? " look" : " looks") + (StyleCombos.hasGuiTweaks(n) ? "  ·  GUI Tweaks" : "");
          int rgb = 0xFF000000 | java.awt.Color.HSBtoRGB(Math.floorMod(n.hashCode(), 360) / 360.0F, 0.5F, 0.95F);
          roundBox(ctx, this.x + 6, ry + 6, 20, 20, AstraScreen.withAlpha(rgb, 0x30));
          String initial = n.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
@@ -117,7 +117,7 @@ final class StyleCombosPanel extends PanelBase {
          int by = ry + 6;
          int nameW = (compact ? this.w : this.w - 170) - 40;
          this.bold(ctx, this.fit(n, nameW), this.x + 34, ry + 7, MenuTheme.text());
-         this.text(ctx, count, this.x + 34, ry + 18, MenuTheme.subtext());
+         this.text(ctx, this.fit(count, nameW), this.x + 34, ry + 18, MenuTheme.subtext());
          if (compact) {
             by = ry + 28;
          }
@@ -214,6 +214,7 @@ final class StyleCombosPanel extends PanelBase {
 
       int missing = this.screen.applyCombo(s);
       StyleCombos.applyCrosshairLook(n);
+      StyleCombos.applyGuiTweaks(n);
       if (missing < 0) {
          this.say("Couldn't put '" + n + "' on", 0xFFFF6B6B);
       } else if (missing > 0) {

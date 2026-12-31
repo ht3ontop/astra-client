@@ -19,8 +19,8 @@ public class HeadFeatureRendererMixin {
    private void astra$hatSize(
       PoseStack matrices, SubmitNodeCollector queue, int light, LivingEntityRenderState state, float limbAngle, float limbDistance, CallbackInfo ci
    ) {
-      Float s = Cosmetics.HAT_SCALE.get(state);
-      if (s != null) {
+      float s = com.astra.AstraRenderState.hatScale(state);
+      if (!Float.isNaN(s)) {
          matrices.scale(s, s, s);
       }
    }

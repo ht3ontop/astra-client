@@ -563,8 +563,6 @@ public final class ModConfig {
    public boolean idleThrone = false;
    public int idleThroneSeconds = 10;
    public int idleThroneColor = -7350017;
-   public boolean groupEmotes = false;
-   public boolean groupHint = false;
    public String ownCape = "";
    public int ownCapeFx = 0;
    public String ownWings = "0.1.1.ff5fa2.5fc8ff.ffffff";

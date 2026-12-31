@@ -2,7 +2,6 @@ package com.astra;
 
 import com.google.gson.JsonObject;
 import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -16,7 +15,8 @@ import net.minecraft.world.item.Item;
 public final class ItemScale {
    /** item id -> size (1 = normal). */
    public static final Map<String, Float> SIZES = new ConcurrentHashMap<>();
-   private static final Map<Object, Float> STATE_SCALE = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+   /** Item -> its id string, worked out once (ids never change; no new string per dropped item per frame). */
+   private static final Map<Item, String> IDS = new ConcurrentHashMap<>();
 
    private ItemScale() {
    }
@@ -26,7 +26,13 @@ public final class ItemScale {
    }
 
    public static String id(Item item) {
-      return BuiltInRegistries.ITEM.getKey(item).toString();
+      String id = IDS.get(item);
+      if (id == null) {
+         id = BuiltInRegistries.ITEM.getKey(item).toString();
+         IDS.put(item, id);
+      }
+
+      return id;
    }
 
    public static float of(Item item) {
@@ -44,8 +50,12 @@ public final class ItemScale {
 
    /** While the dropped item's render state is filled: its size (with the distance factor). */
    public static void remember(Object state, ItemEntity entity) {
+      if (!(state instanceof ItemScaleState st)) {
+         return;
+      }
+
       if (!on()) {
-         STATE_SCALE.remove(state);
+         st.astra$setItemScale(1.0F);
          return;
       }
 
@@ -58,16 +68,12 @@ public final class ItemScale {
          }
       }
 
-      if (Math.abs(s - 1.0F) < 0.001F) {
-         STATE_SCALE.remove(state);
-      } else {
-         STATE_SCALE.put(state, s);
-      }
+      // the size lives in the render state itself (ItemScaleStateMixin), not in a map keyed by a new state every frame
+      st.astra$setItemScale(Math.abs(s - 1.0F) < 0.001F ? 1.0F : s);
    }
 
    public static float scaleOf(Object state) {
-      Float s = STATE_SCALE.get(state);
-      return s == null ? 1.0F : s;
+      return state instanceof ItemScaleState st ? st.astra$itemScale() : 1.0F;
    }
 
    static void load(JsonObject o) {

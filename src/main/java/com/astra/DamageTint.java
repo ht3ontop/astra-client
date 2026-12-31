@@ -19,6 +19,11 @@ public final class DamageTint {
    private static boolean shaderReady;
    public static int currentGradient = -1;
    private static long shaderChecked;
+   /** Does the entity shader carry Astra's patch? Read once per resource reload (null = read again). */
+   private static volatile Boolean shaderPatched;
+   private static boolean irisLooked;
+   private static Object irisApi;
+   private static java.lang.reflect.Method irisInUse;
 
    private DamageTint() {
    }
@@ -56,7 +61,13 @@ public final class DamageTint {
          long now = Util.getMillis();
          if (now - shaderChecked > 3000L) {
             shaderChecked = now;
-            shaderReady = shaderInUse() && !irisShadersOn();
+            Boolean patched = shaderPatched;
+            if (patched == null) {
+               patched = shaderInUse();
+               shaderPatched = patched;
+            }
+
+            shaderReady = patched && !irisShadersOn();
          }
 
          return shaderReady;
@@ -71,6 +82,11 @@ public final class DamageTint {
       int u = feet << 4 | whiteU & 15;
       int v = 2816 | h << 4 | 3;
       return u | v << 16;
+   }
+
+   /** A resource reload happened: the entity shader may have changed (see AstraClient). */
+   public static void markDirty() {
+      shaderPatched = null;
    }
 
    private static boolean shaderInUse() {
@@ -90,9 +106,22 @@ public final class DamageTint {
 
    private static boolean irisShadersOn() {
       try {
-         Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
-         Object instance = api.getMethod("getInstance").invoke(null);
-         return (Boolean)api.getMethod("isShaderPackInUse").invoke(instance);
+         if (!irisLooked) {
+            // looked up once: without Iris this used to throw a ClassNotFoundException every 3 s
+            Class<?> api;
+            try {
+               api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+            } catch (ClassNotFoundException e) {
+               irisLooked = true;
+               return false;
+            }
+
+            irisApi = api.getMethod("getInstance").invoke(null);
+            irisInUse = api.getMethod("isShaderPackInUse");
+            irisLooked = true;
+         }
+
+         return irisInUse != null && (Boolean)irisInUse.invoke(irisApi);
       } catch (Throwable e) {
          return false;
       }

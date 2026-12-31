@@ -1,5 +1,6 @@
 package com.astra.studio.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -35,5 +36,14 @@ public abstract class BlastGlintArmorMixin {
    )
    private RenderType astra$blastArmor(Operation<RenderType> original, @Local(argsOnly = true) ItemStack stack) {
       return BlastGlint.armor((RenderType)original.call(new Object[0]), stack);
+   }
+
+   /** Steady Blast Prot glow: the piece's base layers are coloured toward the Blast Prot colour (trims keep theirs). */
+   @ModifyExpressionValue(
+      method = RENDER,
+      at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/EquipmentLayerRenderer;getColorForLayer(Lnet/minecraft/client/resources/model/EquipmentClientInfo$Layer;I)I")
+   )
+   private int astra$steadyColor(int original, @Local(argsOnly = true) ItemStack stack) {
+      return BlastGlint.armorColor(original, stack);
    }
 }

@@ -58,7 +58,7 @@ public class GeoCosmetics extends RenderLayer<AvatarRenderState, PlayerModel> {
          return;
       }
 
-      UUID owner = Emotes.STATE_OWNER.get(state);
+      UUID owner = com.astra.AstraRenderState.owner(state);
       if (owner == null || state.isInvisible) {
          return;
       }
@@ -160,7 +160,7 @@ public class GeoCosmetics extends RenderLayer<AvatarRenderState, PlayerModel> {
 
    /** How far (blocks) a worn back item sticks out, so the cape hangs over it instead of through it. */
    public static float capeOffset(AvatarRenderState state) {
-      UUID owner = Emotes.STATE_OWNER.get(state);
+      UUID owner = com.astra.AstraRenderState.owner(state);
       if (owner == null) {
          return 0.0F;
       }

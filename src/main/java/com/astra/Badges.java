@@ -47,6 +47,8 @@ public final class Badges {
       return Component.literal("\ue006").setStyle(Gui.font(Style.EMPTY, Identifier.fromNamespaceAndPath("astra", "badge")).withColor(colour & 0xFFFFFF));
    }
 
+   /** In chat the rank is written out in front of the name: "Astra Client Owner Name: hi". */
+   static final String STAFF_CHAT = "Astra Client ";
    private static final long REGISTER_EVERY = 1800000L;
    private static final long LOOKUP_AGAIN = 90000L;
    private static final long LOOKUP_GAP = 30000L;
@@ -179,9 +181,37 @@ public final class Badges {
       return ids;
    }
 
-   /** Just the icon, for players whose nametag the server hides. */
+   /** Just the icon (and Owner / Admin), for players whose nametag the server hides. */
    public static Component logoOnly(UUID id) {
-      return has(id) ? logoFor(id) : null;
+      return has(id) ? withStaff(id, logoFor(id)) : null;
+   }
+
+   /** The nametag with "Owner" / "Admin" right after the name; everyone else's stays as it is. */
+   public static Component withStaff(UUID id, Component name) {
+      PlayerRanks.Rank staff = name == null ? null : PlayerRanks.staff(id);
+      return staff == null ? name : Component.empty().append(name).append(PlayerRanks.staffText(" ", staff));
+   }
+
+   /**
+    * May the written rank go in front of the name at this spot? Only for the sender: not when another online
+    * player or a "name: " comes first (someone writing an admin's name must not look like that admin).
+    */
+   private static boolean isSender(String flat, int at, ClientPacketListener net) {
+      String before = flat.substring(0, at);
+      if (before.contains(": ") || before.startsWith("[Astra")) {
+         return false;
+      }
+
+      if (net != null && !before.isBlank()) {
+         Set<String> words = new HashSet<>(List.of(before.split("[^A-Za-z0-9_]+")));
+         for (PlayerInfo e : net.getOnlinePlayers()) {
+            if (words.contains(e.getProfile().name())) {
+               return false;
+            }
+         }
+      }
+
+      return true;
    }
 
    public static Component withLogo(UUID id, Component name) {
@@ -288,6 +318,11 @@ public final class Badges {
             }
 
             out.append(logoFor(who)).append(Component.literal(" ").setStyle(styles.get(k)));
+            PlayerRanks.Rank staff = isSender(flat, at, net) ? PlayerRanks.staff(who) : null;
+            if (staff != null) {
+               out.append(PlayerRanks.staffText(STAFF_CHAT, staff)).append(Component.literal(" ").setStyle(styles.get(k)));
+            }
+
             out.append(Component.literal(p.substring(cut)).setStyle(styles.get(k)));
             done = true;
          } else {

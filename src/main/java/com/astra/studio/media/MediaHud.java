@@ -61,7 +61,7 @@ public final class MediaHud {
       keyLyrics = KeyBindingHelper.registerKeyBinding(
          new KeyMapping("key.astrax.lyrics_toggle", Type.KEYSYM, InputConstants.UNKNOWN.getValue(), category)
       );
-      keyLyricsFix = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.astrax.lyrics_fix", Type.KEYSYM, -1, category));
+      keyLyricsFix = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.astrax.lyrics_fix", Type.KEYSYM, com.astra.compat.Keys.NONE, category));
       WorldRenderEvents.AFTER_ENTITIES.register((AfterEntities)context -> FloatingLyrics.renderWorld(context.matrices(), context.commandQueue()));
       HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("astrax", "media_hud"), (ctx, tick) -> Safe.run("Spotify HUD", () -> render(ctx)));
       HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("astrax", "lyrics_bar"), (ctx, tick) -> Safe.run("LyricsBar", () -> LyricsBar.render(ctx)));

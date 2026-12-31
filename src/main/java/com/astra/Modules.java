@@ -47,6 +47,7 @@ public final class Modules {
       BetterGrass.register();
       TooltipScroll.register();
       PvpHud.register();
+      StunSlamStreak.register();
       DynamicLights.register();
       LootBeams.register();
       Waypoints.register();
@@ -470,6 +471,10 @@ public final class Modules {
    }
 
    private static void infoLines(GuiGraphics ctx, Minecraft mc) {
+      if (!Effects.pingDisplay && !Effects.sprintHud) {
+         return; // nothing to show: no list built every frame
+      }
+
       java.util.List<String> lines = new java.util.ArrayList<>();
       if (Effects.pingDisplay && mc.getConnection() != null && mc.player != null) {
          PlayerInfo e = mc.getConnection().getPlayerInfo(mc.player.getUUID());

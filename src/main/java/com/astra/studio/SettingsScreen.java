@@ -961,8 +961,8 @@ public class SettingsScreen extends ScaledScreen {
                Items.NETHER_STAR,
                "VIP & Premium",
                "VIP & Premium",
-               "Ride your pet, throne of light, own cape and wings, group emotes",
-               "Auf dem Begleiter sitzen, Thron aus Licht, eigenes Cape, eigene Flügel, Gruppen-Emotes",
+               "Ride your pet, throne of light, own cape and wings",
+               "Auf dem Begleiter sitzen, Thron aus Licht, eigenes Cape, eigene Flügel",
                () -> DiscordLink.has(16) ? "VIP" : (DiscordLink.has(32) ? "Premium" : ""),
                null,
                null,
@@ -7870,25 +7870,6 @@ public class SettingsScreen extends ScaledScreen {
          }
       }
 
-      y = this.section(ctx, Lang.t("GROUP EMOTE", "GRUPPEN-EMOTE"), y, mx, my, "groupEmotes", "groupHint");
-      y = this.note(
-            ctx,
-            Lang.t(
-               "You start an emote and everyone with the mod near you can do it too, in the same beat. Starting needs VIP, joining works for everyone: open the emote menu and click \"Join\".",
-               "Du startest ein Emote, und alle mit der Mod in deiner Nähe können im selben Takt mitmachen. Starten geht mit VIP, mitmachen können alle: Emote-Menü öffnen und auf \"Mitmachen\" klicken."
-            ),
-            y,
-            -10525067
-         )
-         + 2;
-      y = this.roleToggle(ctx, y, Lang.t("My emotes are group emotes", "Meine Emotes sind Gruppen-Emotes"), vip, "VIP", c.groupEmotes, mx, my, v -> {
-         cfg().groupEmotes = v;
-         this.changed();
-      });
-      y = this.toggle(ctx, y, Lang.t("Show on screen when I can join", "Auf dem Bildschirm zeigen, wenn ich mitmachen kann"), c.groupHint, mx, my, v -> {
-         cfg().groupHint = v;
-         this.changed();
-      });
       y = this.section(ctx, Lang.t("COMPANIONS", "BEGLEITER"), y, mx, my, "petPremiumHats", "petTwoItems", "petCopyFirst", "petRide", "petRiding");
       y = this.roleToggle(ctx, y, Lang.t("Premium hats for companions", "Premium-Hüte für Begleiter"), premium, "PREMIUM", c.petPremiumHats, mx, my, v -> {
          cfg().petPremiumHats = v;
@@ -8146,17 +8127,6 @@ public class SettingsScreen extends ScaledScreen {
          )
          + 2;
       y = this.keyRow(ctx, y, Lang.t("Emote menu", "Emote-Menü"), Emotes.key(), mx, my) + 2;
-      y = this.keyRow(ctx, y, Lang.t("Dance along", "Mittanzen"), Emotes.joinKey(), mx, my) + 2;
-      y = this.note(
-            ctx,
-            Lang.t(
-               "Someone near you is dancing: press it and you join in with the same dance.",
-               "Tanzt jemand in deiner Nähe: drück die Taste und du tanzt dasselbe mit."
-            ),
-            y,
-            -10525067
-         )
-         + 2;
       y = this.emoteCards(ctx, y, 0, true) + 2;
       boolean premium = DiscordLink.has(32);
       y = this.section(ctx, "PREMIUM", y);

@@ -17,8 +17,9 @@ import net.fabricmc.loader.api.FabricLoader;
 /**
  * Style combos: your own named sets of looks (Looks › Style Combos). A combo keeps every style you
  * picked (crystals, totems, blocks, TNT, snow...) together with the switches, shield colours and
- * cobweb see-through and the crosshair size (Auto / GUI 1-6), and puts them all back with one click. Modules stay as
- * they are; combos saved before 1.56 have no crosshair size and leave yours alone. Saved in config/astra_style_combos.json.
+ * cobweb see-through, the crosshair size (Auto / GUI 1-6) and every GUI Tweaks setting (GUI scales, blur, effect
+ * timers, pause menu...), and puts them all back with one click. Modules stay as they are; combos saved before 1.56
+ * have no crosshair size and older combos no GUI Tweaks, and those leave yours alone. Saved in config/astra_style_combos.json.
  */
 public final class StyleCombos {
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -85,6 +86,13 @@ public final class StyleCombos {
       return new Profiles.Setup(s.selections(), s.toggles(), s.shieldColor(), size, s.disabledShieldColor(), s.cobwebOpacity());
    }
 
+   /** Whether a combo carries GUI Tweaks (combos saved before this don't). */
+   public static synchronized boolean hasGuiTweaks(String name) {
+      load();
+      JsonObject o = COMBOS.get(name);
+      return o != null && o.has("gui_tweaks") && o.get("gui_tweaks").isJsonObject();
+   }
+
    /** How many looks a combo changes (for the list). */
    public static synchronized int looks(String name) {
       Integer known = LOOKS.get(name);
@@ -113,8 +121,84 @@ public final class StyleCombos {
       xh.addProperty("gap", Effects.xhairGap);
       xh.addProperty("outline", Effects.xhairOutline);
       o.add("crosshair_look", xh);
+      // Every other GUI Tweaks setting (GUI scales, blur, durability, effect timers, pause menu...)
+      o.add("gui_tweaks", guiTweaksNow());
       COMBOS.put(name, o);
       write();
+   }
+
+   /** Looks › GUI Tweaks as it is now (the crosshair size and drawn crosshair have their own keys). */
+   private static JsonObject guiTweaksNow() {
+      JsonObject g = new JsonObject();
+      g.addProperty("no_blur", Effects.guiNoBlur);
+      g.addProperty("durability", Effects.guiDurability);
+      g.addProperty("effects", Effects.guiEffects);
+      g.addProperty("effects_side", Effects.guiEffectsSide);
+      g.addProperty("hud_scale", Effects.guiHudScale);
+      g.addProperty("hotbar_scale", Effects.guiHotbarScale);
+      g.addProperty("chat_scale", Effects.guiChatScale);
+      g.addProperty("inventory_scale", Effects.guiInventoryScale);
+      g.addProperty("menu_scale", Effects.guiMenuScale);
+      g.addProperty("menu_backdrop", MenuTheme.menuBackdrop());
+      g.addProperty("pause_style", MenuTheme.pauseStyle);
+      g.addProperty("disconnect_on_top", Effects.pauseDisconnectUp);
+      g.addProperty("leave_confirm", Effects.leaveConfirm);
+      g.addProperty("xhair_vanilla_blend", Effects.xhairVanillaBlend);
+      return g;
+   }
+
+   private static double scaleOf(JsonObject g, String key, double now) {
+      if (!g.has(key)) {
+         return now;
+      }
+
+      double v = g.get(key).getAsDouble();
+      return v <= 0 ? 0 : Math.max(1.0, Math.min(GuiScales.MAX, v));
+   }
+
+   private static boolean flag(JsonObject g, String key, boolean now) {
+      return g.has(key) ? g.get(key).getAsBoolean() : now;
+   }
+
+   /**
+    * Puts the combo's GUI Tweaks back (GUI scales, blur, durability, effect timers, pause menu...). Combos
+    * saved before this have none and leave yours alone. The new scales are picked up on the next tick.
+    */
+   public static synchronized boolean applyGuiTweaks(String name) {
+      load();
+      JsonObject o = COMBOS.get(name);
+      if (o == null || !o.has("gui_tweaks") || !o.get("gui_tweaks").isJsonObject()) {
+         return false;
+      }
+
+      try {
+         JsonObject g = o.getAsJsonObject("gui_tweaks");
+         Effects.guiNoBlur = flag(g, "no_blur", Effects.guiNoBlur);
+         Effects.guiDurability = flag(g, "durability", Effects.guiDurability);
+         Effects.guiEffects = flag(g, "effects", Effects.guiEffects);
+         Effects.guiEffectsSide = g.has("effects_side") ? Math.max(0, Math.min(1, g.get("effects_side").getAsInt())) : Effects.guiEffectsSide;
+         Effects.guiHudScale = scaleOf(g, "hud_scale", Effects.guiHudScale);
+         Effects.guiHotbarScale = scaleOf(g, "hotbar_scale", Effects.guiHotbarScale);
+         Effects.guiChatScale = scaleOf(g, "chat_scale", Effects.guiChatScale);
+         Effects.guiInventoryScale = scaleOf(g, "inventory_scale", Effects.guiInventoryScale);
+         Effects.guiMenuScale = scaleOf(g, "menu_scale", Effects.guiMenuScale);
+         Effects.pauseDisconnectUp = flag(g, "disconnect_on_top", Effects.pauseDisconnectUp);
+         Effects.leaveConfirm = flag(g, "leave_confirm", Effects.leaveConfirm);
+         Effects.xhairVanillaBlend = flag(g, "xhair_vanilla_blend", Effects.xhairVanillaBlend);
+         // read the menu theme first, so saving it doesn't read the file over what we set
+         boolean backdrop = flag(g, "menu_backdrop", MenuTheme.menuBackdrop());
+         MenuTheme.menuBackdrop = backdrop;
+         if (g.has("pause_style")) {
+            MenuTheme.pauseStyle = Math.floorMod(g.get("pause_style").getAsInt(), MenuTheme.PAUSE_STYLES.length);
+         }
+
+         MenuTheme.save();
+         Effects.save();
+         return true;
+      } catch (Exception e) {
+         AstraClient.LOGGER.warn("Couldn't put the GUI Tweaks of combo '{}' back: {}", name, e.toString());
+         return false;
+      }
    }
 
    /** Puts the combo's drawn crosshair back (GUI Tweaks › Crosshair); combos saved before this leave yours alone. */

@@ -41,7 +41,7 @@ public final class EmoteFiles {
                CLIPS.put(id, clip);
                float seconds = o.has("seconds") ? o.get("seconds").getAsFloat() : clip.length();
                EMOTES.add(new Emotes.Emote(id, o.get("name").getAsString(), seconds, o.has("bpm") ? o.get("bpm").getAsFloat() : 60.0F,
-                  o.has("canMove") && o.get("canMove").getAsBoolean(), o.has("joinable") && o.get("joinable").getAsBoolean()));
+                  o.has("canMove") && o.get("canMove").getAsBoolean()));
             }
          }
       } catch (Exception ex) {

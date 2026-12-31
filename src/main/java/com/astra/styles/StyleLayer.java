@@ -30,7 +30,7 @@ extends RenderLayer<AvatarRenderState, PlayerModel> {
 
     @Override
     public void submit(PoseStack matrices, SubmitNodeCollector queue, int light, AvatarRenderState state, float limbAngle, float limbDistance) {
-        java.util.UUID owner = com.astra.Emotes.STATE_OWNER.get(state);
+        java.util.UUID owner = com.astra.AstraRenderState.owner(state);
         if (owner == null || state.isInvisible || com.astra.PerfLimits.farCosmetic(state)) {
             return;
         }

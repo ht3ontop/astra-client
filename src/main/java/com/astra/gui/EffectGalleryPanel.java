@@ -89,7 +89,15 @@ final class EffectGalleryPanel extends PanelBase {
 
    private static String maceAnimIcon(String id) {
       return switch (id) {
-         case "ring", "crater", "lightning", "anime", "meteor", "shatter", "gravity", "damage" -> id;
+         case "ring", "crater", "lightning", "anime", "meteor", "shatter", "gravity", "damage", "blackhole" -> id;
+         case "twinwave", "nova" -> "shockwave";
+         case "firemeteor" -> "meteor";
+         case "thunder" -> "lightning";
+         case "cracks" -> "crater";
+         case "runes" -> "gravity";
+         case "crystals" -> "freeze";
+         case "blades" -> "anime";
+         case "windburst" -> "tornado";
          default -> "ring";
       };
    }
@@ -173,6 +181,12 @@ final class EffectGalleryPanel extends PanelBase {
          case STONE_STATUE, GLITCH -> "p:flash";
          case WITHERING -> "p:fall:5A5A66";
          case ASHES -> "p:fall:9A9AA6";
+         case SKY_BEAM, ORBITAL_BEAM -> "pillar";
+         case VOID_BEAM -> "p:rise:B04DFF";
+         case ICE_BEAM -> "p:rise:CFF4FF";
+         case SNOW_CLOUD -> "p:fall:FFFFFF";
+         case STARDUST -> "p:spiral:FFD54A";
+         case FIRE_RING -> "p:ring:FF9A1A";
          default -> "p:burst";
       };
    }

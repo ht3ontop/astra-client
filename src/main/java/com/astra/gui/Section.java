@@ -22,7 +22,7 @@ enum Section {
    BLOCKS("Blocks", () -> Items.OBSIDIAN, true, Group.OBSIDIAN, Group.GLOWSTONE, Group.BLOCK_LOOKS, Group.COBWEB, Group.BLOCK_BREAKING, Group.FIRE, Group.TEXTURES, Group.TNT, Group.LEVERS),
    GEAR("Gear", () -> Items.NETHERITE_CHESTPLATE, true, Group.NETHERITE_TOOLS, Group.MACES, Group.TRIDENTS, Group.BOWS, Group.WIND_CHARGES, Group.XP_BOTTLES, Group.NETHERITE_ARMOUR, Group.ELYTRAS, Group.SPEARS),
    HUD("HUD", () -> Items.TARGET, true, Group.INVENTORY, Group.GUI_BUTTONS, Group.HOTBARS, Group.HEARTS, Group.HUNGER, Group.CROSSHAIR, Group.SPOTIFY),
-   MISC("Misc", () -> Items.ENCHANTED_BOOK, true, Group.GLINT, Group.PACK_SKY, Group.STYLE_COMBOS, Group.FONTS),
+   MISC("Misc", () -> Items.ENCHANTED_BOOK, true, Group.GLINT, Group.PACK_SKY, Group.STYLE_COMBOS, Group.FONTS, Group.SOUND_PACKS),
    EFFECTS(
       "Effects",
       () -> Items.FIREWORK_ROCKET,
@@ -163,6 +163,7 @@ enum Section {
       Group.MOD_ARMOR_HUD,
       Group.MOD_RECONNECT,
       Group.MOD_MACE_GUARD,
+      Group.MOD_STUN_STREAK,
       Group.MOD_WAYPOINTS,
       Group.MOD_WATCH
    );

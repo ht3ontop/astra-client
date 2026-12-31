@@ -1,7 +1,6 @@
 package com.astra.studio.emote;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -9,14 +8,11 @@ import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import com.astra.studio.access.AccessControl;
-import com.astra.studio.config.ModConfig;
 import com.astra.studio.online.DiscordLink;
 import com.astra.studio.online.EmoteSync;
-import com.astra.studio.ui.Lang;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.network.chat.Component;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
@@ -33,14 +29,10 @@ public final class Emotes {
    private static final double MOVED = 0.35;
    private static final Map<UUID, Emotes.Play> PLAYING = new ConcurrentHashMap<>();
    private static KeyMapping key;
-   private static KeyMapping joinKey;
    private static CameraType cameraBefore;
    private static boolean hadWorld;
    private static EmoteMoves.Def wanted;
    private static long wantedUntil;
-   private static final double GROUP_NEAR = 24.0;
-   private static final long GROUP_SHORT = 8000L;
-   private static UUID wantedHost;
 
    private static float soft(float x) {
       x = Math.max(0.0F, Math.min(1.0F, x));
@@ -51,77 +43,11 @@ public final class Emotes {
    }
 
    public static void register(Category category) {
-      key = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.astrax.emotes", Type.KEYSYM, -1, category));
-      joinKey = KeyBindingHelper.registerKeyBinding(
-         new KeyMapping("key.astrax.emote_join", Type.KEYSYM, InputConstants.UNKNOWN.getValue(), category)
-      );
+      key = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.astrax.emotes", Type.KEYSYM, com.astra.compat.Keys.NONE, category));
    }
 
    public static KeyMapping key() {
       return key;
-   }
-
-   public static KeyMapping joinKey() {
-      return joinKey;
-   }
-
-   private static void say(Minecraft mc, String text) {
-      mc.player.displayClientMessage(Component.literal(text), true);
-   }
-
-   public static boolean joinKeySet() {
-      return joinKey != null && !joinKey.isUnbound();
-   }
-
-   public static void joinNearest() {
-      Minecraft mc = Minecraft.getInstance();
-      if (mc.player != null && mc.level != null && AccessControl.isAllowed()) {
-         List<Emotes.Host> hs = hosts();
-         if (!hs.isEmpty()) {
-            join(hs.get(0).id());
-         } else {
-            long now = Util.getMillis();
-            Player best = null;
-            Emotes.Play bestPlay = null;
-
-            for (Entry<UUID, Emotes.Play> e : PLAYING.entrySet()) {
-               Emotes.Play p = e.getValue();
-               if (p.end <= 0L && !e.getKey().equals(mc.player.getUUID()) && (p.def.loop() || now - p.shown <= 8000L)) {
-                  Player who = mc.level.getPlayerByUUID(e.getKey());
-                  if (who != null
-                     && !who.isInvisible()
-                     && !(who.distanceToSqr(mc.player) > 576.0)
-                     && (best == null || who.distanceToSqr(mc.player) < best.distanceToSqr(mc.player))) {
-                     best = who;
-                     bestPlay = p;
-                  }
-               }
-            }
-
-            if (best == null) {
-               say(mc, Lang.t("Nobody near you is dancing.", "Gerade tanzt niemand in deiner Nähe."));
-            } else {
-               EmoteMoves.Def d = bestPlay.def;
-               if (!allowed(d) || !groupable(d)) {
-                  say(
-                     mc,
-                     d.premium()
-                        ? Lang.t("You get this emote with VIP or Premium.", "Dieses Emote gibt es mit VIP oder Premium.")
-                        : Lang.t("You get this dance with a role like VIP or Media.", "Diesen Tanz gibt es mit einer Rolle wie VIP oder Media.")
-                  );
-               } else if (calm(mc.player) && mc.player.onGround() && !(mc.player.getDeltaMovement().horizontalDistanceSqr() > 0.0025)) {
-                  wanted = null;
-                  wantedHost = null;
-                  start(mc.player.getUUID(), d, d.loop() ? bestPlay.start : now);
-                  front(mc);
-                  EmoteSync.mine(d.id(), false, null);
-                  EmoteSync.tick(mc);
-               } else {
-                  play(d);
-               }
-            }
-         }
-      }
    }
 
    public static boolean allowed(EmoteMoves.Def d) {
@@ -146,62 +72,6 @@ public final class Emotes {
       return p != null && p.end <= 0L ? p.def : null;
    }
 
-   public static boolean grouping() {
-      return ModConfig.get().groupEmotes && DiscordLink.has(16);
-   }
-
-   private static boolean groupable(EmoteMoves.Def d) {
-      return !d.id().startsWith("rps_") && !d.id().startsWith("dice") && !d.id().startsWith("coin");
-   }
-
-   public static List<Emotes.Host> hosts() {
-      Minecraft mc = Minecraft.getInstance();
-      if (!PLAYING.isEmpty() && mc.player != null && mc.level != null) {
-         long now = Util.getMillis();
-         List<Emotes.Host> out = new ArrayList<>();
-
-         for (Entry<UUID, Emotes.Play> e : PLAYING.entrySet()) {
-            Emotes.Play p = e.getValue();
-            if (p.group && p.end <= 0L && !e.getKey().equals(mc.player.getUUID()) && (p.def.loop() || now - p.shown <= 8000L)) {
-               Player who = mc.level.getPlayerByUUID(e.getKey());
-               if (who != null && !who.isInvisible() && !(who.distanceToSqr(mc.player) > 576.0)) {
-                  out.add(new Emotes.Host(e.getKey(), who.getScoreboardName(), p.def, p.shown));
-               }
-            }
-         }
-
-         out.sort(Comparator.comparingDouble(h -> mc.level.getPlayerByUUID(h.id).distanceToSqr(mc.player)));
-         return out;
-      } else {
-         return List.of();
-      }
-   }
-
-   public static UUID joined() {
-      LocalPlayer me = Minecraft.getInstance().player;
-      Emotes.Play p = me == null ? null : PLAYING.get(me.getUUID());
-      return p != null && p.end <= 0L ? p.host : null;
-   }
-
-   public static void join(UUID host) {
-      Minecraft mc = Minecraft.getInstance();
-      Emotes.Play h = PLAYING.get(host);
-      if (h != null && h.group && h.end <= 0L && mc.player != null && AccessControl.isAllowed()) {
-         if (calm(mc.player) && mc.player.onGround() && !(mc.player.getDeltaMovement().horizontalDistanceSqr() > 0.0025)) {
-            wanted = null;
-            wantedHost = null;
-            start(mc.player.getUUID(), h.def, h.def.loop() ? h.start : Util.getMillis());
-            PLAYING.get(mc.player.getUUID()).host = host;
-            front(mc);
-            EmoteSync.mine(h.def.id(), false, host);
-            EmoteSync.tick(mc);
-         } else {
-            wantedHost = host;
-            wantedUntil = Util.getMillis() + 1500L;
-         }
-      }
-   }
-
    private static void front(Minecraft mc) {
       if (cameraBefore == null && mc.options.getCameraType().isFirstPerson()) {
          cameraBefore = mc.options.getCameraType();
@@ -215,12 +85,9 @@ public final class Emotes {
       if (d != null && mc.player != null && AccessControl.isAllowed() && allowed(d)) {
          if (calm(mc.player) && mc.player.onGround() && !(mc.player.getDeltaMovement().horizontalDistanceSqr() > 0.0025)) {
             wanted = null;
-            wantedHost = null;
             start(mc.player.getUUID(), d, Util.getMillis());
-            boolean group = grouping() && groupable(d);
-            PLAYING.get(mc.player.getUUID()).group = group;
             front(mc);
-            EmoteSync.mine(d.id(), group, null);
+            EmoteSync.mine(d.id());
             EmoteSync.tick(mc);
          } else {
             if (wanted != d) {
@@ -242,7 +109,7 @@ public final class Emotes {
       if (p != null && p.end == 0L) {
          p.end(Util.getMillis(), quick);
          if (p.def.loop() || (float)(p.end - p.start) < p.def.seconds() * 1000.0F - 100.0F) {
-            EmoteSync.mine("", false, null);
+            EmoteSync.mine("");
             EmoteSync.tick(Minecraft.getInstance());
          }
       }
@@ -280,7 +147,7 @@ public final class Emotes {
       return e.swinging;
    }
 
-   public static void remote(UUID id, String emote, long age, boolean group, UUID host) {
+   public static void remote(UUID id, String emote, long age) {
       EmoteMoves.Def d = EmoteMoves.byId(emote);
       Emotes.Play p = PLAYING.get(id);
       long now = Util.getMillis();
@@ -289,21 +156,7 @@ public final class Emotes {
             p.end(now, false);
          }
       } else if (d.loop() || age <= 8000L) {
-         Emotes.Play h = host == null ? null : PLAYING.get(host);
-         start(id, d, d.loop() ? (h != null && h.def == d && h.end == 0L ? h.start : now - age) : now);
-         Emotes.Play q = PLAYING.get(id);
-         q.group = group;
-         q.host = host;
-         if (group && d.loop()) {
-            for (Entry<UUID, Emotes.Play> e : PLAYING.entrySet()) {
-               Emotes.Play o = e.getValue();
-               if (id.equals(o.host) && o.def == d && o.end <= 0L && o.start != q.start) {
-                  Emotes.Play moved = new Emotes.Play(d, q.start, o.shown, o.before);
-                  moved.host = id;
-                  PLAYING.put(e.getKey(), moved);
-               }
-            }
-         }
+         start(id, d, d.loop() ? now - age : now);
       }
    }
 
@@ -370,26 +223,12 @@ public final class Emotes {
             }
          }
 
-         while (joinKey != null && com.astra.KeyCombo.consumeClick(joinKey)) {
-            if (mc.screen == null && mc.player.isAlive() && !mc.player.isSpectator()) {
-               joinNearest();
-            }
-         }
-
          long now = Util.getMillis();
          if (wanted != null) {
             if (now <= wantedUntil && !moving(mc)) {
                play(wanted);
             } else {
                wanted = null;
-            }
-         }
-
-         if (wantedHost != null) {
-            if (now <= wantedUntil && !moving(mc)) {
-               join(wantedHost);
-            } else {
-               wantedHost = null;
             }
          }
 
@@ -402,13 +241,6 @@ public final class Emotes {
                } else if (p.end <= 0L) {
                   Player who = mc.level.getPlayerByUUID(e.getKey());
                   boolean done = !p.def.loop() && (float)(now - p.start) > p.def.seconds() * 1000.0F;
-                  if (me && p.host != null && p.def.loop()) {
-                     Emotes.Play h = PLAYING.get(p.host);
-                     if (h == null || h.end > 0L || h.def != p.def) {
-                        done = true;
-                     }
-                  }
-
                   if (who != null && !done) {
                      if (!p.placed) {
                         p.x = who.getX();
@@ -545,16 +377,9 @@ public final class Emotes {
       }
    }
 
-   public static void groupForTest(UUID id, String emote, UUID host) {
-      remote(id, emote, 0L, host == null, host);
-   }
-
    public static String stateForTest(UUID id) {
       Emotes.Play p = PLAYING.get(id);
       return p == null ? "-" : p.def.id() + (p.end > 0L ? " (Ende)" : "");
-   }
-
-   public record Host(UUID id, String name, EmoteMoves.Def emote, long start) {
    }
 
    private static final class Play {
@@ -568,8 +393,6 @@ public final class Emotes {
       double y;
       double z;
       boolean placed;
-      boolean group;
-      UUID host;
 
       Play(EmoteMoves.Def def, long start, long now, Emotes.Play before) {
          this.def = def;

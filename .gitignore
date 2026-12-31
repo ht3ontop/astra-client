@@ -25,3 +25,7 @@ ports/*/addon/build/
 ports/*/addon/.gradle/
 addon/build/
 addon/.gradle/
+# secrets: signing keys and server logins never go into git
+*.pem
+*.key
+deploy/

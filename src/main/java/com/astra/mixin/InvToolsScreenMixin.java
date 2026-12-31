@@ -47,6 +47,8 @@ public abstract class InvToolsScreenMixin {
       }
    }
 
+   // 26.4: slots are SlotWidgets; the dimming and padlock are drawn by SlotWidgetLooksMixin (ports/mc26.4.1/override).
+   //#if MC < 26.4
    @Inject(method = "renderSlot(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/inventory/Slot;II)V", at = @At("TAIL"))
    private void astra$dim(GuiGraphics ctx, Slot slot, int mx, int my, CallbackInfo ci) {
       if (!Effects.invTools) {
@@ -61,6 +63,7 @@ public abstract class InvToolsScreenMixin {
          com.astra.DropGuard.drawLock(ctx, slot.x + 10, slot.y + 9);
       }
    }
+   //#endif
 
    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
    private void astra$altClick(MouseButtonEvent event, boolean doubled, CallbackInfoReturnable<Boolean> cir) {
@@ -71,8 +74,14 @@ public abstract class InvToolsScreenMixin {
       }
    }
 
+   //#if MC >= 26.4
+   //$$ @Inject(method = "slotClicked(Lnet/minecraft/client/gui/components/inventory/SlotWidget;IILnet/minecraft/world/inventory/ClickType;)V", at = @At("HEAD"), cancellable = true)
+   //$$ private void astra$locked(net.minecraft.client.gui.components.inventory.SlotWidget widget, int slotId, int button, ClickType type, CallbackInfo ci) {
+   //$$    Slot slot = widget == null ? null : widget.slot();
+   //#else
    @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true)
    private void astra$locked(Slot slot, int slotId, int button, ClickType type, CallbackInfo ci) {
+   //#endif
       if (!Effects.invTools || !Effects.invToolsLocks) {
          return;
       }

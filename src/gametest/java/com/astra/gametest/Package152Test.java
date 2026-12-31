@@ -12,8 +12,9 @@ final class Package152Test {
 
    static void run(ClientGameTestContext context, TestSingleplayerContext sp) {
       context.runOnClient(client -> {
-         Cosmetics.pick("back", 9603);
-         Cosmetics.pick("cape", 9018);
+         // (back 9603 and cape 9018 are gone from the catalog: Twin Katanas and the Storm cape instead)
+         Cosmetics.pick("back", 9913);
+         Cosmetics.pick("cape", 9048);
          client.options.hideGui = true;
          client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
          CapeCancelFlag.cancel = true;

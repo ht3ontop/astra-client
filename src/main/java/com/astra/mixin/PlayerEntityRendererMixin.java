@@ -39,8 +39,9 @@ public class PlayerEntityRendererMixin {
       }
 
       com.astra.disguise.Disguises.trims(player.getUUID(), state);
-      ASTRA$CARRIER.remove(state);
-      ASTRA$LIFT.remove(state);
+      com.astra.AstraRenderState astra$st = (com.astra.AstraRenderState)state;
+      astra$st.astra$setTagCarrier(false);
+      astra$st.astra$setTagLift(0.0F);
       // Where the server's own nametag (text displays / armor stands) ends above the feet, -1 if it draws none.
       double serverTop = player instanceof net.minecraft.world.entity.player.Player sp && player != mc.player ? com.astra.ServerNametags.top(sp) : -1.0;
       // A server that draws its own nametag (text displays / armor stands): that one stays, Astra adds no second one.
@@ -64,6 +65,8 @@ public class PlayerEntityRendererMixin {
             }
          }
 
+         // Astra Owner / Admin: the rank right after the name (confirmed by the backend).
+         state.nameTag = Badges.withStaff(player.getUUID(), state.nameTag);
          int pops = Effects.popCounter && Effects.popNametag ? CombatTracker.pops(player.getUUID()) : 0;
          if (pops > 0) {
             state.nameTag = Effects.popLeft
@@ -74,9 +77,9 @@ public class PlayerEntityRendererMixin {
          if (player instanceof net.minecraft.world.entity.player.Player pl && player != mc.player) {
             Component totems = com.astra.InvSee.nametagLine(pl);
             if (totems != null) {
-               ASTRA$TOTEM_LINE.put(state, totems);
+               astra$st.astra$setTotemLine(totems);
             } else {
-               ASTRA$TOTEM_LINE.remove(state);
+               astra$st.astra$setTotemLine(null);
             }
          }
 
@@ -94,7 +97,7 @@ public class PlayerEntityRendererMixin {
          if (serverTop >= 0.0 && state.nameTagAttachment != null) {
             double nameTop = state.nameTagAttachment.y + 0.5;
             if (serverTop > nameTop) {
-               ASTRA$LIFT.put(state, (float)(serverTop - nameTop + 0.05));
+               astra$st.astra$setTagLift((float)(serverTop - nameTop + 0.05));
             }
          }
       } else if (serverTop >= 0.0 && !state.isInvisible && state.distanceToCameraSq < 4096.0) {
@@ -111,9 +114,9 @@ public class PlayerEntityRendererMixin {
          // Player Totem Counter on servers with their own nametags: the line hangs on the player, not on the vanilla tag.
          Component totems = player instanceof net.minecraft.world.entity.player.Player pl ? com.astra.InvSee.nametagLine(pl) : null;
          if (totems != null) {
-            ASTRA$TOTEM_LINE.put(state, totems);
+            astra$st.astra$setTotemLine(totems);
          } else {
-            ASTRA$TOTEM_LINE.remove(state);
+            astra$st.astra$setTotemLine(null);
          }
 
          // vanilla hangs a name down from 0.5 above its attachment point (one line is 0.225 tall):
@@ -127,34 +130,29 @@ public class PlayerEntityRendererMixin {
             // Empty carrier so the nametag pass runs; astra$tagHead draws only the extras and cancels (no empty box).
             state.nameTag = Component.empty();
             state.nameTagAttachment = above;
-            ASTRA$CARRIER.add(state);
+            astra$st.astra$setTagCarrier(true);
          }
       }
    }
 
    @org.spongepowered.asm.mixin.Unique
    private boolean astra$raised;
-   /** States whose nametag is only a carrier for the extra lines (the server draws the name itself). */
-   @org.spongepowered.asm.mixin.Unique
-   private static final java.util.Set<AvatarRenderState> ASTRA$CARRIER = java.util.Collections.newSetFromMap(java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>()));
-   /** Player Totem Counter: the line drawn above each player's nametag. */
-   /** How far Astra's extra lines go up to clear a server's own lines over the vanilla name. */
-   @org.spongepowered.asm.mixin.Unique
-   private static final java.util.Map<AvatarRenderState, Float> ASTRA$LIFT = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
-   @org.spongepowered.asm.mixin.Unique
-   private static final java.util.Map<AvatarRenderState, Component> ASTRA$TOTEM_LINE = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+   // In the render state itself (AstraRenderState), no longer synchronized WeakHashMaps keyed by a new state per frame:
+   // tagCarrier = the nametag is only a carrier for the extra lines (the server draws the name itself),
+   // totemLine = Player Totem Counter's line above the nametag, tagLift = how far Astra's extra lines go up to clear
+   // a server's own lines over the vanilla name.
 
    // The Spotify line under the nametag (VIP); an animated nametag (VIP) is drawn by astra instead.
    @Inject(method = "submitNameTag(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V", at = @At("HEAD"), cancellable = true)
    private void astra$tagHead(AvatarRenderState state, com.mojang.blaze3d.vertex.PoseStack matrices, net.minecraft.client.renderer.SubmitNodeCollector queue, net.minecraft.client.renderer.state.CameraRenderState camera, CallbackInfo ci) {
       this.astra$raised = false;
-      if (ASTRA$CARRIER.contains(state) && state.nameTagAttachment != null) {
+      if (((com.astra.AstraRenderState)state).astra$tagCarrier() && state.nameTagAttachment != null) {
          this.astra$extras(state, matrices, queue, camera);
          ci.cancel();
          return;
       }
 
-      java.util.UUID owner = com.astra.Emotes.STATE_OWNER.get(state);
+      java.util.UUID owner = com.astra.AstraRenderState.owner(state);
       if (owner == null || state.nameTag == null || state.nameTagAttachment == null) {
          return;
       }
@@ -177,8 +175,8 @@ public class PlayerEntityRendererMixin {
       // the name itself would travel upwards with them.
       if (com.astra.Tags.rowHeight(state.nameTag, owner) > 0.0F) {
          // A score line under the name (and the totem line over it) lifts the name: the clan rows go over those too.
-         float lines = (state.scoreText != null ? 1 : 0) + (ASTRA$TOTEM_LINE.get(state) != null ? 1 : 0);
-         com.astra.Tags.draw(state, owner, up + lines * 9.0F * 1.15F * 0.025F + ASTRA$LIFT.getOrDefault(state, 0.0F), matrices, queue, camera);
+         float lines = (state.scoreText != null ? 1 : 0) + (((com.astra.AstraRenderState)state).astra$totemLine() != null ? 1 : 0);
+         com.astra.Tags.draw(state, owner, up + lines * 9.0F * 1.15F * 0.025F + ((com.astra.AstraRenderState)state).astra$tagLift(), matrices, queue, camera);
       }
 
       if (!"none".equals(anim)) {
@@ -219,9 +217,10 @@ public class PlayerEntityRendererMixin {
          return;
       }
 
-      Component totems = state.nameTag != null && state.nameTagAttachment != null ? ASTRA$TOTEM_LINE.get(state) : null;
-      boolean carrier = ASTRA$CARRIER.contains(state);
-      float raise = ASTRA$LIFT.getOrDefault(state, 0.0F);
+      com.astra.AstraRenderState astra$st = (com.astra.AstraRenderState)state;
+      Component totems = state.nameTag != null && state.nameTagAttachment != null ? astra$st.astra$totemLine() : null;
+      boolean carrier = astra$st.astra$tagCarrier();
+      float raise = astra$st.astra$tagLift();
       matrices.pushPose();
       matrices.translate(0.0F, raise, 0.0F);
       if (totems != null) {
@@ -233,7 +232,7 @@ public class PlayerEntityRendererMixin {
       }
 
       // Hologram Text (Media and up): a glowing text above everything else on the nametag.
-      java.util.UUID holoOwner = state.nameTagAttachment != null ? com.astra.Emotes.STATE_OWNER.get(state) : null;
+      java.util.UUID holoOwner = state.nameTagAttachment != null ? com.astra.AstraRenderState.owner(state) : null;
       if (holoOwner != null && state.distanceToCameraSq < 48.0 * 48.0 && (com.astra.Effects.holoOthers || com.astra.Cosmetics.isMe(holoOwner))) {
          String holo = com.astra.Extras.holoOf(holoOwner);
          if (!holo.isEmpty()) {
@@ -244,7 +243,7 @@ public class PlayerEntityRendererMixin {
       }
 
       // Chat Tools › chat bubbles: the message above the head, highest line on top.
-      java.util.UUID bubbleOwner = state.nameTagAttachment != null ? com.astra.Emotes.STATE_OWNER.get(state) : null;
+      java.util.UUID bubbleOwner = state.nameTagAttachment != null ? com.astra.AstraRenderState.owner(state) : null;
       java.util.List<Component> bubble = bubbleOwner == null || state.distanceToCameraSq > 64.0 * 64.0 ? java.util.List.of() : com.astra.ChatToolsX.bubbleText(bubbleOwner);
       if (!bubble.isEmpty()) {
          int below = (state.nameTag != null && !carrier ? 1 : 0) + (state.scoreText != null ? 1 : 0) + (totems != null ? 1 : 0);

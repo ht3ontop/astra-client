@@ -50,7 +50,8 @@ final class Package142Test {
       context.waitTicks(5);
 
       // --- Prop emotes ----------------------------------------------------------------------------------
-      String[][] shots = {{"swing", "1", "20"}, {"hammock", "1", "30"}, {"campfire", "2", "30"}, {"guitar", "2", "25"}};
+      // (The "guitar" prop emote is gone, replaced by Air Guitar without props; not in 2.3.3 either.)
+      String[][] shots = {{"swing", "1", "20"}, {"hammock", "1", "30"}, {"campfire", "2", "30"}};
       context.runOnClient(client -> {
          client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
          client.player.setXRot(25.0F);

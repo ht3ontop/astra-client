@@ -5,6 +5,8 @@
   "plugin": "com.astra.AstraMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "AstraRenderStateMixin",
+    "ItemScaleStateMixin",
     "AbstractButtonLabMixin",
     "PlayerInfoLookupMixin",
     "EditBoxLabMixin",
@@ -240,6 +242,7 @@
     "FoodDataAccessor",
     "FightPresetsGateMixin",
     "InventoryScaleWindowMixin",
+    "BorderlessWindowMixin",
     "InventoryScaleScreenMixin",
     "ParticleEngineAccessor",
     "MinecraftClientAccessor",

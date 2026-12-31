@@ -30,6 +30,9 @@ public final class AutoUpdate {
    private static volatile String latestJar;
    /** File name of that jar on the website (astra-x.jar or astra-x.jar). */
    private static volatile String latestFile;
+   /** Release signature (base64) and SHA-256 of that jar from /api/latest2 (null on a server without them). */
+   private static volatile String latestSig;
+   private static volatile String latestSha;
    /** null = not asked yet, then the player's answer. Saved in config/astra/update.json. */
    private static Boolean auto;
    private static boolean loaded;
@@ -103,6 +106,8 @@ public final class AutoUpdate {
             JsonObject o = JsonParser.parseString(r.body()).getAsJsonObject();
             latestJar = o.has("version") && !o.get("version").isJsonNull() ? o.get("version").getAsString() : null;
             latestFile = o.has("file") && !o.get("file").isJsonNull() ? o.get("file").getAsString() : null;
+            latestSig = o.has("sig") && !o.get("sig").isJsonNull() ? o.get("sig").getAsString() : null;
+            latestSha = o.has("sha256") && !o.get("sha256").isJsonNull() ? o.get("sha256").getAsString() : null;
          }
       }).whenComplete((v, e) -> {
          if (e != null) {
@@ -150,14 +155,24 @@ public final class AutoUpdate {
       }
    }
 
+   /** The jar for this Minecraft version: astra-X.jar on 1.21.11, astra-X+mc26.2.jar on 26.2 and so on. */
+   static String expectedFile(String version) {
+      String mc = net.minecraft.SharedConstants.getCurrentVersion().name();
+      return "astra-" + version + ("1.21.11".equals(mc) ? "" : "+mc" + mc) + ".jar";
+   }
+
    private static void download() {
       if (!FabricLoader.getInstance().isDevelopmentEnvironment() && !com.astra.Backend.URL.isEmpty() && !downloading) {
          String version = newest();
          if (version != null && version.matches("[0-9.]{3,20}")) {
             Path current = ownJar();
             if (current != null) {
+               // Only the jar made for this Minecraft version (the website's file name must be exactly that one)
+               String name = expectedFile(version);
                String file = latestFile;
-               String name = file != null && version.equals(latestJar) && file.matches("(astra|astra)-[0-9.]{3,20}\\.jar") ? file : "astra-" + version + ".jar";
+               boolean fromLatest = version.equals(latestJar) && name.equals(file);
+               String knownSig = fromLatest ? latestSig : null;
+               String knownSha = fromLatest && UpdateSignature.validSha(latestSha) ? latestSha : null;
                Path target = current.resolveSibling(name);
                Path pending = current.resolveSibling(name + ".update");
                if (!target.equals(current)) {
@@ -165,7 +180,17 @@ public final class AutoUpdate {
                   Thread t = new Thread(
                      () -> {
                         try {
-                           if (!Files.isRegularFile(pending) || !isOurJar(pending, version)) {
+                           String sig = knownSig != null ? knownSig : fetchSig(name);
+                           boolean havePending = false;
+                           if (Files.isRegularFile(pending)) {
+                              // left from an earlier start: kept only if it still checks out
+                              havePending = sig != null && UpdateSignature.check(pending, name, version, sig, knownSha) == null && isOurJar(pending, version);
+                              if (!havePending) {
+                                 Files.deleteIfExists(pending);
+                              }
+                           }
+
+                           if (!havePending) {
                               HttpRequest req = HttpRequest.newBuilder(URI.create((com.astra.Backend.URL + "/downloads/") + name))
                                  .header("User-Agent", "astra-autoupdate")
                                  .timeout(Duration.ofSeconds(60L))
@@ -183,9 +208,16 @@ public final class AutoUpdate {
                                  Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING);
                               }
 
-                              if (!isOurJar(tmp, version)) {
+                              // Nothing in the download is opened or loaded before the release signature checks out
+                              String why = UpdateSignature.check(tmp, name, version, sig, knownSha);
+                              if (why == null && !isOurJar(tmp, version)) {
+                                 why = "not an Astra " + version + " jar";
+                              }
+
+                              if (why != null) {
                                  Files.deleteIfExists(tmp);
-                                 AstraClient.LOGGER.warn("The downloaded update {} didn't check out, skipped", version);
+                                 AstraClient.LOGGER.warn("Update {} could not be verified ({}), skipped", version, why);
+                                 notVerified();
                                  return;
                               }
 
@@ -194,7 +226,7 @@ public final class AutoUpdate {
 
                            ready = version;
                            swapOnExit(current, pending, target);
-                           AstraClient.LOGGER.info("Update {} downloaded, it's used from the next start", version);
+                           AstraClient.LOGGER.info("Update {} downloaded and verified, it's used from the next start", version);
                            Minecraft mc = Minecraft.getInstance();
                            mc.execute(
                               () -> {
@@ -227,6 +259,34 @@ public final class AutoUpdate {
       }
    }
 
+   /** The detached release signature next to the jar (/downloads/<jar>.sig, base64), or null when there is none. */
+   private static String fetchSig(String name) {
+      try {
+         HttpRequest req = HttpRequest.newBuilder(URI.create(com.astra.Backend.URL + "/downloads/" + name + ".sig"))
+            .header("User-Agent", "astra-autoupdate")
+            .timeout(Duration.ofSeconds(20L))
+            .build();
+         HttpResponse<String> r = Stats.HTTP.send(req, BodyHandlers.ofString());
+         String s = r.body() == null ? "" : r.body().trim();
+         return r.statusCode() == 200 && s.matches("[A-Za-z0-9+/=]{40,200}") ? s : null;
+      } catch (Exception e) {
+         return null;
+      }
+   }
+
+   private static void notVerified() {
+      Minecraft mc = Minecraft.getInstance();
+      mc.execute(() -> {
+         if (com.astra.gui.lab.Lab.on()) {
+            com.astra.gui.AstraToast.show(null, "Astra update", "Update could not be verified, skipped");
+            return;
+         }
+
+         SystemToast.add(mc.getToastManager(), SystemToastId.PERIODIC_NOTIFICATION,
+            Component.literal("Astra update").withStyle(ChatFormatting.RED), Component.literal("Update could not be verified, skipped"));
+      });
+   }
+
    private static final String MOD = "astra";
 
    /** Old "astra-X.jar.update" files that were never installed (a launcher that closes the game hard skips the swap). */
@@ -239,7 +299,7 @@ public final class AutoUpdate {
 
       try (java.util.stream.Stream<Path> files = Files.list(current.getParent())) {
          for (Path f : (Iterable<Path>)files::iterator) {
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("astra-([0-9.]{3,20})\\.jar\\.update").matcher(f.getFileName().toString());
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("astra-([0-9.]{3,20})(?:\\+mc[0-9.]{3,12})?\\.jar\\.(?:update|part)").matcher(f.getFileName().toString());
             if (m.matches() && Announcements.compare(m.group(1), ownVersion()) <= 0) {
                Files.deleteIfExists(f);
             }

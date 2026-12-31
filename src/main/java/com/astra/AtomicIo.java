@@ -94,6 +94,15 @@ public final class AtomicIo {
          return target;
       }
 
+      return writeSync(target, data);
+   }
+
+   /**
+    * Writes right now, also on the game thread with Lag Spike Guard on: for files the game reads straight after (Astra's
+    * resource pack). A deferred write there made Apply swap in the picture that was in the pack before (or vanilla),
+    * and could even bring back a file deleted in the meantime.
+    */
+   public static Path writeSync(Path target, byte[] data) throws IOException {
       // One lock per file: two different files never wait for each other.
       Path key = target.toAbsolutePath().normalize();
       synchronized (LOCKS.computeIfAbsent(key, k -> new Object())) {

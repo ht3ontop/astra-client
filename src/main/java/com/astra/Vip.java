@@ -23,6 +23,8 @@ import net.minecraft.client.Minecraft;
  */
 public final class Vip {
    private static volatile String cachedFor;
+   /** cachedFor as a UUID (only when it is exactly UUID.toString() of it), so the checks don't build strings. */
+   private static volatile UUID cachedUuid;
    private static volatile boolean cached;
    /** Unix seconds when VIP ends; 0 = forever. */
    private static volatile long until;
@@ -34,7 +36,10 @@ public final class Vip {
    private static volatile boolean admin;
    /** Rank overrides from the admin panel: module name -> all / vip / friend / media / none (see Ranks). */
    private static volatile JsonObject ranks = new JsonObject();
-   private static boolean loaded;
+   private static volatile boolean loaded;
+   /** Only for reading vip.json once and for writing it: the getters (called while drawing) never wait on it. */
+   private static final Object LOAD_LOCK = new Object();
+   private static final Object WRITE_LOCK = new Object();
 
    private Vip() {
    }
@@ -47,32 +52,52 @@ public final class Vip {
       return Minecraft.getInstance().getUser().getProfileId();
    }
 
-   public static synchronized boolean active() {
+   private static boolean mine(UUID me) {
+      return me != null && me.equals(cachedUuid);
+   }
+
+   private static void setCachedFor(String uuid) {
+      UUID u = null;
+      if (uuid != null) {
+         try {
+            u = UUID.fromString(uuid);
+            if (!u.toString().equals(uuid)) {
+               u = null;
+            }
+         } catch (IllegalArgumentException e) {
+            u = null;
+         }
+      }
+
+      cachedUuid = u;
+      cachedFor = uuid;
+   }
+
+   public static boolean active() {
       load();
       UUID me = me();
-      return me != null && cached && me.toString().equals(cachedFor) && (until == 0L || until * 1000L > System.currentTimeMillis());
+      long ends = until;
+      return cached && mine(me) && (ends == 0L || ends * 1000L > System.currentTimeMillis());
    }
 
    /** The friend role, for the logged-in account (kept from the last backend answer). */
-   public static synchronized boolean friend() {
+   public static boolean friend() {
       if (Boolean.getBoolean("astra.testFriend")) {
          return true;
       }
 
       load();
-      UUID me = me();
-      return me != null && friend && me.toString().equals(cachedFor);
+      return friend && mine(me());
    }
 
    /** The media role, for the logged-in account. */
-   public static synchronized boolean media() {
+   public static boolean media() {
       if (Boolean.getBoolean("astra.testMedia")) {
          return true;
       }
 
       load();
-      UUID me = me();
-      return me != null && media && me.toString().equals(cachedFor);
+      return media && mine(me());
    }
 
    /** Rank icons for yourself: the Media role itself and the owner role (see PlayerRanks). */
@@ -80,21 +105,19 @@ public final class Vip {
    static volatile boolean owner;
 
    /** The owner role, for the logged-in account. */
-   public static synchronized boolean owner() {
+   public static boolean owner() {
       load();
-      UUID me = me();
-      return me != null && owner && me.toString().equals(cachedFor);
+      return owner && mine(me());
    }
 
    /** The admin role, for the logged-in account. */
-   public static synchronized boolean admin() {
+   public static boolean admin() {
       if (Boolean.getBoolean("astra.testAdmin")) {
          return true;
       }
 
       load();
-      UUID me = me();
-      return me != null && admin && me.toString().equals(cachedFor);
+      return admin && mine(me());
    }
 
    private static UUID lastAccount;
@@ -142,7 +165,7 @@ public final class Vip {
    }
 
    /** The admin panel's rank for a module, or null when it uses the client's default. */
-   public static synchronized String rankOf(String module) {
+   public static String rankOf(String module) {
       load();
       JsonObject r = ranks;
       return r.has(module) ? r.get(module).getAsString() : null;
@@ -180,11 +203,19 @@ public final class Vip {
          return;
       }
 
-      loaded = true;
+      synchronized (LOAD_LOCK) {
+         if (!loaded) {
+            readFile();
+            loaded = true;
+         }
+      }
+   }
+
+   private static void readFile() {
       try {
          if (Files.isRegularFile(file())) {
             JsonObject o = JsonParser.parseString(Files.readString(file(), StandardCharsets.UTF_8)).getAsJsonObject();
-            cachedFor = o.has("uuid") ? o.get("uuid").getAsString() : null;
+            setCachedFor(o.has("uuid") ? o.get("uuid").getAsString() : null);
             cached = o.has("vip") && o.get("vip").getAsBoolean();
             until = o.has("until") && !o.get("until").isJsonNull() ? o.get("until").getAsLong() : 0L;
             friend = o.has("friend") && o.get("friend").getAsBoolean();
@@ -199,19 +230,35 @@ public final class Vip {
       }
    }
 
-   private static synchronized void remember(String uuid, boolean vip, long ends) {
-      boolean same = uuid.equals(cachedFor);
-      remember(uuid, vip, ends, same && friend, same && media, same ? ranks : new JsonObject());
+   private static void remember(String uuid, boolean vip, long ends) {
+      synchronized (WRITE_LOCK) {
+         boolean same = uuid.equals(cachedFor);
+         remember(uuid, vip, ends, same && friend, same && media, same ? ranks : new JsonObject());
+      }
    }
 
-   private static synchronized void remember(String uuid, boolean vip, long ends, boolean isFriend, boolean isMedia, JsonObject rankMap) {
-      boolean changed = vip != cached || !uuid.equals(cachedFor);
-      friend = isFriend;
-      media = isMedia;
-      ranks = rankMap;
-      cachedFor = uuid;
-      cached = vip;
-      until = ends;
+   private static void remember(String uuid, boolean vip, long ends, boolean isFriend, boolean isMedia, JsonObject rankMap) {
+      synchronized (WRITE_LOCK) {
+         rememberLocked(uuid, vip, ends, isFriend, isMedia, rankMap);
+      }
+   }
+
+   /** Holds WRITE_LOCK (never taken by the getters), so the disk write can't stall a frame. */
+   private static void rememberLocked(String uuid, boolean vip, long ends, boolean isFriend, boolean isMedia, JsonObject rankMap) {
+      boolean changed;
+      synchronized (LOAD_LOCK) {
+         // never at the same time as the first read of vip.json (that would put the old values back); everything
+         // that file holds is set here and written below, so reading it afterwards would give the same values
+         changed = vip != cached || !uuid.equals(cachedFor);
+         friend = isFriend;
+         media = isMedia;
+         ranks = rankMap;
+         until = ends;
+         cached = vip;
+         setCachedFor(uuid);
+         loaded = true;
+      }
+
       try {
          Files.createDirectories(file().getParent());
          JsonObject o = new JsonObject();

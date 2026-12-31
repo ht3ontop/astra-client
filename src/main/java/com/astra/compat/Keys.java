@@ -13,9 +13,21 @@ public final class Keys {
    private Keys() {
    }
 
-   /** The game's key code for a GLFW key code (the same number before 26.3); -1 stays -1. */
+   /**
+    * "No key" in the game's own numbers: -1 before 26.3, 0 (InputConstants.UNKNOWN) on SDL. A key mapping whose
+    * default is -1 on 26.3+ went back to -1 on "Reset Keys" and crashed the game when the next world/screen
+    * grabbed the mouse (KeyMapping.setAll reads SDL's key array at index -1).
+    */
+   //#if MC >= 26.3
+   //$$ public static final int NONE = InputConstants.UNKNOWN.getValue();
+   //#else
+   public static final int NONE = -1;
+   //#endif
+
+   /** The game's key code for a GLFW key code (the same number before 26.3); -1 becomes {@link #NONE}. */
    public static int of(int glfw) {
       return switch (glfw) {
+         case -1 -> NONE;
          case 32 -> InputConstants.KEY_SPACE;
          case 39 -> InputConstants.KEY_APOSTROPHE;
          case 44 -> InputConstants.KEY_COMMA;

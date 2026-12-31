@@ -25,7 +25,7 @@ public class ModuleTransparentMixin {
          return false;
       }
 
-      java.util.UUID owner = com.astra.Emotes.STATE_OWNER.get(state);
+      java.util.UUID owner = com.astra.AstraRenderState.owner(state);
       return owner != null && !owner.equals(net.minecraft.client.Minecraft.getInstance().getUser().getProfileId());
    }
 

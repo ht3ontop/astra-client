@@ -387,7 +387,7 @@ public final class MenuShell {
       m.add(new Module("Leave Confirm", "Click Disconnect twice, no misclicks in a fight", "Player", Group.MOD_LEAVE_CONFIRM, () -> Effects.leaveConfirm, v -> Effects.leaveConfirm = v, always));
       // Performance tab (only what Sodium, ImmediatelyFast, EntityCulling & co. don't already do, plus vanilla's own video settings)
       m.add(new Module("FPS Boost", "One click: the settings that cost FPS, off", "Performance", Group.MOD_PERF_BOOST, null, null, always));
-      m.add(new Module("Video Settings", "Render distance, max FPS, VSync", "Performance", Group.MOD_PERF_VIDEO, null, null, always));
+      m.add(new Module("Video Settings", "Render distance, max FPS, VSync, fullscreen", "Performance", Group.MOD_PERF_VIDEO, null, null, always));
       m.add(new Module("Details", "Clouds, particles, shadows, biome blend…", "Performance", Group.MOD_PERF_DETAILS, null, null, always));
       m.add(new Module("FPS Limits", "Main menu FPS and a cap while tabbed out", "Performance", Group.MOD_PERF_FPS, () -> Effects.perfUnfocusedFps > 0 || Effects.perfMenuFps > 0, v -> {
          Effects.perfUnfocusedFps = v ? 30 : 0;
@@ -436,6 +436,7 @@ public final class MenuShell {
       m.add(new Module("FPS Spoof", "Every FPS counter shows more: 1.2x, 1.5x, 2x…", "Player", Group.MOD_FPS_SPOOF, () -> Effects.fpsSpoof > 1.001, v -> Effects.fpsSpoof = v ? 2.0 : 1.0, com.astra.Vip::admin));
       m.add(new Module("Auto Reconnect", "Back onto the server after a kick or crash", "Player", Group.MOD_RECONNECT, () -> Effects.autoReconnect, v -> Effects.autoReconnect = v, always));
       m.add(new Module("Stun Slam Guard", "Mace too early or too late? It tells you", "PvP", Group.MOD_MACE_GUARD, () -> Effects.maceGuard, v -> Effects.maceGuard = v, always));
+      m.add(new Module("Stun Slam Streak", "Counts your stun slams in a row, with effects that get better the longer your streak is", "PvP", Group.MOD_STUN_STREAK, () -> { com.astra.StunSlamStreak.load(); return com.astra.StunSlamStreak.on; }, com.astra.StunSlamStreak::set, always));
       m.add(new Module("Waypoints", "Beams and markers, J adds one", "Player", Group.MOD_WAYPOINTS, () -> Effects.waypoints, v -> Effects.waypoints = v, always));
       m.add(new Module("Watch Together", "YouTube and Twitch with friends, in sync", "Player", Group.MOD_WATCH, null, null, always));
       // PvP
@@ -448,7 +449,7 @@ public final class MenuShell {
          com.astra.PvpFx.streakStyle = v ? (com.astra.PvpFx.streakStyle == 0 ? 1 : com.astra.PvpFx.streakStyle) : 0;
          com.astra.PvpFx.save();
       }, always));
-      m.add(new Module("Crit Effects", "Your own particles on critical hits: sparks, stars, hearts, flash, slash and more", "PvP", Group.MOD_CRIT_FX, () -> { com.astra.PvpFx.load(); return com.astra.PvpFx.critStyle != 0; }, v -> {
+      m.add(new Module("Crit Effects", "Your own particles on critical hits: sparks, stars, hearts, flames, cherry, snow and more", "PvP", Group.MOD_CRIT_FX, () -> { com.astra.PvpFx.load(); return com.astra.PvpFx.critStyle != 0; }, v -> {
          com.astra.PvpFx.load();
          com.astra.PvpFx.critStyle = v ? (com.astra.PvpFx.critStyle == 0 ? 1 : com.astra.PvpFx.critStyle) : 0;
          com.astra.PvpFx.save();
@@ -486,7 +487,7 @@ public final class MenuShell {
       m.add(new Module("Crystal", "End crystal looks, and a glow inside them in your colour", "Looks", Group.END_CRYSTALS, null, null, always));
       m.add(new Module("Anchor", "Respawn anchor looks", "Looks", Group.RESPAWN_ANCHORS, null, null, always));
       m.add(new Module("Glowstone", "Glowstone looks", "Looks", Group.GLOWSTONE, null, null, always));
-      m.add(new Module("Blocks", "Deepslate, stone, snow and rails", "Looks", Group.BLOCK_LOOKS, null, null, always));
+      m.add(new Module("Blocks", "Deepslate, stone, cobblestone, grass, snow and rails", "Looks", Group.BLOCK_LOOKS, null, null, always));
       m.add(new Module("Totem", "Totem looks and sizes", "Looks", Group.TOTEMS, null, null, always));
       m.add(new Module("Pearls", "Ender pearl looks", "Looks", Group.ENDER_PEARLS, null, null, always));
       m.add(new Module("XP Bottle", "Bottle o' enchanting looks", "Looks", Group.XP_BOTTLES, null, null, always));
@@ -510,12 +511,13 @@ public final class MenuShell {
       m.add(new Module("Hunger", "Hunger bar looks", "Looks", Group.HUNGER, null, null, always));
       m.add(new Module("Crosshair", "Your own crosshair", "Looks", Group.CROSSHAIR, null, null, always));
       m.add(new Module("Font", "The lettering of the whole game", "Looks", Group.FONTS, null, null, always));
-      m.add(new Module("Textures", "Ores, water & lava, arrows, potions and particles", "Looks", Group.TEXTURES, null, null, always));
+      m.add(new Module("Textures", "Ores, water & lava, arrows, potions, rockets, fishing rods and particles", "Looks", Group.TEXTURES, null, null, always));
       m.add(new Module("TNT", "TNT and TNT minecart looks", "Looks", Group.TNT, null, null, always));
       m.add(new Module("Lever", "Lever looks", "Looks", Group.LEVERS, null, null, always));
       // after the list
       m.add(new Module("Spears", "Spear looks of every material", "Looks", Group.SPEARS, null, null, always));
       m.add(new Module("Pack Skies", "Skies from your resource packs", "Looks", Group.PACK_SKY, null, null, always));
+      m.add(new Module("Sound Packs", "Sounds for hits, crits, explosions, totem pops, the mace and more", "Looks", Group.SOUND_PACKS, null, null, always));
       m.add(new Module("Item Animations", "Animated item textures", "Looks", Group.ANIMATIONS, null, null, always));
       // Items you added yourself (Add Item), each with its looks from your packs
       java.util.Set<String> taken = new java.util.HashSet<>();
@@ -1521,11 +1523,17 @@ public final class MenuShell {
       }
    }
 
+   /** Pinned at the very top of Settings: check for an update and check your rank. */
+   private static List<Setting> pinned() {
+      return List.of(
+         new Setting("Check for update", updateText(), null, null, updateLabel(), MenuShell::updateButton),
+         new Setting("Check for rank", vipText(), null, null, checkingVip ? "Checking…" : "Check", MenuShell::vipButton)
+      );
+   }
+
    private static List<Setting> about() {
       return List.of(
          new Setting("Astra Client " + com.astra.Announcements.installedVersion(), "Menu key: " + com.astra.AstraClient.openKeyName(), null, null, null, null),
-         new Setting("Updates", updateText(), null, null, updateLabel(), MenuShell::updateButton),
-         new Setting("Astra+ rank", vipText(), null, null, checkingVip ? "Checking…" : "Check", MenuShell::vipButton),
          new Setting("Is Astra safe?", "What Astra does on your PC, and the checksum of every release to check your file", null, null, "Open",
             () -> com.astra.compat.Links.uri(com.astra.Backend.URL + "/#safe")),
          new Setting("Report a bug", "Something broken? The admins read every report", null, null, "Report", () -> report("bug", "Report a bug")),
@@ -1633,7 +1641,7 @@ public final class MenuShell {
          left = List.of(new Block("STYLES", List.of(), false, false, true), new Block("PRESETS", List.of(), false, true), new Block("THEME", appearance(), true), new Block("MENU", menuDesign(), false));
          right = List.of(new Block("PAUSE MENU", pauseDesign(), false), new Block("HUD & SCREENS", hudDesign(), false));
       } else {
-         left = List.of(new Block("GENERAL", general(), false), new Block("FEATURES", features(), false), new Block("CHAT", chat(), false));
+         left = List.of(new Block("PINNED", pinned(), false), new Block("GENERAL", general(), false), new Block("FEATURES", features(), false), new Block("CHAT", chat(), false));
          right = List.of(new Block("NOTIFICATIONS", notifications(), false), new Block("ABOUT", about(), false));
       }
       List<Placed> out = new ArrayList<>();

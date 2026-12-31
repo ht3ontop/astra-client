@@ -637,6 +637,8 @@ public final class Effects {
    public static boolean armorHudVertical = true;
    public static boolean armorHudHands = true;
    public static int armorHudMode = 0;
+   /** Durability text on the Hotbar and Simple styles: 0 percent, 1 number left, 2 none (just the item bars). */
+   public static int armorHudText = 2;
    /** Armor HUD "Bars": the fill colour. */
    public static int armorHudBarColor = 0x55FF00;
    /** Armor HUD size (every style). */
@@ -709,6 +711,8 @@ public final class Effects {
    /** Armor Glint: Blast Protection and Protection gear get their own glint colour. */
    public static boolean armorGlintBlast = false;
    public static int armorGlintBlastColor = 0xFF0000;
+   /** Worn Blast Prot armour glows evenly in its colour all the time (the moving glint on top), not only where the pattern passes. Off until the look is approved. */
+   public static boolean armorGlintBlastSteady = true;
    public static boolean armorGlintProt = false;
    public static int armorGlintProtColor = 0x3D7BFF;
    /** Smooth Hotbar: the selection frame glides between slots; speed 0-100. */
@@ -765,6 +769,9 @@ public final class Effects {
    public static final int PERF_BE_OFF = 64;
    /** Performance: keep NVIDIA's threaded optimization on (Sodium turns it off; Lunar doesn't). Next start. */
    public static boolean perfNvidiaThreaded = false;
+   /** Performance › Video Settings: fullscreen mode, Fullscreen.BORDERLESS (0) or EXCLUSIVE (1). */
+   public static int fullscreenMode = 0;
+   public static boolean fullscreenModeLoaded;
    /** Performance: Sodium may only get 1 frame ahead of the screen (less input delay). */
    public static boolean perfLowLatency = true;
    /** 1.38 setting (anchor_optimizer). */
@@ -1445,6 +1452,7 @@ public final class Effects {
       armorHudVertical = bool(o, "armor_hud_vertical", armorHudVertical);
       armorHudHands = bool(o, "armor_hud_hands", armorHudHands);
       armorHudMode = o.has("armor_hud_mode") ? o.get("armor_hud_mode").getAsInt() : armorHudMode;
+      armorHudText = o.has("armor_hud_text") ? Math.max(0, Math.min(2, o.get("armor_hud_text").getAsInt())) : armorHudText;
       armorHudBarColor = color(o, "armor_hud_bar_color", armorHudBarColor);
       armorHudScale = o.has("armor_hud_scale") ? Math.max(0.5, Math.min(2.0, o.get("armor_hud_scale").getAsDouble())) : armorHudScale;
       inventoryCredits = true; // always on since 2.2.4
@@ -1504,6 +1512,7 @@ public final class Effects {
       armorGlintBlast = bool(o, "armor_glint_blast", armorGlintBlast);
       armorGlintBlastColor = color(o, "armor_glint_blast_color", armorGlintBlastColor);
       if ((armorGlintBlastColor & 0xFFFFFF) == 0xFF2B2B) { armorGlintBlastColor = 0xFF0000; } // old default, now a stronger red
+      armorGlintBlastSteady = bool(o, "armor_glint_blast_steady", armorGlintBlastSteady);
       armorGlintProt = bool(o, "armor_glint_prot", armorGlintProt);
       armorGlintProtColor = color(o, "armor_glint_prot_color", armorGlintProtColor);
       smoothHotbar = bool(o, "smooth_hotbar", smoothHotbar);
@@ -1557,6 +1566,8 @@ public final class Effects {
       }
       perfNoParticlePhysics = bool(o, "perf_no_particle_physics", perfNoParticlePhysics);
       perfNvidiaThreaded = bool(o, "perf_nvidia_threaded2", perfNvidiaThreaded);
+      fullscreenMode = o.has("fullscreen_mode") && o.get("fullscreen_mode").getAsInt() == 1 ? 1 : 0;
+      fullscreenModeLoaded = true;
       perfLowLatency = bool(o, "perf_low_latency", perfLowLatency);
       anchorOptimizer = bool(o, "anchor_optimizer", anchorOptimizer);
       shulkerPreview = bool(o, "shulker_preview", shulkerPreview);
@@ -2234,6 +2245,7 @@ public final class Effects {
       o.addProperty("armor_hud_vertical", armorHudVertical);
       o.addProperty("armor_hud_hands", armorHudHands);
       o.addProperty("armor_hud_mode", armorHudMode);
+      o.addProperty("armor_hud_text", armorHudText);
       o.addProperty("armor_hud_bar_color", armorHudBarColor);
       o.addProperty("armor_hud_scale", armorHudScale);
       o.addProperty("inventory_credits", inventoryCredits);
@@ -2289,6 +2301,7 @@ public final class Effects {
       o.addProperty("crystal_3d", crystal3d);
       o.addProperty("armor_glint_blast", armorGlintBlast);
       o.addProperty("armor_glint_blast_color", armorGlintBlastColor);
+      o.addProperty("armor_glint_blast_steady", armorGlintBlastSteady);
       o.addProperty("armor_glint_prot", armorGlintProt);
       o.addProperty("armor_glint_prot_color", armorGlintProtColor);
       o.addProperty("smooth_hotbar", smoothHotbar);
@@ -2374,6 +2387,7 @@ public final class Effects {
       o.addProperty("perf_menu_fps_v2", true);
       o.addProperty("perf_no_particle_physics", perfNoParticlePhysics);
       o.addProperty("perf_nvidia_threaded2", perfNvidiaThreaded);
+      o.addProperty("fullscreen_mode", fullscreenMode);
       o.addProperty("perf_low_latency", perfLowLatency);
       o.addProperty("invsee_summary", invseeSummary);
       o.addProperty("invsee_names", invseeNames);
@@ -2503,7 +2517,15 @@ public final class Effects {
       ROCKET("✦ Rocket", "rocket", 2.4F),
       TORNADO("✦ Tornado", "tornado", 3.0F),
       // Noble drafts (2026-12-24).
-      OBSIDIAN_CUT("✦ Obsidian Cut", "obsidian_cut", 2.2F);
+      OBSIDIAN_CUT("✦ Obsidian Cut", "obsidian_cut", 2.2F),
+      // 2.5 (BeamKillFx).
+      SKY_BEAM("✦ Sky Beam", "sky_beam", 2.2F),
+      ORBITAL_BEAM("✦ Orbital Beam", "orbital_beam", 2.3F),
+      VOID_BEAM("✦ Void Beam", "void_beam", 2.3F),
+      ICE_BEAM("❄ Ice Beam", "ice_beam", 2.3F),
+      SNOW_CLOUD("❄ Snow Cloud", "snow_cloud", 2.0F),
+      STARDUST("✦ Stardust", "stardust", 2.2F),
+      FIRE_RING("✦ Fire Ring", "fire_ring", 1.4F);
 
       public final String label;
       /** For the drawn effects: the WorldFx kind and how long it lasts. */

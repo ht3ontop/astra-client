@@ -25,6 +25,8 @@ public final class CrystalGlow {
    public static final int LAYERS = SCALES.length;
    private static int worldColor = FALLBACK_COLOR;
    private static int tickCounter;
+   /** The texture's colour must be read again (set at start and by every resource reload, see AstraClient). */
+   private static volatile boolean dirty = true;
 
    private CrystalGlow() {
    }
@@ -60,11 +62,17 @@ public final class CrystalGlow {
       return 0.85F + 0.35F * Math.min(2.0F, intensity);
    }
 
-   /** Every 2 seconds: the core colour of the crystal texture in use (it changes with your crystal style). */
+   /** A resource reload happened (crystal styles and packs change the texture only that way): read its colour again. */
+   public static void markDirty() {
+      dirty = true;
+   }
+
+   /** Every 2 seconds: the core colour of the crystal texture in use, read again only after a resource reload. */
    public static void tick(Minecraft client) {
-      if (++tickCounter % 40 != 0 || client.getOverlay() != null || !Effects.crystalCoreGlow) {
+      if (++tickCounter % 40 != 0 || client.getOverlay() != null || !Effects.crystalCoreGlow || !dirty) {
          return;
       }
+      dirty = false;
       worldColor = client.getResourceManager().getResource(TEXTURE).map(r -> {
          try (InputStream in = r.open(); NativeImage img = NativeImage.read(in)) {
             return coreColor(img);

@@ -54,7 +54,11 @@ public final class EnderChest {
    }
 
    private static int[][] buttons(AbstractContainerScreen<?> screen) {
-      var acc = (com.astra.mixin.MouseTweaksScreenAccessor)screen;
+      // a port where the accessor mixin did not apply: no buttons rather than a ClassCastException every frame
+      if (!((Object)screen instanceof com.astra.mixin.MouseTweaksScreenAccessor acc)) {
+         return new int[0][];
+      }
+
       int x = acc.mousetweaks$getLeftPos();
       int y = acc.mousetweaks$getTopPos() - 17;
       return new int[][]{{x, y, 12, 14}, {x + 13, y, 74, 14}, {x + 88, y, 12, 14}, {x + 102, y, 36, 14}, {x + 140, y, 36, 14}};
@@ -71,6 +75,10 @@ public final class EnderChest {
       String[] labels = {"◀", names.isEmpty() ? "No ender kits" : names.get(index), "▶", "Load", "Save"};
       int accent = com.astra.MenuTheme.accent() | 0xFF000000;
       int[][] b = buttons(screen);
+      if (b.length == 0) {
+         return;
+      }
+
       for (int i = 0; i < b.length; i++) {
          boolean hot = mx >= b[i][0] && mx < b[i][0] + b[i][2] && my >= b[i][1] && my < b[i][1] + b[i][3];
          int fill = i == 3 ? accent : hot ? 0xFF3A2F5C : 0xE0221E30;

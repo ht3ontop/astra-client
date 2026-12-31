@@ -161,6 +161,41 @@ public final class CapeAnimator {
          }
 
          draw(a, img, now / 1000.0);
+         upload(a, img);
+      }
+   }
+
+   /**
+    * Capes (64x32 sheets) only ever change inside the faces (x 1..22, y 1..17 in 64x32 units, see draw): only that
+    * part goes to the GPU, not the whole sheet (an HD cape is up to 8 MB, about 12 times a second). Wings (square
+    * pictures) can change anywhere: those are uploaded whole as before.
+    */
+   private static void upload(Anim a, NativeImage img) {
+      int k = Math.max(1, a.w / 64);
+      int x0 = k;
+      int y0 = k;
+      int x1 = Math.min(Math.min(a.w, img.getWidth()), 22 * k);
+      int y1 = Math.min(Math.min(a.h, img.getHeight()), 17 * k);
+      com.mojang.blaze3d.textures.GpuTexture gpu = a.tex.getTexture();
+      if (a.square() || gpu == null || x1 <= x0 || y1 <= y0 || gpu.getWidth(0) != img.getWidth() || gpu.getHeight(0) != img.getHeight()) {
+         a.tex.upload();
+         return;
+      }
+
+      try {
+         //#if MC >= 26.4
+         //$$ a.tex.upload(); // 26.4 changed the upload API: whole texture as before
+         //#elseif MC >= 26.1
+         //$$ var enc = com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder();
+         //$$ try (NativeImage part = new NativeImage(img.format(), x1 - x0, y1 - y0, false)) {
+         //$$    img.copyRect(part, x0, y0, 0, 0, x1 - x0, y1 - y0, false, false);
+         //$$    enc.writeToTexture(gpu, part, 0, 0, x0, y0);
+         //$$ }
+         //#else
+         var enc = com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder();
+         enc.writeToTexture(gpu, img, 0, 0, x0, y0, x1 - x0, y1 - y0, x0, y0);
+         //#endif
+      } catch (RuntimeException e) {
          a.tex.upload();
       }
    }

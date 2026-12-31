@@ -187,6 +187,7 @@ final class CommunityPanel extends PanelBase {
 
                int missing = this.screen.applyCombo(setup);
                com.astra.StyleCombos.applyCrosshairLook(saved);
+               com.astra.StyleCombos.applyGuiTweaks(saved);
                this.message = missing > 0
                   ? "✔ '" + saved + "' on and saved (" + missing + (missing == 1 ? " look needs a pack" : " looks need packs") + " you don't have)"
                   : "✔ Using '" + saved + "' by " + e.author() + " - saved to your combos";

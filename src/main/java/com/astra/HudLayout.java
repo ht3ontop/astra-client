@@ -29,7 +29,7 @@ public final class HudLayout {
       Map.entry("keyoverlay", "Keystrokes Overlay"), Map.entry("keyoverlay_mouse", "Keystrokes Overlay (mouse)"), Map.entry("cps", "CPS Counter"),
       Map.entry("reach_live", "Reach: distance"), Map.entry("reach_hit", "Reach: last hit"), Map.entry("reach_avg", "Reach: average"),
       Map.entry("pop_list", "Totem pops"), Map.entry("pop_panel", "Totem Pop Panel"), Map.entry("price_ping", "Price ping"), Map.entry("framemon", "Frame Monitor"), Map.entry("dirhud", "Direction HUD"), Map.entry("itemcounter", "Item Counter"),
-      Map.entry("combo", "Combo Counter"), Map.entry("cooldowns", "Cooldown HUD")
+      Map.entry("combo", "Combo Counter"), Map.entry("stunslam", "Stun Slam Streak"), Map.entry("cooldowns", "Cooldown HUD")
    );
    private static final Map<String, float[]> POS = new HashMap<>();
    /** Where each element was drawn last frame (for the editor). */
@@ -189,6 +189,7 @@ public final class HudLayout {
          case "keyoverlay", "keyoverlay_mouse" -> com.astra.Group.MOD_KEY_OVERLAY;
          case "cps" -> com.astra.Group.MOD_CPS_COUNTER;
          case "combo" -> com.astra.Group.MOD_COMBO;
+         case "stunslam" -> com.astra.Group.MOD_STUN_STREAK;
          case "cooldowns" -> com.astra.Group.MOD_COOLDOWN_HUD;
          case "reach_live", "reach_hit", "reach_avg" -> com.astra.Group.MOD_REACH_DISPLAY;
          case "pop_list", "pop_panel" -> com.astra.Group.EFFECTS_COMBAT;

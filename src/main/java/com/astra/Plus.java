@@ -28,7 +28,7 @@ public final class Plus {
       // normal tools that live outside the module list
       Group.EFFECTS_HITBOXES, Group.HITBOX_ENTITIES, Group.SPOTIFY, Group.CLIENT_KITS, Group.FIGHT_PRESETS, Group.CREATOR_CODE,
       // Looks: every style is free for everyone (also your own packs)
-      Group.MY_PACKS, Group.STYLE_COMBOS, Group.CUSTOM_LOOK, Group.PACK_SKY, Group.SKY, Group.TOTEM_SIZES,
+      Group.MY_PACKS, Group.STYLE_COMBOS, Group.CUSTOM_LOOK, Group.PACK_SKY, Group.SOUND_PACKS, Group.SKY, Group.TOTEM_SIZES,
       Group.SNOW, Group.TNT_MINECARTS, Group.RAILS, Group.DEEPSLATE, Group.STONE, Group.ORES
    );
 

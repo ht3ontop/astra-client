@@ -5,20 +5,23 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 
 /** Performance › entity distances and hiding entities behind walls (before any render state is built). */
 @Mixin(EntityRenderDispatcher.class)
 public abstract class PerfEntityMixin {
-   @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
+   // The cheap checks (distances, item piles) run for every entity as before (the pile count depends on it); the
+   // wall rays only for entities vanilla would draw (on screen), not for the ones behind the camera.
+   @ModifyReturnValue(method = "shouldRender", at = @At("RETURN"))
    //#if MC >= 26.3
-   //$$ private <E extends Entity> void astra$limits(E entity, Frustum frustum, double x, double y, double z, float partial, CallbackInfoReturnable<Boolean> cir) {
+   //$$ private boolean astra$limits(boolean visible, Entity entity, Frustum frustum, double x, double y, double z, float partial) {
    //#else
-   private <E extends Entity> void astra$limits(E entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
+   private boolean astra$limits(boolean visible, Entity entity, Frustum frustum, double x, double y, double z) {
    //#endif
-      if (com.astra.PerfLimits.cullEntity(entity, x, y, z)) {
-         cir.setReturnValue(false);
+      if (com.astra.PerfLimits.cullEntityEarly(entity, x, y, z)) {
+         return false;
       }
+
+      return visible && !com.astra.PerfLimits.cullEntityHidden(entity, x, y, z);
    }
 }

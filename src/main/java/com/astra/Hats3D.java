@@ -35,7 +35,7 @@ public class Hats3D extends RenderLayer<AvatarRenderState, PlayerModel> {
          return;
       }
 
-      java.util.UUID owner = Emotes.STATE_OWNER.get(state);
+      java.util.UUID owner = com.astra.AstraRenderState.owner(state);
       if (owner == null || state.isInvisible) {
          return;
       }

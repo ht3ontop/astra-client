@@ -107,6 +107,13 @@ final class ProdTest {
       }
 
       LOGGER.info("Astra prod test: world joined ({}) after {} ms", WORLD, System.currentTimeMillis() - start);
+      if (ProdStyleTest.wanted()) {
+         try {
+            ProdStyleTest.run(mc);
+         } catch (Throwable e) {
+            LOGGER.error("Astra prod style test failed", e);
+         }
+      }
       // Halfway through, walk through every page of the Astra menu once (in the world).
       Thread.sleep(seconds * 500L);
       for (String nav : new String[]{"MODULES", "EFFECTS", "LOOKS", "DESIGN", "SETTINGS", "SOCIAL", "WARDROBE", "PROFILES"}) {
@@ -125,6 +132,8 @@ final class ProdTest {
       }
 
       mc.execute(() -> mc.setScreen(null));
+      Thread.sleep(1000L);
+      resetKeysAndClose(mc);
       Thread.sleep(Math.max(2000L, seconds * 500L - 8 * 1200L));
       if (!onMain(mc, () -> mc.level != null && mc.player != null)) {
          fail(mc, "dropped out of the world (" + state(mc) + ")");
@@ -164,6 +173,46 @@ final class ProdTest {
       finished = true;
       LOGGER.info("Astra prod test: client started fine, quitting");
       quit(mc);
+   }
+
+   /**
+    * Controls "Reset Keys" (every key back to its default), then a screen is opened and closed in the world: closing
+    * grabs the mouse and runs KeyMapping.setAll, which crashed on 26.3 for keys whose default was -1. setAll is also
+    * called directly (grabMouse skips it while the window is in the background). The player's keys are put back after.
+    */
+   private static void resetKeysAndClose(Minecraft mc) {
+      onMain(mc, () -> {
+         var keys = mc.options.keyMappings;
+         var saved = new com.mojang.blaze3d.platform.InputConstants.Key[keys.length];
+         int negative = 0;
+         try {
+            for (int i = 0; i < keys.length; i++) {
+               saved[i] = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(keys[i]);
+               keys[i].setKey(keys[i].getDefaultKey());
+               if (keys[i].getDefaultKey().getValue() < 0) {
+                  negative++;
+               }
+            }
+
+            net.minecraft.client.KeyMapping.resetMapping();
+            mc.setScreen(new com.astra.gui.AstraScreen(null));
+            mc.setScreen(null);
+            net.minecraft.client.KeyMapping.setAll();
+            LOGGER.info("Astra prod test: keys reset to defaults and screen closed fine ({} keys, {} default below 0)", keys.length, negative);
+         } catch (Throwable e) {
+            LOGGER.error("Astra prod test: reset keys + close screen failed", e);
+         } finally {
+            for (int i = 0; i < keys.length; i++) {
+               if (saved[i] != null) {
+                  keys[i].setKey(saved[i]);
+               }
+            }
+
+            net.minecraft.client.KeyMapping.resetMapping();
+         }
+
+         return null;
+      });
    }
 
    private static void createWorld(Minecraft mc) {

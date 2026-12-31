@@ -23,19 +23,21 @@ public class HatMixin {
 
    @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V", at = @At("TAIL"))
    private void astra$hat(LivingEntity entity, LivingEntityRenderState state, float tickDelta, CallbackInfo ci) {
-      Cosmetics.HAT_SCALE.remove(state);
-      Cosmetics.WINGS_WORN.remove(state);
-      com.astra.WingMotion.POSE.remove(state);
+      // fields on the render state (AstraRenderState) instead of WeakHashMaps keyed by a new state every frame
+      com.astra.AstraRenderState st = (com.astra.AstraRenderState)state;
+      st.astra$setHatScale(Float.NaN);
+      st.astra$setWings(null);
+      st.astra$setWingPose(null);
       if (entity instanceof Player p0) {
-         com.astra.Emotes.STATE_OWNER.put(state, p0.getUUID());
+         st.astra$setOwner(p0.getUUID());
          Cosmetics.markPreview(state, p0.getUUID());
       }
 
       if (entity instanceof Player player && !entity.isInvisible()) {
          Cosmetics.Cosmetic wings = Cosmetics.worn(player.getUUID(), "wings");
          if (wings != null) {
-            Cosmetics.WINGS_WORN.put(state, wings);
-            com.astra.WingMotion.POSE.put(state, com.astra.WingMotion.update(player, Cosmetics.wingSpeed(wings), com.astra.WingsFeature.insect(wings)));
+            st.astra$setWings(wings);
+            st.astra$setWingPose(com.astra.WingMotion.update(player, Cosmetics.wingSpeed(wings), com.astra.WingsFeature.insect(wings)));
          }
 
          Cosmetics.Cosmetic hat = Cosmetics.worn(player.getUUID(), "hat");
@@ -43,7 +45,7 @@ public class HatMixin {
             this.itemModelResolver.updateForLiving(state.headItem, Cosmetics.hatStack(hat), ItemDisplayContext.HEAD, entity);
             float scale = Cosmetics.hatScale(hat) * (entity.getItemBySlot(EquipmentSlot.HEAD).isEmpty() ? 1.0F : 1.15F);
             if (scale != 1.0F) {
-               Cosmetics.HAT_SCALE.put(state, scale);
+               st.astra$setHatScale(scale);
             }
          }
       }

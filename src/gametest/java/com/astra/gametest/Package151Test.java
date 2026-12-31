@@ -38,18 +38,9 @@ final class Package151Test {
       context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
       context.waitTicks(10);
       context.takeScreenshot("astra-151-wings-front");
-      for (int ring : new int[]{9800, 9801}) {
-         context.runOnClient(client -> {
-            Cosmetics.pick("wings", 0);
-            Cosmetics.pick("waist", ring);
-            client.player.setXRot(25.0F);
-         });
-         context.waitTicks(12);
-         context.takeScreenshot("astra-151-ring-" + ring);
-      }
-
+      // (The swim rings 9800 / 9801 and the waist slot are gone from the catalog: no ring shots any more.)
       context.runOnClient(client -> {
-         Cosmetics.pick("waist", 0);
+         Cosmetics.pick("wings", 0);
          client.options.hideGui = false;
          client.options.setCameraType(CameraType.FIRST_PERSON);
          client.player.setXRot(0.0F);

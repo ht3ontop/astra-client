@@ -29,7 +29,7 @@ public final class ModuleKeys {
       com.astra.HoldKeys.register();
       for (MenuShell.Module m : MenuShell.modules()) {
          if (m.toggles() && !KEYS.containsKey(m.name())) {
-            KEYS.put(m.name(), KeyBindingHelper.registerKeyBinding(new KeyMapping("key.astra.module." + slug(m.name()), com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, -1, cat)));
+            KEYS.put(m.name(), KeyBindingHelper.registerKeyBinding(new KeyMapping("key.astra.module." + slug(m.name()), com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, com.astra.compat.Keys.NONE, cat)));
          }
       }
    }

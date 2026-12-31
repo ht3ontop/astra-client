@@ -24,56 +24,55 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Emotes everyone with astra sees and hears: Griddy, Twerk, Shout and Squad Kick. Each
  * has its own beat (made from Minecraft's note block and other game sounds — no music from other
- * games) and particle effects, played by every client at the dancing player. Shout and Squad Kick
- * are group emotes: look at someone doing one and press G to join in (up to 5 together).
+ * games) and particle effects, played by every client at the dancing player.
  */
 public final class Emotes {
    /**
     * seconds: how long it runs (looping ones run until stopped); bpm: tempo of its beat;
-    * canMove: walking doesn't stop it (only a left click does); joinable: others can join with G.
+    * canMove: walking doesn't stop it (only a left click does).
     */
-   public record Emote(String id, String name, float seconds, float bpm, boolean canMove, boolean joinable) {
+   public record Emote(String id, String name, float seconds, float bpm, boolean canMove) {
    }
 
    public static final List<Emote> ALL = withFiles(List.of(
-      new Emote("squadkick", "Squad Kick", 20.0F, 132.0F, false, true),
-      new Emote("pray", "Pray", 30.0F, 60.0F, false, false),
-      new Emote("chill", "Chilling", 60.0F, 70.0F, false, false),
-      new Emote("storytime", "Storytime", 12.0F, 90.0F, false, false),
-      new Emote("floss", "Floss", 12.0F, 120.0F, false, true),
-      new Emote("orangejustice", "Orange Justice", 12.0F, 110.0F, false, true),
-      new Emote("clubpenguin", "Club Penguin", 10.0F, 120.0F, false, true),
-      new Emote("kazotsky", "Kazotsky Kick", 12.0F, 128.0F, false, true),
-      new Emote("takethel", "Take the L", 8.0F, 120.0F, false, false),
-      new Emote("narutorun", "Naruto Run", 60.0F, 160.0F, true, false),
-      new Emote("deepbow", "Deep Bow", 4.0F, 60.0F, false, false),
-      new Emote("hug", "Hug", 3.6F, 60.0F, false, false),
-      new Emote("payrespects", "Pay Respects", 5.0F, 60.0F, false, true),
-      new Emote("shrug", "Shrug", 2.4F, 60.0F, false, false),
-      new Emote("headbang", "Headbang", 12.0F, 140.0F, false, true),
-      new Emote("zombie", "Zombie", 30.0F, 70.0F, true, false),
-      new Emote("tpose", "T-Pose", 10.0F, 60.0F, false, false),
-      new Emote("robot", "Robot", 12.0F, 110.0F, false, false),
+      new Emote("squadkick", "Squad Kick", 20.0F, 132.0F, false),
+      new Emote("pray", "Pray", 30.0F, 60.0F, false),
+      new Emote("chill", "Chilling", 60.0F, 70.0F, false),
+      new Emote("storytime", "Storytime", 12.0F, 90.0F, false),
+      new Emote("floss", "Floss", 12.0F, 120.0F, false),
+      new Emote("orangejustice", "Orange Justice", 12.0F, 110.0F, false),
+      new Emote("clubpenguin", "Club Penguin", 10.0F, 120.0F, false),
+      new Emote("kazotsky", "Kazotsky Kick", 12.0F, 128.0F, false),
+      new Emote("takethel", "Take the L", 8.0F, 120.0F, false),
+      new Emote("narutorun", "Naruto Run", 60.0F, 160.0F, true),
+      new Emote("deepbow", "Deep Bow", 4.0F, 60.0F, false),
+      new Emote("hug", "Hug", 3.6F, 60.0F, false),
+      new Emote("payrespects", "Pay Respects", 5.0F, 60.0F, false),
+      new Emote("shrug", "Shrug", 2.4F, 60.0F, false),
+      new Emote("headbang", "Headbang", 12.0F, 140.0F, false),
+      new Emote("zombie", "Zombie", 30.0F, 70.0F, true),
+      new Emote("tpose", "T-Pose", 10.0F, 60.0F, false),
+      new Emote("robot", "Robot", 12.0F, 110.0F, false),
       // Troll emotes: you turn into something else for a moment.
-      new Emote("bighead", "Big Head", 8.0F, 120.0F, true, false),
+      new Emote("bighead", "Big Head", 8.0F, 120.0F, true),
       // Body-changing emotes (EmotesExtra): your skin, another build.
-      new Emote("golem", "Iron Golem", 12.0F, 60.0F, false, false),
-      new Emote("minime", "Mini Me", 10.0F, 150.0F, false, false),
-      new Emote("melt", "Melt", 6.0F, 60.0F, false, false),
-      new Emote("noodle", "Noodle Arms", 10.0F, 60.0F, false, false),
-      new Emote("helicopter", "Helicopter", 8.0F, 60.0F, false, false),
-      new Emote("zen", "Zen Float", 30.0F, 60.0F, false, false),
-      new Emote("chicken", "Chicken Dance", 12.0F, 120.0F, false, true),
-      new Emote("airguitar", "Air Guitar", 12.0F, 130.0F, false, true),
+      new Emote("golem", "Iron Golem", 12.0F, 60.0F, false),
+      new Emote("minime", "Mini Me", 10.0F, 150.0F, false),
+      new Emote("melt", "Melt", 6.0F, 60.0F, false),
+      new Emote("noodle", "Noodle Arms", 10.0F, 60.0F, false),
+      new Emote("helicopter", "Helicopter", 8.0F, 60.0F, false),
+      new Emote("zen", "Zen Float", 30.0F, 60.0F, false),
+      new Emote("chicken", "Chicken Dance", 12.0F, 120.0F, false),
+      new Emote("airguitar", "Air Guitar", 12.0F, 130.0F, false),
       // Silly ones (1.37.3).
-      new Emote("jellylegs", "Jelly Legs", 10.0F, 120.0F, false, false),
-      new Emote("tpanic", "T-Pose Panic", 8.0F, 160.0F, false, false),
-      new Emote("balloon", "Balloon Head", 12.0F, 60.0F, false, false),
-      new Emote("owlhead", "Owl Head", 10.0F, 60.0F, false, false),
-      new Emote("windmill", "Windmill", 10.0F, 140.0F, false, true),
-      new Emote("stilts", "Stilts", 12.0F, 80.0F, false, false),
-      new Emote("dabspam", "Dab Spam", 8.0F, 150.0F, false, true),
-      new Emote("sneeze", "Sneeze", 9.6F, 60.0F, false, false)
+      new Emote("jellylegs", "Jelly Legs", 10.0F, 120.0F, false),
+      new Emote("tpanic", "T-Pose Panic", 8.0F, 160.0F, false),
+      new Emote("balloon", "Balloon Head", 12.0F, 60.0F, false),
+      new Emote("owlhead", "Owl Head", 10.0F, 60.0F, false),
+      new Emote("windmill", "Windmill", 10.0F, 140.0F, false),
+      new Emote("stilts", "Stilts", 12.0F, 80.0F, false),
+      new Emote("dabspam", "Dab Spam", 8.0F, 150.0F, false),
+      new Emote("sneeze", "Sneeze", 9.6F, 60.0F, false)
    ));
 
    /** The built-in emotes plus the ones made in Blockbench (assets/astra/emotes, see EmoteFiles). */
@@ -99,7 +98,6 @@ public final class Emotes {
    }
    /** How many emotes fit on the wheel (key B). */
    public static final int SLOTS = 8;
-   public static final int GROUP_MAX = 5;
    private static String[] slots;
 
    private static final class Playing {
@@ -122,8 +120,7 @@ public final class Emotes {
    }
 
    private static final Map<UUID, Playing> PLAYING = new ConcurrentHashMap<>();
-   /** Which player each render state belongs to this frame (filled in HatMixin). */
-   public static final Map<Object, UUID> STATE_OWNER = new WeakHashMap<>();
+   // Which player each render state belongs to this frame: AstraRenderState.owner(state) (filled in HatMixin).
    private static CameraType perspectiveBefore;
    private static Vec3 startPos;
    private static boolean attackWasDown;
@@ -378,63 +375,6 @@ public final class Emotes {
       Playing now = PLAYING.get(player);
       if (e != null && (now == null || now.serverAt != at)) {
          PLAYING.put(player, new Playing(e, System.currentTimeMillis() - Math.max(0L, offsetMs), at));
-      }
-   }
-
-   /** Key G: join the group emote of the player you look at (Shout, Squad Kick), up to 5 together. */
-   public static void tryJoin() {
-      Minecraft c = Minecraft.getInstance();
-      if (c.player == null || c.level == null) {
-         return;
-      }
-
-      Player target = c.crosshairPickEntity instanceof Player p ? p : null;
-      if (target == null) {
-         // Nobody right under the crosshair: the closest player roughly in front of you.
-         Vec3 eye = c.player.getEyePosition();
-         Vec3 look = c.player.getLookAngle();
-         double best = 0.95;
-         for (Player p : c.level.players()) {
-            if (p == c.player) {
-               continue;
-            }
-
-            Vec3 to = p.position().add(0.0, 1.0, 0.0).subtract(eye);
-            double dist = to.length();
-            if (dist < 8.0 && to.normalize().dot(look) > best) {
-               best = to.normalize().dot(look);
-               target = p;
-            }
-         }
-      }
-
-      Playing theirs = target == null ? null : PLAYING.get(target.getUUID());
-      if (theirs == null || !theirs.emote.joinable) {
-         toast("Look at someone doing Shout or Squad Kick, then press G");
-         return;
-      }
-
-      int together = 0;
-      for (Player p : c.level.players()) {
-         Playing q = PLAYING.get(p.getUUID());
-         if (q != null && q.emote == theirs.emote && p.position().distanceToSqr(target.position()) < 144.0) {
-            together++;
-         }
-      }
-
-      if (together >= GROUP_MAX) {
-         toast(theirs.emote.name + " is full (" + GROUP_MAX + "/" + GROUP_MAX + ")");
-         return;
-      }
-
-      playFrom(theirs.emote, System.currentTimeMillis() - theirs.start);
-      toast("You joined " + target.getName().getString() + "'s " + theirs.emote.name + " (" + (together + 1) + "/" + GROUP_MAX + ")");
-   }
-
-   private static void toast(String text) {
-      Minecraft c = Minecraft.getInstance();
-      if (c.player != null) {
-         c.player.displayClientMessage(net.minecraft.network.chat.Component.literal(text), true);
       }
    }
 
@@ -1119,7 +1059,7 @@ public final class Emotes {
          return;
       }
 
-      UUID who = STATE_OWNER.get(state);
+      UUID who = AstraRenderState.owner(state);
       Playing p = who == null ? null : PLAYING.get(who);
       if (p == null) {
          return;

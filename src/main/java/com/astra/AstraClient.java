@@ -46,7 +46,6 @@ public class AstraClient implements ClientModInitializer {
    private static KeyMapping resetPopsKey;
    private static KeyMapping browserKey;
    private static KeyMapping emoteKey;
-   private static KeyMapping joinKey;
    private static KeyMapping screenshotKey;
    private static int announceIn;
    private static final String UPDATE_PREFIX = "✦ Astra ";
@@ -315,7 +314,13 @@ public class AstraClient implements ClientModInitializer {
          }
 
          public void onResourceManagerReload(ResourceManager manager) {
+            // Pictures Astra swapped in live (textures of their own like the crystal, the inventory, armour...) are
+            // not reloadable: without this a full reload or F3+T kept showing the old style picture forever.
+            LiveStyles.reloadStarting();
             WornAnimations.rebuild(manager);
+            // read again after a reload only (they used to read the texture / shader file every few seconds)
+            CrystalGlow.markDirty();
+            DamageTint.markDirty();
          }
       });
       Stats.load();
@@ -328,7 +333,6 @@ public class AstraClient implements ClientModInitializer {
       browserKey = KeyBindingHelper.registerKeyBinding(Gui.keyBinding("key.astra.browser", -1));
       resetPopsKey = KeyBindingHelper.registerKeyBinding(Gui.keyBinding("key.astra.reset_pops", -1));
       emoteKey = KeyBindingHelper.registerKeyBinding(Gui.keyBinding("key.astra.emotes", 66));
-      joinKey = KeyBindingHelper.registerKeyBinding(Gui.keyBinding("key.astra.emote_join", 71));
       // The key with "Y" on a German keyboard (GLFW counts US places: that is Z): the screenshot from the preview
       screenshotKey = KeyBindingHelper.registerKeyBinding(Gui.keyBinding("key.astra.screenshot_open", 90));
       ScreenshotTool.register();
@@ -592,12 +596,6 @@ public class AstraClient implements ClientModInitializer {
          while (com.astra.KeyCombo.consumeClick(screenshotKey)) {
             if (client.screen == null && ScreenshotTool.previewShown()) {
                ScreenshotTool.openShown();
-            }
-         }
-
-         while (com.astra.KeyCombo.consumeClick(joinKey)) {
-            if (client.screen == null) {
-               Emotes.tryJoin();
             }
          }
 

@@ -48,7 +48,7 @@ public final class AstraStyles {
       kind("crystal", List.of(Category.END_CRYSTAL), "entity/end_crystal/end_crystal.png");
       kind("anchor", List.of(Category.RESPAWN_ANCHOR));
       kind("glowstone", List.of(Category.GLOWSTONE), "block/glowstone.png");
-      kind("blocks", List.of(Category.DEEPSLATE, Category.STONE, Category.SNOW, Category.RAILS));
+      kind("blocks", List.of(Category.DEEPSLATE, Category.STONE, Category.SNOW, Category.RAILS, Category.COBBLESTONE, Category.GRASS_BLOCK));
       kind("totem", List.of(Category.TOTEM), "item/totem_of_undying.png");
       kind("pearl", List.of(Category.ENDER_PEARL), "item/ender_pearl.png");
       kind("xp_bottle", List.of(Category.XP_BOTTLE), "item/experience_bottle.png");
@@ -75,11 +75,15 @@ public final class AstraStyles {
       kind("crosshair", List.of(Category.CROSSHAIR), "gui/sprites/hud/crosshair.png");
       kind("font", List.of(Category.FONT));
       kind("sky", List.of(Category.SKY));
-      kind("textures", List.of(Category.ORES, Category.WATER_LAVA, Category.ARROWS, Category.POTIONS, Category.PARTICLES));
+      kind("textures", List.of(Category.ORES, Category.WATER_LAVA, Category.ARROWS, Category.POTIONS, Category.PARTICLES, Category.FIREWORK_ROCKET, Category.FISHING_ROD));
       kind("tnt", List.of(Category.TNT, Category.TNT_MINECART));
       kind("lever", List.of(Category.LEVER), "block/lever.png");
       // Whole texture packs: every part found in them becomes a style of its own kind.
       kind("packs", List.of());
+      // Sound styles (.zip with assets/minecraft/sounds/...ogg): listed on Looks > Sound Packs, not in the texture lists.
+      for (String s : new String[]{"hit", "crit", "explode", "totem", "mace", "eat", "bow", "break"}) {
+         kind("snd_" + s, List.of());
+      }
    }
 
    private AstraStyles() {
@@ -100,9 +104,17 @@ public final class AstraStyles {
    public static List<ExternalPack> packs() {
       List<ExternalPack> out = new ArrayList<>();
       for (String k : KINDS.keySet()) {
+         if (k.startsWith("snd_")) {
+            continue; // sound styles: SoundPacks
+         }
+
          Path d = dir().resolve(k);
          if (Files.isDirectory(d)) {
             for (ExternalPack p : ExternalPack.scan(d)) {
+               if (p.path() != null && p.path().getFileName().toString().endsWith(".part")) {
+                  continue; // a download not finished (or cut off): never a style
+               }
+
                p.fromFolder = true;
                out.add(p);
             }
@@ -145,6 +157,11 @@ public final class AstraStyles {
       }
    }
 
+   /** For the game test: a check with the server is running. */
+   public static boolean syncing() {
+      return busy;
+   }
+
    public static void refresh(boolean force) {
       used = true;
       long now = System.currentTimeMillis();
@@ -161,6 +178,7 @@ public final class AstraStyles {
 
    private static void sync() {
       boolean changed = false;
+      long listedAt = System.currentTimeMillis();
       try {
          HttpRequest req = HttpRequest.newBuilder(URI.create(Backend.URL + "/api/astrastyles")).timeout(Duration.ofSeconds(15L)).build();
          HttpResponse<String> r = Stats.HTTP.send(req, HttpResponse.BodyHandlers.ofString());
@@ -204,6 +222,12 @@ public final class AstraStyles {
 
                sums.put(local, sha);
                changed = true;
+               // A first download takes minutes: the lists show what is here already (every few seconds).
+               if (System.currentTimeMillis() - listedAt > 8000L) {
+                  listedAt = System.currentTimeMillis();
+                  writeSums(sums);
+                  VariantRegistry.rescanSoon();
+               }
             } catch (Exception ex) {
                AstraClient.LOGGER.warn("Couldn't load the Astra style {}/{}: {}", kind, file, ex.toString());
             }
@@ -243,8 +267,15 @@ public final class AstraStyles {
       }
 
       if (changed) {
-         VariantRegistry.rescanSoon();
          AstraClient.LOGGER.info("Astra styles updated from the server");
+         SoundPacks.rescan();
+         SoundPacks.retryMissing();
+         try {
+            // Scanned here (a background thread) so a picked style that was missing goes on right away.
+            PackBuilder.retryMissing(VariantRegistry.reloadNow());
+         } catch (RuntimeException e) {
+            VariantRegistry.rescanSoon();
+         }
       }
    }
 

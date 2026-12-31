@@ -61,7 +61,7 @@ public final class Friends {
    }
 
    public static void register(Category category) {
-      key = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.astrax.friends", Type.KEYSYM, -1, category));
+      key = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.astrax.friends", Type.KEYSYM, com.astra.compat.Keys.NONE, category));
       HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("astrax", "friend_messages"), (ctx, tick) -> Safe.run("Friends HUD", () -> render(ctx)));
    }
 
